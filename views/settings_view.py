@@ -181,9 +181,11 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
 
     
     def open_export_dialog(export_format):
-        # ask the user where the project should be exported
+        # open the project export dialog
 
         is_zip = export_format == "zip"
+
+        file_picker = ft.FilePicker()
 
         default_name = (
             f"{project_path.name}.zip"
@@ -191,43 +193,169 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
             else f"{project_path.name}_export"
         )
 
+        # folder exports use an existing parent directory
+        # ZIP exports use a complete destination file path
         destination_field = ft.TextField(
             label=(
                 "Destination ZIP Path"
                 if is_zip
-                else "Destination Folder Path"
+                else "Parent Directory"
             ),
-            hint_text="Enter the full destination path",
-            value=str(Path.home() / "Documents" / default_name),
+            hint_text=(
+                "Select where to save the ZIP"
+                if is_zip
+                else "Select where to create the exported folder"
+            ),
+            value=(
+                ""
+                if is_zip
+                else str(Path.home() / "Documents")
+            ),
             border=ft.OutlineInputBorder(
                 side=ft.BorderSide(
                     color=ACCENT,
                     width=1,
                 ),
             ),
-            autofocus=True,
+            expand=True,
+            read_only=is_zip,
         )
+
+        folder_name_field = ft.TextField(
+            label="Export Folder Name",
+            value=default_name,
+            border=ft.OutlineInputBorder(
+                side=ft.BorderSide(
+                    color=ACCENT,
+                    width=1,
+                ),
+            ),
+            visible=not is_zip,
+        )
+
+        async def browse_destination(e):
+            # open the appropriate native destination picker
+
+            try:
+                if is_zip:
+                    selected_path = await file_picker.save_file(
+                        dialog_title="Export Guard as ZIP",
+                        file_name=default_name,
+                        file_type=ft.FilePickerFileType.CUSTOM,
+                        allowed_extensions=["zip"],
+                    )
+
+                else:
+                    selected_path = (
+                        await file_picker.get_directory_path(
+                            dialog_title="Select Export Directory",
+                            initial_directory=(
+                                destination_field.value or None
+                            ),
+                        )
+                    )
+
+                # cancelling must not change the current selection
+                if not selected_path:
+                    return
+
+                destination_field.value = selected_path
+
+                update_export_button()
+                page.update()
+
+            except Exception as exc:
+                notify(str(exc), error=True)
+
+        def get_destination():
+            # build the final export destination
+
+            selected_path = destination_field.value.strip().strip('"')
+
+            if not selected_path:
+                raise ValueError(
+                    "Please select an export destination."
+                )
+
+            if is_zip:
+                destination = Path(selected_path)
+
+                if destination.suffix.lower() != ".zip":
+                    destination = Path(
+                        f"{destination}.zip"
+                    )
+
+                return destination
+
+            folder_name = folder_name_field.value.strip()
+
+            if not folder_name:
+                raise ValueError(
+                    "Please enter an export folder name."
+                )
+
+            if folder_name in (".", ".."):
+                raise ValueError(
+                    "Please enter a valid export folder name."
+                )
+
+            if (
+                "/" in folder_name
+                or "\\" in folder_name
+                or ":" in folder_name
+            ):
+                raise ValueError(
+                    "The export folder name cannot contain "
+                    "path separators or a drive prefix."
+                )
+
+            return Path(selected_path) / folder_name
+
+        def update_export_button(e=None):
+            # update the export button visual state
+
+            has_destination = bool(
+                destination_field.value.strip()
+            )
+
+            has_name = (
+                True
+                if is_zip
+                else bool(folder_name_field.value.strip())
+            )
+
+            enabled = has_destination and has_name
+
+            export_button.disabled = not enabled
+
+            export_button.bgcolor = (
+                BUTTON if enabled else DISABLED_BUTTON
+            )
+
+            export_button.color = (
+                TEXT if enabled else DISABLED_TEXT
+            )
+
+            export_button.content.color = (
+                TEXT if enabled else DISABLED_TEXT
+            )
+
+            page.update()
 
         def cancel(e):
             page.pop_dialog()
             page.update()
 
         def confirm(e):
-            destination = destination_field.value.strip().strip('"')
-
-            if not destination:
-                notify(
-                    "Please enter an export destination.",
-                    error=True,
-                )
-                return
-
             try:
+                destination = get_destination()
+
                 if is_zip:
                     exported_path = export_as_zip(
                         project_path,
                         destination,
                     )
+
                 else:
                     exported_path = export_as_folder(
                         project_path,
@@ -243,6 +371,29 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
             notify(
                 f"Project exported successfully: {exported_path}"
             )
+
+        # update the folder export button when the name changes
+        folder_name_field.on_change = update_export_button
+
+        export_button = ft.Button(
+            content=ft.Text(
+                "Export",
+                color=(
+                    DISABLED_TEXT if is_zip else TEXT
+                ),
+                weight=ft.FontWeight.W_500,
+            ),
+            on_click=confirm,
+            disabled=is_zip,
+            bgcolor=(
+                DISABLED_BUTTON if is_zip else BUTTON
+            ),
+            color=(
+                DISABLED_TEXT if is_zip else TEXT
+            ),
+        )
+
+        destination_field.on_change = update_export_button
 
         dialog = ft.AlertDialog(
             modal=True,
@@ -261,9 +412,26 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
                         "The original project will not be modified.",
                         color=TEXT,
                     ),
-                    destination_field,
+
+                    ft.Row(
+                        spacing=10,
+                        controls=[
+                            destination_field,
+
+                            ft.Button(
+                                content="Browse...",
+                                icon=ft.Icons.FOLDER_OPEN,
+                                on_click=browse_destination,
+                                bgcolor=BUTTON,
+                                color=TEXT,
+                            ),
+                        ],
+                    ),
+
+                    folder_name_field,
+
                     ft.Text(
-                        "The destination must not already exist.",
+                        "An existing destination will not be overwritten.",
                         color=MUTED,
                         size=12,
                     ),
@@ -274,12 +442,8 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
                     "Cancel",
                     on_click=cancel,
                 ),
-                ft.Button(
-                    content="Export",
-                    bgcolor=BUTTON,
-                    color=TEXT,
-                    on_click=confirm,
-                ),
+
+                export_button,
             ],
         )
 

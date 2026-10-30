@@ -3,14 +3,15 @@ import flet as ft
 
 from core.project_manager import create_project
 from components.common import action_button, title
-
-from theme import (ACCENT, MUTED)
+from theme import (ACCENT, BUTTON, MUTED, TEXT)
 
 
 def show_create(page: ft.Page, show_home, open_project, notify):
-    # render the project creation screen
+    # render the create project screen
 
     page.clean()
+
+    file_picker = ft.FilePicker()
 
     name_field = ft.TextField(
         label="Guard Name",
@@ -26,21 +27,43 @@ def show_create(page: ft.Page, show_home, open_project, notify):
 
     destination_field = ft.TextField(
         label="Destination Folder",
-        hint_text="Example: C:\\My Guards",
+        hint_text="Select where your Guard will be created",
+        value=str(Path.home() / "Documents"),
         border=ft.OutlineInputBorder(
             side=ft.BorderSide(
                 color=ACCENT,
                 width=1,
             ),
         ),
-        value=str(Path.home() / "Documents"),
+        expand=True,
     )
 
+    async def browse_destination(e):
+        # open the native directory picker
+
+        try:
+            selected_directory = await file_picker.get_directory_path(
+                dialog_title="Select Project Destination",
+                initial_directory=destination_field.value,
+            )
+
+            # preserve the current path when the dialog is cancelled
+            if not selected_directory:
+                return
+
+            destination_field.value = selected_directory
+            page.update()
+
+        except Exception as exc:
+            notify(str(exc), error=True)
+
     def confirm(e):
+        # create the project in the selected destination
+
         try:
             path = create_project(
                 name_field.value,
-                destination_field.value,
+                destination_field.value.strip().strip('"'),
             )
 
             open_project(path)
@@ -56,14 +79,33 @@ def show_create(page: ft.Page, show_home, open_project, notify):
                     "Back",
                     lambda e: show_home(),
                 ),
+
                 title("Create Night Guard"),
+
                 ft.Text(
                     "A new project will be created using "
                     "the official template.",
                     color=MUTED,
                 ),
+
                 name_field,
-                destination_field,
+
+                ft.Row(
+                    spacing=10,
+                    controls=[
+                        destination_field,
+
+                        ft.Button(
+                            content="Browse...",
+                            icon=ft.Icons.FOLDER_OPEN,
+                            on_click=browse_destination,
+                            bgcolor=BUTTON,
+                            color=TEXT,
+                            height=48,
+                        ),
+                    ],
+                ),
+
                 action_button(
                     "Create Project",
                     confirm,

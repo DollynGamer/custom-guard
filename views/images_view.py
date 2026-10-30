@@ -24,6 +24,7 @@ def show_images(page: ft.Page, project_path, open_project, notify):
 
     page.clean()
 
+
     def refresh():
         # rebuild the editor after an asset operation
         show_images(
@@ -33,42 +34,100 @@ def show_images(page: ft.Page, project_path, open_project, notify):
             notify=notify,
         )
 
+
     def show_error(message):
         notify(message, error=True)
 
-    def open_import_dialog(definition):
-        # open the image import dialog
 
-        path_field = ft.TextField(
-            label="Image File Path",
-            hint_text="C:\\Images\\portrait.png",
-            border=ft.OutlineInputBorder(
-                side=ft.BorderSide(
-                    color=ACCENT,
-                    width=1,
-                ),
-            ),
-            autofocus=True,
+    def open_import_dialog(definition):
+        # open the native PNG import dialog
+
+        selected_path = None
+        file_picker = ft.FilePicker()
+
+        selected_file = ft.Text(
+            "No image selected.",
+            color=MUTED,
+            size=13,
+            selectable=True,
         )
 
-        def confirm(e):
+        async def browse_image(e):
+            nonlocal selected_path
+
             try:
-                import_image(
-                    project_path,
-                    definition.filename,
-                    path_field.value.strip().strip('"'),
+                files = await file_picker.pick_files(
+                    dialog_title=f"Select {definition.label}",
+                    allow_multiple=False,
+                    file_type=ft.FilePickerFileType.CUSTOM,
+                    allowed_extensions=["png"],
                 )
 
-                page.pop_dialog()
-                refresh()
-                notify("Image imported successfully.")
+                # keep the previous selection if browsing is cancelled
+                if not files:
+                    return
+
+                file = files[0]
+
+                if not file.path:
+                    show_error(
+                        "The selected file has no local path. "
+                        "Please use the desktop application."
+                    )
+                    return
+
+                selected_path = Path(file.path)
+
+                selected_file.value = (
+                    f"Selected: {file.name}\n"
+                    f"{selected_path}"
+                )
+
+                import_button.disabled = False
+                import_button.bgcolor = BUTTON
+                import_button.color = TEXT
+                import_button.content.color = TEXT
+
+                page.update()
 
             except Exception as exc:
                 show_error(str(exc))
 
+        def confirm(e):
+            if selected_path is None:
+                show_error("Please select a PNG image first.")
+                return
+
+            try:
+                import_image(
+                    project_path,
+                    definition.filename,
+                    selected_path,
+                )
+
+            except Exception as exc:
+                show_error(str(exc))
+                return
+
+            page.pop_dialog()
+            refresh()
+            notify("Image imported successfully.")
+
         def cancel(e):
             page.pop_dialog()
             page.update()
+
+        import_button = ft.Button(
+            content=ft.Text(
+                "Import Image",
+                color=DISABLED_TEXT,
+                weight=ft.FontWeight.W_500,
+            ),
+            on_click=confirm,
+            disabled=True,
+            bgcolor=DISABLED_BUTTON,
+            color=DISABLED_TEXT,
+        )
 
         dialog = ft.AlertDialog(
             modal=True,
@@ -78,14 +137,23 @@ def show_images(page: ft.Page, project_path, open_project, notify):
             ),
             content=ft.Column(
                 tight=True,
-                spacing=12,
+                spacing=15,
                 controls=[
                     ft.Text(
                         "Select a PNG image to replace "
                         "the current asset.",
                         color=TEXT,
                     ),
-                    path_field,
+
+                    ft.Button(
+                        content="Browse...",
+                        icon=ft.Icons.FOLDER_OPEN,
+                        on_click=browse_image,
+                        bgcolor=BUTTON,
+                        color=TEXT,
+                    ),
+
+                    selected_file,
                 ],
             ),
             actions=[
@@ -93,10 +161,7 @@ def show_images(page: ft.Page, project_path, open_project, notify):
                     "Cancel",
                     on_click=cancel,
                 ),
-                ft.TextButton(
-                    "Import",
-                    on_click=confirm,
-                ),
+                import_button,
             ],
         )
 

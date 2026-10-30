@@ -1,6 +1,8 @@
 import shutil
 import zipfile
+import tempfile
 
+from core.backup_manager import (get_asset_backup, register_backup)
 from PIL import Image
 from dataclasses import dataclass
 from pathlib import Path
@@ -106,7 +108,7 @@ def validate_image(source_path, definition):
 
 
 def import_image(project_path, filename, source_path):
-    # import a validated image into an existing guard project
+    # import a validated image and preserve the previous version
 
     definition = get_asset_definition(filename)
 
@@ -123,13 +125,30 @@ def import_image(project_path, filename, source_path):
     if source_path == destination:
         return destination
 
-    # preserve the previous image before replacing it
     backup = project_path / f"{filename}.bak"
 
-    if destination.is_file():
-        shutil.copy2(destination, backup)
+    # never overwrite an unknown or modified backup
+    if backup.exists() and get_asset_backup(project_path, filename) is None:
+        raise ValueError(
+            f"An unmanaged backup already exists: {backup.name}. "
+            "Preserve or relocate it before replacing this image."
+        )
 
-    shutil.copy2(source_path, destination)
+    # stage the new image before modifying the project
+    with tempfile.TemporaryDirectory() as temp:
+        staged_image = Path(temp) / filename
+        shutil.copy2(source_path, staged_image)
+
+        if destination.is_file():
+            staged_backup = Path(temp) / backup.name
+            shutil.copy2(destination, staged_backup)
+
+            shutil.copy2(staged_backup, backup)
+
+            # record the backup before replacing the current image
+            register_backup(project_path, backup)
+
+        shutil.copy2(staged_image, destination)
 
     return destination
 
@@ -178,3 +197,62 @@ def restore_default(project_path, filename, template_path):
             definition.filename,
             temporary_image,
         )
+
+
+def restore_previous(project_path, filename):
+    # swap the current image with its previous registered version
+    # the operation preserves the current image as the new backup
+    # allowing the user to reverse the restoration
+
+    definition = get_asset_definition(filename)
+
+    project_path = Path(project_path).resolve()
+
+    if not project_path.is_dir():
+        raise ValueError("The project directory does not exist.")
+
+    destination = project_path / definition.filename
+
+    backup = get_asset_backup(
+        project_path,
+        definition.filename,
+    )
+
+    if backup is None:
+        raise ValueError(
+            "No valid previous version is available for this image."
+        )
+
+    if not destination.is_file():
+        raise FileNotFoundError(
+            "The current image does not exist."
+        )
+
+    # validate both versions before attempting the swap
+    validate_image(destination, definition)
+    validate_image(backup, definition)
+
+    with tempfile.TemporaryDirectory() as temp:
+        temp_path = Path(temp)
+
+        current_copy = temp_path / "current.png"
+        previous_copy = temp_path / "previous.png"
+
+        shutil.copy2(destination, current_copy)
+        shutil.copy2(backup, previous_copy)
+
+        # keep a recovery copy of the original backup in case the file operation fails
+        try:
+            shutil.copy2(current_copy, backup)
+            register_backup(project_path, backup)
+
+            shutil.copy2(previous_copy, destination)
+
+        except Exception:
+            # attempt to restore the original image and backup
+            shutil.copy2(current_copy, destination)
+            shutil.copy2(previous_copy, backup)
+            register_backup(project_path, backup)
+            raise
+
+    return destination

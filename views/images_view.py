@@ -11,11 +11,12 @@ from core.asset_manager import (
     get_image_assets,
     import_image,
     restore_default,
+    restore_previous,
 )
 
 from core.project_manager import TEMPLATE_PATH
-
-from theme import (ACCENT, AVAILABLE, BACKGROUND, BUTTON, ERROR, MUTED, PANEL, TEXT)
+from core.backup_manager import get_asset_backup
+from theme import (ACCENT, AVAILABLE, BACKGROUND, BUTTON, ERROR, MUTED, PANEL, TEXT, DANGER, DANGER_TEXT, MISSING, DISABLED_BUTTON, DISABLED_TEXT)
 
 
 def show_images(page: ft.Page, project_path, open_project, notify):
@@ -101,27 +102,87 @@ def show_images(page: ft.Page, project_path, open_project, notify):
 
         page.show_dialog(dialog)
 
-    def restore_asset(definition):
-        # restore an asset from the official template
+    
+    def restore_previous_asset(definition):
+        # restore the previous image version
 
         try:
-            restore_default(
+            restore_previous(
                 project_path,
                 definition.filename,
-                TEMPLATE_PATH,
             )
 
             refresh()
-            notify("Default image restored.")
+            notify("Previous image restored successfully.")
 
         except Exception as exc:
             show_error(str(exc))
+
+    def restore_asset(definition):
+        # ask for confirmation before restoring the template image
+
+        def cancel(e):
+            page.pop_dialog()
+            page.update()
+
+        def confirm(e):
+            try:
+                restore_default(
+                    project_path,
+                    definition.filename,
+                    TEMPLATE_PATH,
+                )
+
+            except Exception as exc:
+                page.pop_dialog()
+                show_error(str(exc))
+                return
+
+            page.pop_dialog()
+            refresh()
+            notify("Default image restored successfully.")
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(
+                "Restore Default Image?",
+                color=TEXT,
+            ),
+            content=ft.Text(
+                f"This will replace {definition.label} with "
+                "the original template image.\n\n"
+                "The current image will be preserved as "
+                "the previous version when possible.",
+                color=TEXT,
+            ),
+            actions=[
+                ft.TextButton(
+                    "Cancel",
+                    on_click=cancel,
+                ),
+                ft.Button(
+                    content="Restore Default",
+                    bgcolor=DANGER,
+                    color=DANGER_TEXT,
+                    on_click=confirm,
+                ),
+            ],
+        )
+
+        page.show_dialog(dialog)
+
 
     def create_asset_card(asset):
         # build a card for an individual image asset
 
         definition = asset["definition"]
         exists = asset["exists"]
+        previous_backup = get_asset_backup(
+            project_path,
+            definition.filename,
+        )
+
+        has_backup = previous_backup is not None
 
         if exists:
             preview = get_image(
@@ -177,7 +238,7 @@ def show_images(page: ft.Page, project_path, open_project, notify):
 
                     ft.Text(
                         "Available" if exists else "Missing",
-                        color=AVAILABLE if exists else ERROR,
+                        color=AVAILABLE if exists else MISSING,
                         size=12,
                     ),
 
@@ -187,8 +248,8 @@ def show_images(page: ft.Page, project_path, open_project, notify):
                         size=12,
                     ),
 
-                    ft.Row(
-                        wrap=True,
+                    
+                    ft.Column(
                         spacing=8,
                         controls=[
                             ft.Button(
@@ -197,12 +258,30 @@ def show_images(page: ft.Page, project_path, open_project, notify):
                                     open_import_dialog(d),
                                 bgcolor=BUTTON,
                                 color=TEXT,
+                                width=float("inf"),
                             ),
 
-                            ft.TextButton(
-                                "Restore Default",
+                            ft.Button(
+                                content=ft.Text(
+                                    "Restore Previous",
+                                    color=TEXT if has_backup else DISABLED_TEXT,
+                                    weight=ft.FontWeight.W_500,
+                                ),
+                                on_click=lambda e, d=definition:
+                                    restore_previous_asset(d),
+                                disabled=not has_backup,
+                                bgcolor=BUTTON if has_backup else DISABLED_BUTTON,
+                                color=TEXT if has_backup else DISABLED_TEXT,
+                                width=float("inf"),
+                            ),
+
+                            ft.Button(
+                                content="Restore Default",
                                 on_click=lambda e, d=definition:
                                     restore_asset(d),
+                                bgcolor=DANGER,
+                                color=DANGER_TEXT,
+                                width=float("inf"),
                             ),
                         ],
                     ),
@@ -215,7 +294,7 @@ def show_images(page: ft.Page, project_path, open_project, notify):
         expand=True,
         runs_count=3,
         max_extent=350,
-        child_aspect_ratio=0.72,
+        child_aspect_ratio=0.62,
         spacing=16,
         run_spacing=16,
     )

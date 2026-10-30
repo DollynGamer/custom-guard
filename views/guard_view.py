@@ -10,7 +10,7 @@ from components.common import (
 from theme import (ACCENT, BUTTON, MUTED, PANEL, TEXT)
 
 
-def show_guard(page: ft.Page, project_path, show_home, show_images, notify):
+def show_guard(page: ft.Page, project_path, show_home, show_images, show_settings, notify):
     # render the selected night guard profile
 
     path = Path(project_path)
@@ -45,6 +45,7 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, notify):
         ("Images", ft.Icons.IMAGE),
         ("Audio", ft.Icons.MUSIC_NOTE),
         ("Custom Ability", ft.Icons.BOLT),
+        ("Project Settings", ft.Icons.TUNE),
     ]
 
     def category_button(name, icon):
@@ -53,6 +54,10 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, notify):
         def handle_click(e):
             if name == "Images":
                 show_images(path)
+
+            elif name == "Project Settings":
+                show_settings(path)
+
             else:
                 notify(f"{name}: editor under development.")
 
@@ -82,6 +87,7 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, notify):
     # category sidebar
     sidebar = ft.Column(
         spacing=12,
+        scroll=ft.ScrollMode.AUTO,
         controls=[
             category_button(name, icon)
             for name, icon in categories
@@ -133,7 +139,11 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, notify):
                                 ),
                             ],
                         ),
-                        sidebar,
+
+                        ft.Container(
+                            width=290,
+                            content=sidebar,
+                        ),
                     ],
                 ),
             ],

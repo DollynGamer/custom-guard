@@ -9,6 +9,7 @@ from views.create_view import show_create as render_create
 from views.import_view import show_import as render_import
 from views.guard_view import show_guard as render_guard
 from views.images_view import show_images as render_images
+from views.settings_view import show_settings as render_settings
 from theme import *
 
 
@@ -88,6 +89,15 @@ def main(page: ft.Page):
             project_path=path,
             show_home=show_home,
             show_images=show_images,
+            show_settings=show_settings,
+            notify=notify,
+        )
+
+    def show_settings(project_path):
+        render_settings(
+            page=page,
+            project_path=project_path,
+            open_project=open_project,
             notify=notify,
         )
 

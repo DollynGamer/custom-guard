@@ -1,0 +1,465 @@
+from pathlib import Path
+import flet as ft
+
+from components.common import action_button, title
+from core.backup_manager import get_backup_summary, clean_backups
+from core.export_manager import export_as_folder, export_as_zip
+from theme import (ACCENT, BUTTON, MUTED, PANEL, TEXT, DANGER, DANGER_TEXT, DISABLED_BUTTON, DISABLED_TEXT)
+
+
+def show_settings(page: ft.Page, project_path, open_project, notify):
+    project_path = Path(project_path)
+
+    page.clean()
+
+    
+    # read the current backup information
+    backup_summary = get_backup_summary(project_path)
+
+    backup_count = backup_summary["count"]
+    backup_bytes = backup_summary["total_bytes"]
+
+    def format_size(size):
+        # convert a byte count into a readable file size
+
+        units = ("B", "KB", "MB", "GB", "TB")
+
+        value = float(size)
+
+        for unit in units:
+            if value < 1024 or unit == units[-1]:
+                if unit == "B":
+                    return f"{int(value)} {unit}"
+
+                return f"{value:.2f} {unit}"
+
+            value /= 1024
+
+    def refresh():
+        # rebuild Project Settings with updated backup information
+
+        show_settings(
+            page=page,
+            project_path=project_path,
+            open_project=open_project,
+            notify=notify,
+        )
+
+    def confirm_clean_backups(e):
+        # open a confirmation dialog before deleting backups
+        # recheck the registry when the button is clicked
+
+        try:
+            current_summary = get_backup_summary(project_path)
+
+        except Exception as exc:
+            notify(str(exc), error=True)
+            return
+
+        count = current_summary["count"]
+        total_size = format_size(current_summary["total_bytes"])
+
+        if count == 0:
+            refresh()
+            notify("No managed backups are available.")
+            return
+
+        def cancel(e):
+            page.pop_dialog()
+            page.update()
+
+        def confirm(e):
+            page.pop_dialog()
+
+            try:
+                removed = clean_backups(project_path)
+
+            except Exception as exc:
+                refresh()
+                notify(str(exc), error=True)
+                return
+
+            refresh()
+
+            if removed == count:
+                notify(
+                    f"Successfully removed {removed} backup(s)."
+                )
+            else:
+                notify(
+                    f"Removed {removed} of {count} backup(s). "
+                    "Some files were preserved because they "
+                    "could not be safely verified."
+                )
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(
+                "Clean Project Backups?",
+                color=TEXT,
+            ),
+            content=ft.Column(
+                tight=True,
+                spacing=12,
+                controls=[
+                    ft.Text(
+                        f"{count} managed backup(s) will be removed.",
+                        color=TEXT,
+                    ),
+                    ft.Text(
+                        f"Total size: {total_size}",
+                        color=MUTED,
+                    ),
+                    ft.Text(
+                        "You will no longer be able to use "
+                        "Restore Previous for these backups.\n\n"
+                        "Current images and original template "
+                        "files will not be deleted.",
+                        color=TEXT,
+                    ),
+                ],
+            ),
+            actions=[
+                ft.TextButton(
+                    "Cancel",
+                    on_click=cancel,
+                ),
+                ft.Button(
+                    content="Clean Backups",
+                    bgcolor=DANGER,
+                    color=DANGER_TEXT,
+                    on_click=confirm,
+                ),
+            ],
+        )
+
+        page.show_dialog(dialog)
+
+
+    def settings_section(section_title, description, icon, controls):
+        # create a reusable settings section
+
+        return ft.Container(
+            bgcolor=PANEL,
+            border_radius=12,
+            padding=20,
+            content=ft.Column(
+                spacing=14,
+                controls=[
+                    ft.Row(
+                        spacing=12,
+                        controls=[
+                            ft.Icon(
+                                icon,
+                                color=ACCENT,
+                                size=24,
+                            ),
+                            ft.Column(
+                                expand=True,
+                                spacing=4,
+                                controls=[
+                                    ft.Text(
+                                        section_title,
+                                        color=TEXT,
+                                        size=18,
+                                        weight=ft.FontWeight.BOLD,
+                                    ),
+                                    ft.Text(
+                                        description,
+                                        color=MUTED,
+                                        size=13,
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    ft.Divider(color=BUTTON),
+                    *controls,
+                ],
+            ),
+        )
+
+    
+    def open_export_dialog(export_format):
+        # ask the user where the project should be exported
+
+        is_zip = export_format == "zip"
+
+        default_name = (
+            f"{project_path.name}.zip"
+            if is_zip
+            else f"{project_path.name}_export"
+        )
+
+        destination_field = ft.TextField(
+            label=(
+                "Destination ZIP Path"
+                if is_zip
+                else "Destination Folder Path"
+            ),
+            hint_text="Enter the full destination path",
+            value=str(Path.home() / "Documents" / default_name),
+            border=ft.OutlineInputBorder(
+                side=ft.BorderSide(
+                    color=ACCENT,
+                    width=1,
+                ),
+            ),
+            autofocus=True,
+        )
+
+        def cancel(e):
+            page.pop_dialog()
+            page.update()
+
+        def confirm(e):
+            destination = destination_field.value.strip().strip('"')
+
+            if not destination:
+                notify(
+                    "Please enter an export destination.",
+                    error=True,
+                )
+                return
+
+            try:
+                if is_zip:
+                    exported_path = export_as_zip(
+                        project_path,
+                        destination,
+                    )
+                else:
+                    exported_path = export_as_folder(
+                        project_path,
+                        destination,
+                    )
+
+            except Exception as exc:
+                notify(str(exc), error=True)
+                return
+
+            page.pop_dialog()
+
+            notify(
+                f"Project exported successfully: {exported_path}"
+            )
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(
+                "Export as ZIP"
+                if is_zip
+                else "Export as Folder",
+                color=TEXT,
+            ),
+            content=ft.Column(
+                tight=True,
+                spacing=12,
+                controls=[
+                    ft.Text(
+                        "Create a clean copy of your Guard. "
+                        "The original project will not be modified.",
+                        color=TEXT,
+                    ),
+                    destination_field,
+                    ft.Text(
+                        "The destination must not already exist.",
+                        color=MUTED,
+                        size=12,
+                    ),
+                ],
+            ),
+            actions=[
+                ft.TextButton(
+                    "Cancel",
+                    on_click=cancel,
+                ),
+                ft.Button(
+                    content="Export",
+                    bgcolor=BUTTON,
+                    color=TEXT,
+                    on_click=confirm,
+                ),
+            ],
+        )
+
+        page.show_dialog(dialog)
+
+    project_section = settings_section(
+        "Project Information",
+        "Information about the currently selected Guard.",
+        ft.Icons.FOLDER_OUTLINED,
+        [
+            ft.Text(
+                "Project Name",
+                color=MUTED,
+                size=12,
+            ),
+            ft.Text(
+                project_path.name,
+                color=TEXT,
+                size=16,
+                weight=ft.FontWeight.BOLD,
+            ),
+            ft.Text(
+                "Project Location",
+                color=MUTED,
+                size=12,
+            ),
+            ft.Text(
+                str(project_path),
+                color=TEXT,
+                size=13,
+                selectable=True,
+            ),
+        ],
+    )
+
+    backup_section = settings_section(
+        "Project Backups",
+        "Manage backup files created while editing your Guard.",
+        ft.Icons.BACKUP_OUTLINED,
+        [
+            ft.Row(
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                controls=[
+                    ft.Column(
+                        spacing=4,
+                        controls=[
+                            ft.Text(
+                                "Managed Backups",
+                                color=MUTED,
+                                size=12,
+                            ),
+                            ft.Text(
+                                str(backup_count),
+                                color=TEXT,
+                                size=22,
+                                weight=ft.FontWeight.BOLD,
+                            ),
+                        ],
+                    ),
+
+                    ft.Column(
+                        spacing=4,
+                        horizontal_alignment=(
+                            ft.CrossAxisAlignment.END
+                        ),
+                        controls=[
+                            ft.Text(
+                                "Total Size",
+                                color=MUTED,
+                                size=12,
+                            ),
+                            ft.Text(
+                                format_size(backup_bytes),
+                                color=TEXT,
+                                size=22,
+                                weight=ft.FontWeight.BOLD,
+                            ),
+                        ],
+                    ),
+                ],
+            ),
+
+            ft.Text(
+                "Only backups registered and verified by "
+                "Ultra Custom Guard can be cleaned.",
+                color=MUTED,
+                size=12,
+            ),
+
+            ft.Button(
+                content=ft.Text(
+                    "Clean Backups",
+                    color=(
+                        DANGER_TEXT
+                        if backup_count > 0
+                        else DISABLED_TEXT
+                    ),
+                    weight=ft.FontWeight.W_500,
+                ),
+                on_click=confirm_clean_backups,
+                disabled=backup_count == 0,
+                bgcolor=(
+                    DANGER
+                    if backup_count > 0
+                    else DISABLED_BUTTON
+                ),
+                color=(
+                    DANGER_TEXT
+                    if backup_count > 0
+                    else DISABLED_TEXT
+                ),
+                width=float("inf"),
+            ),
+        ],
+    )
+
+    
+    export_section = settings_section(
+        "Export Project",
+        "Create a clean copy of your Guard for distribution.",
+        ft.Icons.FILE_UPLOAD_OUTLINED,
+        [
+            ft.Row(
+                wrap=True,
+                spacing=12,
+                controls=[
+                    ft.Button(
+                        content="Export as Folder",
+                        on_click=lambda e:
+                            open_export_dialog("folder"),
+                        bgcolor=BUTTON,
+                        color=TEXT,
+                    ),
+                    ft.Button(
+                        content="Export as ZIP",
+                        on_click=lambda e:
+                            open_export_dialog("zip"),
+                        bgcolor=BUTTON,
+                        color=TEXT,
+                    ),
+                ],
+            ),
+
+            ft.Text(
+                "Internal editor metadata and managed backups "
+                "will not be included in the export.",
+                color=MUTED,
+                size=12,
+            ),
+        ],
+    )
+
+    page.add(
+        ft.Column(
+            expand=True,
+            spacing=20,
+            controls=[
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    controls=[
+                        title("Project Settings", 30),
+                        action_button(
+                            "Back to Guard",
+                            lambda e: open_project(project_path),
+                        ),
+                    ],
+                ),
+                ft.Divider(color=BUTTON),
+                ft.Column(
+                    expand=True,
+                    scroll=ft.ScrollMode.AUTO,
+                    spacing=16,
+                    controls=[
+                        project_section,
+                        backup_section,
+                        export_section,
+                    ],
+                ),
+            ],
+        )
+    )
+
+    page.update()

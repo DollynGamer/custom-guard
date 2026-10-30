@@ -1,0 +1,258 @@
+from pathlib import Path
+import flet as ft
+
+from components.common import (
+    action_button,
+    get_image,
+    title,
+)
+
+from core.asset_manager import (
+    get_image_assets,
+    import_image,
+    restore_default,
+)
+
+from core.project_manager import TEMPLATE_PATH
+
+from theme import (ACCENT, AVAILABLE, BACKGROUND, BUTTON, ERROR, MUTED, PANEL, TEXT)
+
+
+def show_images(page: ft.Page, project_path, open_project, notify):
+    project_path = Path(project_path)
+
+    page.clean()
+
+    def refresh():
+        # rebuild the editor after an asset operation
+        show_images(
+            page=page,
+            project_path=project_path,
+            open_project=open_project,
+            notify=notify,
+        )
+
+    def show_error(message):
+        notify(message, error=True)
+
+    def open_import_dialog(definition):
+        # open the image import dialog
+
+        path_field = ft.TextField(
+            label="Image File Path",
+            hint_text="C:\\Images\\portrait.png",
+            border=ft.OutlineInputBorder(
+                side=ft.BorderSide(
+                    color=ACCENT,
+                    width=1,
+                ),
+            ),
+            autofocus=True,
+        )
+
+        def confirm(e):
+            try:
+                import_image(
+                    project_path,
+                    definition.filename,
+                    path_field.value.strip().strip('"'),
+                )
+
+                page.pop_dialog()
+                refresh()
+                notify("Image imported successfully.")
+
+            except Exception as exc:
+                show_error(str(exc))
+
+        def cancel(e):
+            page.pop_dialog()
+            page.update()
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(
+                f"Import {definition.label}",
+                color=TEXT,
+            ),
+            content=ft.Column(
+                tight=True,
+                spacing=12,
+                controls=[
+                    ft.Text(
+                        "Select a PNG image to replace "
+                        "the current asset.",
+                        color=TEXT,
+                    ),
+                    path_field,
+                ],
+            ),
+            actions=[
+                ft.TextButton(
+                    "Cancel",
+                    on_click=cancel,
+                ),
+                ft.TextButton(
+                    "Import",
+                    on_click=confirm,
+                ),
+            ],
+        )
+
+        page.show_dialog(dialog)
+
+    def restore_asset(definition):
+        # restore an asset from the official template
+
+        try:
+            restore_default(
+                project_path,
+                definition.filename,
+                TEMPLATE_PATH,
+            )
+
+            refresh()
+            notify("Default image restored.")
+
+        except Exception as exc:
+            show_error(str(exc))
+
+    def create_asset_card(asset):
+        # build a card for an individual image asset
+
+        definition = asset["definition"]
+        exists = asset["exists"]
+
+        if exists:
+            preview = get_image(
+                asset["path"],
+                150,
+                150,
+            )
+        else:
+            preview = ft.Icon(
+                ft.Icons.IMAGE_NOT_SUPPORTED,
+                size=55,
+                color=MUTED,
+            )
+
+        if definition.width is None:
+            resolution = "Any resolution"
+        else:
+            resolution = (
+                f"{definition.width} x {definition.height}px"
+            )
+
+        return ft.Container(
+            bgcolor=PANEL,
+            border_radius=12,
+            padding=16,
+            content=ft.Column(
+                spacing=12,
+                controls=[
+                    ft.Container(
+                        height=165,
+                        alignment=ft.Alignment(0, 0),
+                        bgcolor=BACKGROUND,
+                        border_radius=8,
+                        content=preview,
+                    ),
+
+                    ft.Text(
+                        definition.label,
+                        size=17,
+                        weight=ft.FontWeight.BOLD,
+                        color=TEXT,
+                    ),
+
+                    ft.Text(
+                        "Required"
+                        if definition.required
+                        else "Optional",
+                        color=ACCENT
+                        if definition.required
+                        else MUTED,
+                        size=12,
+                    ),
+
+                    ft.Text(
+                        "Available" if exists else "Missing",
+                        color=AVAILABLE if exists else ERROR,
+                        size=12,
+                    ),
+
+                    ft.Text(
+                        resolution,
+                        color=MUTED,
+                        size=12,
+                    ),
+
+                    ft.Row(
+                        wrap=True,
+                        spacing=8,
+                        controls=[
+                            ft.Button(
+                                content="Import Image",
+                                on_click=lambda e, d=definition:
+                                    open_import_dialog(d),
+                                bgcolor=BUTTON,
+                                color=TEXT,
+                            ),
+
+                            ft.TextButton(
+                                "Restore Default",
+                                on_click=lambda e, d=definition:
+                                    restore_asset(d),
+                            ),
+                        ],
+                    ),
+                ],
+            ),
+        )
+
+    # build the asset grid
+    grid = ft.GridView(
+        expand=True,
+        runs_count=3,
+        max_extent=350,
+        child_aspect_ratio=0.72,
+        spacing=16,
+        run_spacing=16,
+    )
+
+    for asset in get_image_assets(project_path):
+        grid.controls.append(
+            create_asset_card(asset)
+        )
+
+    # render the editor
+    page.add(
+        ft.Column(
+            expand=True,
+            spacing=20,
+            controls=[
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    controls=[
+                        title("Images", 30),
+                        action_button(
+                            "Back to Guard",
+                            lambda e: open_project(project_path),
+                        ),
+                    ],
+                ),
+
+                ft.Text(
+                    "Manage your guard's visual assets.",
+                    color=MUTED,
+                    size=14,
+                ),
+
+                ft.Divider(color=BUTTON),
+
+                grid,
+            ],
+        )
+    )
+
+    page.update()

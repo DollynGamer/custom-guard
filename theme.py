@@ -29,4 +29,8 @@ DISABLED_TEXT = "#777B8D"
 # Borders
 BORDER = "#484C5C"
 
+# Dialogs
+DIALOG_NAME = "#FFFFFF"
+DIALOG_TEXT = "#000000"
+
 # if you're someone modifying this tool, custom themes should be implemented here

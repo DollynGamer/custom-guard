@@ -1,0 +1,99 @@
+{
+    "jeremy": {
+        "name": "Jeremy",
+        "icon": "jeremy"
+    },
+    "mike": {
+        "name": "Mike",
+        "icon": "mike"
+    },
+    "vanessa": {
+        "name": "Vanessa",
+        "icon": "vanessa"
+    },
+    "fritz": {
+        "name": "Fritz",
+        "icon": "fritz"
+    },
+    "michael": {
+        "name": "Michael",
+        "icon": "michael",
+        "aliases": [
+            "Hooded Man"
+        ]
+    },
+    "vanny": {
+        "name": "White Rabbit",
+        "icon": "vanny",
+        "aliases": [
+            "Vanny"
+        ]
+    },
+    "vannabelle": {
+        "name": "Vannabelle",
+        "icon": "vannabelle"
+    },
+    "clark": {
+        "name": "Clark Fixy",
+        "icon": "clark"
+    },
+    "Frank": {
+        "name": "Fredsweeper Frank",
+        "icon": "frank"
+    },
+    "boss": {
+        "name": "The Boss",
+        "icon": "boss"
+    },
+    "billy": {
+        "name": "Billy",
+        "icon": "billy"
+    },
+    "henry": {
+        "name": "Henry",
+        "icon": "henry"
+    },
+    "william": {
+        "name": "William",
+        "icon": "william"
+    },
+    "edwin": {
+        "name": "Edwin",
+        "icon": "edwin"
+    },
+    "fiona": {
+        "name": "Fiona",
+        "icon": "fiona"
+    },
+    "elizabeth": {
+        "name": "Elizabeth",
+        "icon": "elizabeth"
+    },
+    "cassie": {
+        "name": "Cassie",
+        "icon": "cassie"
+    },
+    "hudson": {
+        "name": "Hudson",
+        "icon": "hudson"
+    },
+    "mary": {
+        "name": "Mary",
+        "icon": "mary"
+    },
+    "strings": {
+        "name": "Strings",
+        "icon": "strings"
+    },
+    "sally": {
+        "name": "Sally",
+        "icon": "sally"
+    },
+    "omc": {
+        "name": "Old Man Consequences",
+        "icon": "omc",
+        "aliases": [
+            "Old Man"
+        ]
+    }
+}

@@ -10,6 +10,7 @@ from views.import_view import show_import as render_import
 from views.guard_view import show_guard as render_guard
 from views.images_view import show_images as render_images
 from views.settings_view import show_settings as render_settings
+from views.dialogues_view import show_dialogues as render_dialogues
 from theme import *
 
 
@@ -69,6 +70,15 @@ def main(page: ft.Page):
             notify=notify,
         )
 
+
+    def show_dialogues(project_path):
+        render_dialogues(
+            page=page,
+            project_path=project_path,
+            show_guard=lambda: open_project(project_path),
+            notify=notify,
+        )
+
     
     def open_project(path):
         path = Path(path)
@@ -90,6 +100,7 @@ def main(page: ft.Page):
             show_home=show_home,
             show_images=show_images,
             show_settings=show_settings,
+            show_dialogues=show_dialogues,
             notify=notify,
         )
 

@@ -10,7 +10,7 @@ from components.common import (
 from theme import (ACCENT, BUTTON, MUTED, PANEL, TEXT)
 
 
-def show_guard(page: ft.Page, project_path, show_home, show_images, show_settings, notify):
+def show_guard(page: ft.Page, project_path, show_home, show_images, show_settings, show_dialogues, notify):
     # render the selected night guard profile
 
     path = Path(project_path)
@@ -38,9 +38,7 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_setting
 
     # available editor categories
     categories = [
-        ("Bar Conversations", ft.Icons.CHAT_BUBBLE_OUTLINE),
-        ("Cutscenes", ft.Icons.MOVIE),
-        ("Endings & Routes", ft.Icons.ACCOUNT_TREE),
+        ("Dialogs", ft.Icons.CHAT_BUBBLE_OUTLINE),
         ("Properties", ft.Icons.SETTINGS),
         ("Images", ft.Icons.IMAGE),
         ("Audio", ft.Icons.MUSIC_NOTE),
@@ -52,7 +50,10 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_setting
         # create a category navigation buton
 
         def handle_click(e):
-            if name == "Images":
+            if name == "Dialogs":
+                show_dialogues(path)
+
+            elif name == "Images":
                 show_images(path)
 
             elif name == "Project Settings":

@@ -6,6 +6,7 @@ POSES_DIRECTORY = (
     Path(__file__).resolve().parent.parent
     / "assets"
     / "characters"
+    / "original"
     / "poses"
 )
 

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import flet as ft
 
-from theme import (BUTTON, ERROR, MUTED, PANEL, TEXT)
+from theme import (BUTTON, ERROR, MUTED, PANEL, TEXT, DISABLED_BUTTON, DISABLED_TEXT)
 
 
 def notify(page: ft.Page, message: str, error: bool = False):
@@ -65,13 +65,12 @@ def title(text: str, size: int = 28):
     )
 
 
-def action_button(text: str, callback):
-    # create a standardized application button
-
+def action_button(text: str, callback, disabled: bool = False):
     return ft.Button(
         content=text,
         on_click=callback,
-        bgcolor=BUTTON,
-        color=TEXT,
+        bgcolor=DISABLED_BUTTON if disabled else BUTTON,
+        color=DISABLED_TEXT if disabled else TEXT,
         height=48,
+        disabled=disabled,
     )

@@ -177,7 +177,7 @@ def make_nine_slice(source_path, width, height):
     return output.getvalue()
 
 
-def make_dialogue_preview(speaker, dialogue_text, project_path=None, width=PREVIEW_WIDTH):
+def make_dialogue_preview(speaker, dialogue_text, project_path=None, width=PREVIEW_WIDTH, text_control=None):
     # build the frickbears dialogue preview
     # the nameplate is drawn behind the main dialogue box
     # TalkSprites will be controlled by actor commands
@@ -235,6 +235,16 @@ def make_dialogue_preview(speaker, dialogue_text, project_path=None, width=PREVI
             ),
         ])
 
+    if text_control is None:
+        text_control = ft.Text(
+            dialogue_text,
+            font_family=FONT_FAMILY,
+            color=DIALOG_TEXT,
+            size=18,
+            max_lines=3,
+            overflow=ft.TextOverflow.ELLIPSIS,
+        )
+
     controls.extend([
         ft.Container(
             left=0,
@@ -253,14 +263,7 @@ def make_dialogue_preview(speaker, dialogue_text, project_path=None, width=PREVI
             top=MAIN_TEXT_TOP,
             width=width - MAIN_TEXT_HORIZONTAL_PADDING,
             height=MAIN_BOX_HEIGHT - 27,
-            content=ft.Text(
-                dialogue_text,
-                font_family=FONT_FAMILY,
-                color=DIALOG_TEXT,
-                size=18,
-                max_lines=3,
-                overflow=ft.TextOverflow.ELLIPSIS,
-            ),
+            content=text_control,
         ),
     ])
 

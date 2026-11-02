@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 import os
@@ -7,10 +6,11 @@ import uuid
 
 from dataclasses import dataclass
 from pathlib import Path
-from core.backup_manager import register_backup
+from core.backup_manager import register_backup, restore_registered_backup, get_registered_backup_for_source
 from core.dialogue_manager import load_dialogue, remove_trailing_commas
 from core.dialogue_serializer import serialize_document
 from core.dialogue_validator import validate_document_data
+from core.project_info import get_guard_name
 
 
 class DialogueSaveError(Exception):
@@ -77,20 +77,27 @@ def _safe_source_path(project_path, file_path):
     return source
 
 
-def _create_registered_backup(project_path, source_bytes):
+def _create_registered_backup(project_path, source_bytes, source_path):
     root = Path(project_path).resolve()
+    source_path = Path(source_path).resolve()
 
-    # a unique root-level name is required by backup manager
-    backup_name = f"ucg_dialogue_{uuid.uuid4().hex}.bak"
+    # generate a stable backup name for this dialogue
+    relative_source = source_path.relative_to(root).as_posix()
+
+    source_hash = hashlib.sha256(
+        relative_source.encode("utf-8")
+    ).hexdigest()[:16]
+
+    backup_name = f"ucg_dialogue_{source_hash}.bak"
     backup_path = root / backup_name
 
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-
-    descriptor = os.open(
-        backup_path,
-        flags,
-        0o600,
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=".ucg_backup_",
+        suffix=".tmp",
+        dir=root,
     )
+
+    temporary_path = Path(temporary_name)
 
     try:
         with os.fdopen(descriptor, "wb") as file:
@@ -98,25 +105,194 @@ def _create_registered_backup(project_path, source_bytes):
             file.flush()
             os.fsync(file.fileno())
 
-        # registration must succeed before touching the source
-        register_backup(root, backup_path)
+        if temporary_path.read_bytes() != source_bytes:
+            raise DialogueSaveError(
+                "Backup verification failed."
+            )
 
-    except Exception:
-        # keep the backup if registration failed after writing the registry
-        # never risk deleting a registered copy
-        raise
+        # replace the previous backup for this dialogue
+        os.replace(temporary_path, backup_path)
+        temporary_path = None
+
+        register_backup(
+            root,
+            backup_path,
+            source_path=source_path,
+        )
+
+    finally:
+        if (
+            temporary_path is not None
+            and temporary_path.exists()
+        ):
+            temporary_path.unlink()
 
     return backup_path
 
 
-def _encode_document(data):
+
+def _json_scalar(value):
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        allow_nan=False,
+    )
+
+
+def _is_simple_list(value):
     return (
-        json.dumps(
-            data,
+        isinstance(value, list)
+        and all(
+            not isinstance(item, (list, dict))
+            for item in value
+        )
+    )
+
+
+def _format_list(value, level):
+    indent = "\t" * level
+    child_indent = "\t" * (level + 1)
+
+    if _is_simple_list(value):
+        return json.dumps(
+            value,
             ensure_ascii=False,
-            indent=4,
             allow_nan=False,
         )
+
+    lines = ["["]
+
+    for index, item in enumerate(value):
+        formatted = _format_value(item, level + 1)
+
+        comma = "," if index < len(value) - 1 else ""
+
+        lines.append(
+            f"{child_indent}{formatted}{comma}"
+        )
+
+    lines.append(f"{indent}]")
+
+    return "\n".join(lines)
+
+
+def _format_split(value, level):
+    indent = "\t" * level
+    child_indent = "\t" * (level + 1)
+
+    # The first four values form the split header.
+    header = ", ".join(
+        _format_value(item, level + 1)
+        for item in value[:4]
+    )
+
+    lines = [
+        f"[\n{child_indent}\"_split\", {header},"
+    ]
+
+    # Format both branches recursively.
+    for index, branch in enumerate(value[4:6]):
+        formatted_branch = _format_list(
+            branch,
+            level + 1,
+        )
+
+        comma = "," if index == 0 else ""
+
+        lines.append(
+            f"{child_indent}{formatted_branch}{comma}"
+        )
+
+    # Preserve any additional parameters.
+    for item in value[6:]:
+        lines.append(
+            f"{child_indent}{_format_value(item, level + 1)},"
+        )
+
+    lines.append(f"{indent}]")
+
+    return "\n".join(lines)
+
+
+def _format_function(value, level):
+    indent = "\t" * level
+    child_indent = "\t" * (level + 1)
+
+    functions = value[1]
+
+    # A single simple function can stay on one line.
+    if (
+        isinstance(functions, list)
+        and len(functions) == 1
+        and _is_simple_list(functions[0])
+    ):
+        return json.dumps(
+            value,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+
+    # multiple functions are displayed separately
+    lines = [
+        "[",
+        f"{child_indent}\"_func\",",
+        _format_list(functions, level + 1),
+        f"{indent}]",
+    ]
+
+    return "\n".join(lines)
+
+
+def _format_value(value, level=0):
+    indent = "\t" * level
+
+    if isinstance(value, dict):
+        lines = ["{"]
+
+        items = list(value.items())
+
+        for index, (key, item) in enumerate(items):
+            comma = "," if index < len(items) - 1 else ""
+
+            formatted = _format_value(item, level + 1)
+
+            lines.append(
+                f"{indent}\t{_json_scalar(key)}: {formatted}{comma}"
+            )
+
+        lines.append(f"{indent}}}")
+
+        return "\n".join(lines)
+
+    if isinstance(value, list):
+        if not value:
+            return "[]"
+
+        # special handling for split commands
+        if (
+            len(value) >= 6
+            and value[0] == "_split"
+            and isinstance(value[4], list)
+            and isinstance(value[5], list)
+        ):
+            return _format_split(value, level)
+
+        # special handling for function commands
+        if (
+            len(value) >= 2
+            and value[0] == "_func"
+            and isinstance(value[1], list)
+        ):
+            return _format_function(value, level)
+
+        return _format_list(value, level)
+
+    return _json_scalar(value)
+
+
+def _encode_document(data):
+    return (
+        _format_value(data)
         + "\n"
     ).encode("utf-8")
 
@@ -172,6 +348,11 @@ def save_dialogue(project_path, original_document, editor_model):
 
     try:
         reconstructed = serialize_document(editor_model)
+
+        _replace_self_speakers(
+            reconstructed,
+            get_guard_name(root),
+        )
     except (ValueError, TypeError, AttributeError) as error:
         raise DialogueSaveError(
             f"Serialization failed: {error}"
@@ -252,6 +433,7 @@ def save_dialogue(project_path, original_document, editor_model):
         backup_path = _create_registered_backup(
             root,
             source_bytes,
+            source,
         )
 
         if source.read_bytes() != source_bytes:
@@ -299,3 +481,135 @@ def save_dialogue(project_path, original_document, editor_model):
             and temporary_path.exists()
         ):
             temporary_path.unlink()
+
+
+def has_previous_dialogue(project_path, source_path):
+    backup = get_registered_backup_for_source(
+        project_path,
+        source_path,
+    )
+
+    if backup is None:
+        return False
+
+    source = Path(source_path)
+
+    if not source.is_file():
+        return False
+
+    current_hash = _hash_bytes(source.read_bytes())
+
+    return backup["sha256"] != current_hash
+
+
+def restore_previous_dialogue(project_path, original_document):
+    root = Path(project_path).resolve()
+
+    source = _safe_source_path(
+        root,
+        original_document.path,
+    )
+
+    expected_hash = original_document.source_sha256
+
+    if (
+        not isinstance(expected_hash, str)
+        or len(expected_hash) != 64
+    ):
+        raise DialogueSaveError(
+            "Missing or invalid source snapshot. "
+            "Reload the dialogue before restoring."
+        )
+
+    if _hash_bytes(source.read_bytes()) != expected_hash:
+        raise DialogueConflictError(
+            "The source file was modified externally. "
+            "Reload it before restoring."
+        )
+
+    backup = get_registered_backup_for_source(
+        root,
+        source,
+    )
+
+    if backup is None:
+        raise DialogueSaveError(
+            "No previous version is available."
+        )
+
+    try:
+        # Read and validate the backup using the original category.
+        backup_text = backup["path"].read_text(
+            encoding="utf-8-sig"
+        )
+
+        backup_data = json.loads(
+            remove_trailing_commas(backup_text)
+        )
+
+        validation = validate_document_data(
+            backup_data,
+            original_document.category,
+            source.name,
+        )
+
+        if not validation.valid:
+            raise DialogueValidationError(
+                validation.errors
+            )
+
+        # Restore only after the backup has passed validation.
+        restore_registered_backup(
+            root,
+            source,
+            expected_current_sha256=expected_hash,
+        )
+
+        restored_document = load_dialogue(
+            root,
+            source,
+        )
+
+        if not restored_document.valid:
+            raise DialogueSaveError(
+                "Restored dialogue failed validation."
+            )
+
+        return DialogueSaveResult(
+            status="restored",
+            path=source,
+            backup_path=backup["path"],
+            document=restored_document,
+        )
+
+    except DialogueSaveError:
+        raise
+
+    except (
+        OSError,
+        ValueError,
+        RuntimeError,
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+    ) as error:
+        raise DialogueSaveError(
+            f"Dialogue restoration failed: {error}"
+        ) from error
+
+
+def _replace_self_speakers(data, guard_name):
+    if isinstance(data, list):
+        if (
+            len(data) >= 2
+            and isinstance(data[0], str)
+            and data[1] == "Self"
+        ):
+            data[1] = guard_name
+            return
+
+        for item in data:
+            _replace_self_speakers(item, guard_name)
+
+    elif isinstance(data, dict):
+        for value in data.values():
+            _replace_self_speakers(value, guard_name)

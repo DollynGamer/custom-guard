@@ -1,6 +1,9 @@
 import hashlib
 import json
 import os
+import tempfile
+import stat
+
 from pathlib import Path
 
 METADATA_FOLDER = ".ultraCG"
@@ -8,7 +11,6 @@ BACKUP_MANIFEST = "backups.json"
 
 
 def _manifest_path(project_path):
-    # return the project backup registry path
     return (
         Path(project_path)
         / METADATA_FOLDER
@@ -17,8 +19,6 @@ def _manifest_path(project_path):
 
 
 def _file_hash(path):
-    # calculate a file's SHA-256 hash
-
     digest = hashlib.sha256()
 
     with open(path, "rb") as file:
@@ -32,8 +32,6 @@ def _file_hash(path):
 
 
 def _load_manifest(project_path):
-    # load registered backups without modifying project files
-
     manifest_path = _manifest_path(project_path)
 
     if not manifest_path.is_file():
@@ -57,8 +55,6 @@ def _load_manifest(project_path):
 
 
 def _save_manifest(project_path, backups):
-    # save the backup registry using an atomic replacement
-
     manifest_path = _manifest_path(project_path)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -87,8 +83,6 @@ def _save_manifest(project_path, backups):
 
 
 def _safe_backup_path(project_path, filename):
-    # accept only direct-child .bak files inside the project
-
     project_path = Path(project_path).resolve()
 
     if not isinstance(filename, str):
@@ -115,35 +109,86 @@ def _safe_backup_path(project_path, filename):
     return backup_path
 
 
-def register_backup(project_path, backup_path):
-    # register a backup created by the application, call this only after the backup has been successfully created
+def _safe_source_path(project_path, source_path):
+    project_path = Path(project_path).resolve()
+    source_path = Path(source_path).absolute()
+
+    if source_path.is_symlink():
+        raise ValueError(
+            "Symbolic-link source files are not supported."
+        )
+
+    try:
+        source = source_path.resolve(strict=True)
+    except (OSError, RuntimeError) as error:
+        raise ValueError(
+            "Source file could not be resolved."
+        ) from error
+
+    if not source.is_file():
+        raise ValueError("Source file does not exist.")
+
+    try:
+        source.relative_to(project_path)
+    except ValueError:
+        raise ValueError(
+            "Source file must be inside the project."
+        )
+
+    return source
+
+
+def register_backup(project_path, backup_path, source_path=None):
+    # register a backup after it has been successfully created
+    # source_path is optional to preserve compatibility with existing callers
 
     project_path = Path(project_path).resolve()
-    backup_path = Path(backup_path).absolute()
+    backup_path = Path(backup_path)
 
     path = _safe_backup_path(
         project_path,
         backup_path.name,
     )
 
-    if backup_path != path:
-        raise ValueError("Backup path does not match the project.")
+    try:
+        supplied_path = backup_path.resolve(strict=True)
+    except (OSError, RuntimeError) as error:
+        raise ValueError(
+            "Backup path could not be resolved."
+        ) from error
+
+    if supplied_path != path:
+        raise ValueError(
+            "Backup path does not match the project."
+        )
 
     if not path.is_file():
         raise FileNotFoundError(path)
-
-    backups = _load_manifest(project_path)
 
     entry = {
         "filename": path.name,
         "sha256": _file_hash(path),
     }
 
-    # a new backup replaces the previous registry entry for the same filename
+    if source_path is not None:
+        source = _safe_source_path(
+            project_path,
+            source_path,
+        )
+
+        entry["source"] = source.relative_to(
+            project_path
+        ).as_posix()
+
+    backups = _load_manifest(project_path)
+
     backups = [
         item
         for item in backups
-        if item.get("filename") != path.name
+        if not (
+            isinstance(item, dict)
+            and item.get("filename") == path.name
+        )
     ]
 
     backups.append(entry)
@@ -152,7 +197,7 @@ def register_backup(project_path, backup_path):
 
 
 def get_registered_backups(project_path):
-    # return verified backups currently managed by the appliaction, missing or modified files are not considered safe for cleanup
+    # return verified backups, missing or modified files are excluded
 
     project_path = Path(project_path).resolve()
     backups = _load_manifest(project_path)
@@ -170,18 +215,25 @@ def get_registered_backups(project_path):
             continue
 
         try:
-            path = _safe_backup_path(project_path, filename)
+            path = _safe_backup_path(
+                project_path,
+                filename,
+            )
 
             if not path.is_file():
                 continue
 
-            if _file_hash(path) != expected_hash:
+            actual_hash = _file_hash(path)
+
+            if actual_hash != expected_hash:
                 continue
 
             verified.append({
                 "filename": filename,
                 "path": path,
                 "size": path.stat().st_size,
+                "source": entry.get("source"),
+                "sha256": actual_hash,
             })
 
         except (OSError, ValueError):
@@ -190,9 +242,131 @@ def get_registered_backups(project_path):
     return verified
 
 
-def get_backup_summary(project_path):
-    # return the number and total size of verified backups
+def get_registered_backups_for_source(project_path, source_path):
+    # return verified backups associated with one specific source file
 
+    project_path = Path(project_path).resolve()
+    source = _safe_source_path(project_path, source_path)
+
+    relative_source = source.relative_to(
+        project_path
+    ).as_posix()
+
+    return [
+        backup
+        for backup in get_registered_backups(project_path)
+        if backup.get("source") == relative_source
+    ]
+
+
+def get_registered_backup_for_source(project_path, source_path):
+    # return the most recently registered verified backup for a source file
+
+    backups = get_registered_backups_for_source(
+        project_path,
+        source_path,
+    )
+
+    return backups[-1] if backups else None
+
+
+def restore_registered_backup(project_path, source_path, expected_current_sha256=None):
+    # restore the most recently registered verified backup for a source file
+    # the replacement is atomic and the backup itself is preserved
+
+    project_path = Path(project_path).resolve()
+    source = _safe_source_path(project_path, source_path)
+
+    if expected_current_sha256 is not None:
+        current_hash = _file_hash(source)
+
+        if current_hash != expected_current_sha256:
+            raise RuntimeError(
+                "The source file was modified externally. "
+                "Reload it before restoring the backup."
+            )
+
+    backup = get_registered_backup_for_source(
+        project_path,
+        source,
+    )
+
+    if backup is None:
+        raise FileNotFoundError(
+            "No verified backup exists for this dialogue."
+        )
+
+    backup_path = backup["path"]
+
+    # read and verify the backup again immediately before restoration
+    backup_bytes = backup_path.read_bytes()
+
+    if hashlib.sha256(backup_bytes).hexdigest() != backup["sha256"]:
+        raise ValueError(
+            "Backup verification failed. Restoration cancelled."
+        )
+
+    if source.is_symlink():
+        raise ValueError(
+            "Symbolic-link source files are not supported."
+        )
+
+    temporary_path = None
+
+    try:
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=".ucg_restore_",
+            suffix=".tmp",
+            dir=source.parent,
+        )
+
+        temporary_path = Path(temporary_name)
+
+        with os.fdopen(descriptor, "wb") as file:
+            file.write(backup_bytes)
+            file.flush()
+            os.fsync(file.fileno())
+
+        # preserve the original file permissions
+        original_mode = stat.S_IMODE(source.stat().st_mode)
+        os.chmod(temporary_path, original_mode)
+
+        if temporary_path.read_bytes() != backup_bytes:
+            raise RuntimeError(
+                "Temporary restoration file verification failed."
+            )
+
+        # check the source again immediately before replacement
+        if expected_current_sha256 is not None:
+            if _file_hash(source) != expected_current_sha256:
+                raise RuntimeError(
+                    "The source file changed during restoration."
+                )
+
+        if source.is_symlink():
+            raise RuntimeError(
+                "Source became a symbolic link."
+            )
+
+        os.replace(temporary_path, source)
+        temporary_path = None
+
+        if source.read_bytes() != backup_bytes:
+            raise RuntimeError(
+                "Restored file verification failed."
+            )
+
+        return source
+
+    finally:
+        if (
+            temporary_path is not None
+            and temporary_path.exists()
+        ):
+            temporary_path.unlink()
+
+
+def get_backup_summary(project_path):
     backups = get_registered_backups(project_path)
 
     return {
@@ -205,7 +379,7 @@ def get_backup_summary(project_path):
 
 
 def clean_backups(project_path):
-    # delete only verified application backups, every file is checked again immediately before deletion
+    # delete only verified application backups
 
     project_path = Path(project_path).resolve()
     backups = _load_manifest(project_path)
@@ -236,13 +410,11 @@ def clean_backups(project_path):
         except (OSError, ValueError):
             pass
 
-        # preserve records that could not be safely cleaned.
         remaining.append(entry)
 
     _save_manifest(project_path, remaining)
 
     return removed
-
 
 
 def get_asset_backup(project_path, filename):

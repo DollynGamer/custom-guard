@@ -20,7 +20,7 @@ from core.dialogue_save_manager import (
 from components.dialogue_actors import make_actor_stage
 from components.common import action_button
 from components.dialogue_preview import make_dialogue_preview, register_dialogue_font
-from theme import (ACCENT, BACKGROUND, BORDER, BUTTON, ERROR, MUTED, PANEL, TEXT, TEXTFIELD_BACKGROUND, DIALOG_TEXT, DANGER, DANGER_TEXT)
+from theme import *
 
 PREVIEW_WIDTH = 1320
 
@@ -128,8 +128,97 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
     playback_token = 0
     effects_active_token = None
     draft_manager = DialogueDraftManager()
+    expanded_splits = set()
 
     page.clean()
+
+    def handle_block_reorder(e):
+        nonlocal selected_dialogue_index
+
+        conversation = get_active_conversation()
+
+        if conversation is None:
+            return
+
+        if editing_block is not None:
+            notify(
+                "Finish editing the current dialogue before reordering blocks.",
+                error=True,
+            )
+            render_blocks()
+            page.update()
+            return
+
+        old_index = e.old_index
+        new_index = e.new_index
+
+        if old_index == new_index:
+            return
+
+        # reorder the actual draft model
+        moved_block = conversation.blocks.pop(old_index)
+        conversation.blocks.insert(new_index, moved_block)
+
+        # preserve the selected block
+        entries = get_preview_entries()
+
+        for index, entry in enumerate(entries):
+            if entry.block is selected_block:
+                selected_dialogue_index = index
+                break
+
+        render_blocks()
+        render_preview()
+        update_navigation()
+        update_save_controls()
+
+        page.update()
+
+        notify("Dialogue blocks reordered.")
+
+    def handle_nested_block_reorder(e, target_blocks):
+        nonlocal selected_dialogue_index
+
+        if editing_block is not None:
+            notify(
+                "Finish editing the current dialogue before reordering blocks.",
+                error=True,
+            )
+            render_blocks()
+            page.update()
+            return
+
+        old_index = e.old_index
+        new_index = e.new_index
+
+        if old_index == new_index:
+            return
+
+        if not (
+            0 <= old_index < len(target_blocks)
+            and 0 <= new_index < len(target_blocks)
+        ):
+            return
+
+        moved_block = target_blocks.pop(old_index)
+        target_blocks.insert(new_index, moved_block)
+
+        # Preserve the selected dialogue
+        entries = get_preview_entries()
+
+        for index, entry in enumerate(entries):
+            if entry.block is selected_block:
+                selected_dialogue_index = index
+                break
+
+        render_blocks()
+        render_preview()
+        update_navigation()
+        update_save_controls()
+
+        page.update()
+
+        notify("Branch blocks reordered.")
 
     category_row = ft.Row(
         spacing=8,
@@ -157,9 +246,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         expand=True,
     )
 
-    blocks_column = ft.Column(
+    blocks_column = ft.ReorderableListView(
         spacing=8,
-        expand=False,
+        padding=0,
+        height=600,
+        show_default_drag_handles=False,
+        auto_scroller_velocity_scalar=80,
+        on_reorder=handle_block_reorder,
+        controls=[],
     )
 
     document_label = ft.Text(
@@ -182,10 +276,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         weight=ft.FontWeight.BOLD,
     )
 
-    add_dialogue_button = ft.Button(
-        content="Add Dialogue",
+    add_dialogue_button = ft.FloatingActionButton(
+        icon=ft.Icons.ADD,
+        tooltip="Add Dialogue",
+        mini=False,
         on_click=lambda e: add_dialogue(),
     )
+
+    page.floating_action_button = add_dialogue_button
 
     save_changes_button = ft.Button(
         content="Save Changes",
@@ -250,6 +348,12 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             conversation is None
             or is_legacy
             or editing_block is not None
+        )
+
+        add_dialogue_button.bgcolor = (
+            DISABLED_BUTTON
+            if add_dialogue_button.disabled
+            else ACCENT
         )
 
     def save_changes():
@@ -768,7 +872,12 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
 
                 index += 1
 
-            page.update()
+            try:
+                page.update()
+            except RuntimeError as error:
+                if "destroyed session" in str(error):
+                    return
+                raise
             await asyncio.sleep(pause)
 
         if token != playback_token:
@@ -1184,11 +1293,26 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             editable=True,
         )
 
-        conversation.blocks.append(new_block)
+        # determine where the new block should be inserted
+        target_blocks = conversation.blocks
+        insert_index = len(target_blocks)
+
+        if selected_block is not None:
+            container, index = find_block_container(
+                conversation.blocks,
+                selected_block,
+            )
+
+            if container is not None:
+                target_blocks = container
+                insert_index = index + 1
+
+        # insert immediately after the selected block
+        target_blocks.insert(insert_index, new_block)
 
         selected_block = new_block
 
-        # find the new block in the preview navigation
+        # find the new block in preview navigation
         entries = get_preview_entries()
 
         for index, entry in enumerate(entries):
@@ -1196,7 +1320,89 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                 selected_dialogue_index = index
                 break
 
-        # open the new block immediately for editing
+        # open the new block for editing
+        start_editing(new_block)
+
+        update_save_controls()
+        render_conversations()
+
+        page.update()
+        page.run_task(scroll_to_new_dialogue, new_block)
+
+
+    def find_block_container(blocks, target):
+        for index, block in enumerate(blocks):
+            if block is target:
+                return blocks, index
+
+            if block.kind == "split":
+                result = find_block_container(
+                    block.equal_branch,
+                    target,
+                )
+
+                if result[0] is not None:
+                    return result
+
+                result = find_block_container(
+                    block.different_branch,
+                    target,
+                )
+
+                if result[0] is not None:
+                    return result
+
+        return None, None
+
+
+    def add_dialogue_to_branch(branch):
+        nonlocal selected_block
+        nonlocal selected_dialogue_index
+
+        conversation = get_active_conversation()
+
+        if conversation is None:
+            return
+
+        if editing_block is not None:
+            notify(
+                "Finish editing the current dialogue first.",
+                error=True,
+            )
+            return
+
+        if selected_document.category in (
+            "opening_legacy",
+            "ending_legacy",
+        ):
+            notify(
+                "New dialogue blocks cannot be added to legacy files.",
+                error=True,
+            )
+            return
+
+        new_block = EditorBlock(
+            kind="dialogue",
+            source=["", "Self"],
+            text="",
+            speaker="Self",
+            editable=True,
+        )
+
+        # insert directly into the selected branch
+        branch.append(new_block)
+
+        selected_block = new_block
+
+        # find the new block in preview navigation
+        entries = get_preview_entries()
+
+        for index, entry in enumerate(entries):
+            if entry.block is new_block:
+                selected_dialogue_index = index
+                break
+
+        # open the new block for editing
         start_editing(new_block)
 
         update_save_controls()
@@ -1287,6 +1493,19 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                 ],
             )
         )
+
+
+    def toggle_split(block):
+        block_id = id(block)
+
+        if block_id in expanded_splits:
+            expanded_splits.remove(block_id)
+        else:
+            expanded_splits.add(block_id)
+
+        render_blocks()
+        page.update()
+
     
     def make_block_card(block, index, depth=0):
         is_selected = selected_block is block
@@ -1325,12 +1544,32 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             heading = f"{index}. Unknown Block"
             description = short_value(block.source)
 
-        children = [
+
+        header_controls = [
+            ft.ReorderableDragHandle(
+                content=ft.Icon(
+                    ft.Icons.DRAG_INDICATOR,
+                    color=MUTED,
+                    size=20,
+                ),
+                mouse_cursor=ft.MouseCursor.GRAB,
+            )
+        ]
+
+        header_controls.append(
             ft.Text(
                 heading,
                 color=ACCENT,
                 weight=ft.FontWeight.BOLD,
                 size=13,
+            )
+        )
+
+        children = [
+            ft.Row(
+                spacing=8,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=header_controls,
             ),
         ]
 
@@ -1460,9 +1699,10 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                                 ft.Icons.EDIT,
                                 size=14,
                             ),
-                            ft.Text("Edit"),
+                            ft.Text("Editing" if is_editing else "Edit"),
                         ],
                     ),
+                    disabled=is_editing or editing_block is not None,
                     on_click=lambda e, item=block:
                         start_editing(item),
                 ),
@@ -1496,65 +1736,123 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             )
 
         if block.kind == "split":
+            block_id = id(block)
+            is_expanded = block_id in expanded_splits
+
+            equal_count = len(block.equal_branch)
+            different_count = len(block.different_branch)
+
             children.append(
-                ft.Text(
-                    "Equal Branch",
-                    color=MUTED,
-                    weight=ft.FontWeight.BOLD,
-                    size=12,
+                ft.Container(
+                    padding=ft.Padding.symmetric(
+                        horizontal=8,
+                        vertical=6,
+                    ),
+                    border_radius=6,
+                    bgcolor=BUTTON,
+                    on_click=lambda e, item=block: toggle_split(item),
+                    content=ft.Row(
+                        spacing=8,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.EXPAND_LESS
+                                if is_expanded
+                                else ft.Icons.EXPAND_MORE,
+                                color=ACCENT,
+                                size=20,
+                            ),
+                            ft.Text(
+                                "Collapse Split" if is_expanded else "Expand Split",
+                                color=ACCENT,
+                                weight=ft.FontWeight.BOLD,
+                                size=12,
+                            ),
+                            ft.Container(expand=True),
+                            ft.Text(
+                                f"Equal: {equal_count} · Different: {different_count}",
+                                color=MUTED,
+                                size=11,
+                            ),
+                        ],
+                    ),
                 )
             )
 
-            if block.equal_branch:
-                for child_index, child in enumerate(
-                    block.equal_branch,
-                    start=1,
+            if is_expanded:
+                for branch_name, branch in (
+                    ("Equal Branch", block.equal_branch),
+                    ("Different Branch", block.different_branch),
                 ):
                     children.append(
-                        make_block_card(
-                            child,
-                            child_index,
-                            depth + 1,
+                        ft.Text(
+                            branch_name,
+                            color=MUTED,
+                            weight=ft.FontWeight.BOLD,
+                            size=12,
                         )
                     )
-            else:
-                children.append(
-                    ft.Text(
-                        "Empty branch",
-                        color=MUTED,
-                        size=11,
-                    )
-                )
 
-            children.append(
-                ft.Text(
-                    "Different Branch",
-                    color=MUTED,
-                    weight=ft.FontWeight.BOLD,
-                    size=12,
-                )
-            )
+                    if branch:
+                        branch_controls = [
+                            make_block_card(
+                                child,
+                                child_index,
+                                depth + 1,
+                            )
+                            for child_index, child in enumerate(
+                                branch,
+                                start=1,
+                            )
+                        ]
 
-            if block.different_branch:
-                for child_index, child in enumerate(
-                    block.different_branch,
-                    start=1,
-                ):
-                    children.append(
-                        make_block_card(
-                            child,
-                            child_index,
-                            depth + 1,
+                        children.append(
+                            ft.ReorderableListView(
+                                spacing=8,
+                                padding=ft.Padding.only(left=12),
+                                height=min(
+                                    420,
+                                    calculate_blocks_height(branch, depth + 1),
+                                ),
+                                show_default_drag_handles=False,
+                                auto_scroller_velocity_scalar=80,
+                                on_reorder=lambda e, target=branch:
+                                    handle_nested_block_reorder(e, target),
+                                controls=branch_controls,
+                            )
                         )
-                    )
-            else:
-                children.append(
-                    ft.Text(
-                        "Empty branch",
-                        color=MUTED,
-                        size=11,
-                    )
-                )
+
+                    else:
+                        children.append(
+                            ft.Container(
+                                padding=ft.Padding.only(left=12),
+                                content=ft.Row(
+                                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                    controls=[
+                                        ft.Text(
+                                            "Empty branch",
+                                            color=MUTED,
+                                            size=11,
+                                        ),
+                                        ft.Button(
+                                            content=ft.Row(
+                                                spacing=5,
+                                                controls=[
+                                                    ft.Icon(
+                                                        ft.Icons.ADD,
+                                                        size=14,
+                                                    ),
+                                                    ft.Text("Add Dialogue"),
+                                                ],
+                                            ),
+                                            on_click=lambda e, target=branch:
+                                                add_dialogue_to_branch(target),
+                                        ),
+                                    ],
+                                ),
+                            )
+                        )
 
         return ft.Container(
             key=ft.ScrollKey(f"dialogue_block_{id(block)}"),
@@ -1575,6 +1873,84 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                 controls=children,
             ),
         )
+
+
+    def calculate_blocks_height(blocks, depth=0):
+        total_height = 0
+
+        for block in blocks:
+            card_width = max(
+                300,
+                int((page.width or PREVIEW_WIDTH) * 0.94)
+                - (depth * 18),
+            )
+
+            # approximate how many lines the description needs
+            text_width = max(20, card_width - 48)
+            chars_per_line = max(20, int(text_width / 6.5))
+
+            if block.kind == "dialogue":
+                description = (
+                    f"{block.speaker or 'Narration'}: {block.text}"
+                )
+            elif block.kind == "legacy_dialogue":
+                description = block.text
+            elif block.kind == "split":
+                description = f"Conditions: {short_value(block.arguments)}"
+            elif block.command == "_func":
+                description = short_value(block.functions)
+            elif block.kind == "command":
+                description = short_value(block.arguments)
+            else:
+                description = short_value(block.source)
+
+            lines = sum(
+                max(1, (len(line) + chars_per_line - 1) // chars_per_line)
+                for line in str(description).splitlines()
+            )
+
+            # card base: padding, header, description and spacing
+            block_height = 24 + 20 + (lines * 17) + 7
+
+            if block.kind in ("dialogue", "legacy_dialogue"):
+                if editing_block is block:
+                    # speaker fields, text field and action buttons
+                    text_lines = max(
+                        3,
+                        min(8, (len(block.text) // chars_per_line) + 1),
+                    )
+                    block_height += 48 + (text_lines * 24) + 55
+                else:
+                    block_height += 40
+
+            elif block.kind == "split":
+                # expand/collapse control
+                block_height += 32
+
+                if id(block) in expanded_splits:
+                    for branch in (
+                        block.equal_branch,
+                        block.different_branch,
+                    ):
+                        # branch title
+                        block_height += 20
+
+                        if branch:
+                            branch_height = calculate_blocks_height(
+                                branch,
+                                depth + 1,
+                            )
+
+                            # match the actual branch ListView height
+                            block_height += min(420, branch_height)
+                        else:
+                            # empty branch label
+                            block_height += 18
+
+            total_height += block_height + 8
+
+        return total_height
+
 
     def render_blocks():
         blocks_column.controls.clear()
@@ -1612,6 +1988,11 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             blocks_column.controls.append(
                 make_block_card(block, index)
             )
+
+        blocks_column.height = max(
+            100,
+            calculate_blocks_height(conversation.blocks),
+        )
 
     def select_conversation(name):
         nonlocal selected_conversation
@@ -1879,7 +2260,6 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                             vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             controls=[
                                 blocks_title,
-                                add_dialogue_button,
                             ],
                         ),
                         ft.Row(

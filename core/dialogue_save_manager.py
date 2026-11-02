@@ -180,17 +180,18 @@ def _format_split(value, level):
     indent = "\t" * level
     child_indent = "\t" * (level + 1)
 
-    # The first four values form the split header.
+    # the first value is the command identifier
+    # the next three values form the split header
     header = ", ".join(
         _format_value(item, level + 1)
-        for item in value[:4]
+        for item in value[1:4]
     )
 
     lines = [
         f"[\n{child_indent}\"_split\", {header},"
     ]
 
-    # Format both branches recursively.
+    # format both branches recursively
     for index, branch in enumerate(value[4:6]):
         formatted_branch = _format_list(
             branch,
@@ -203,7 +204,7 @@ def _format_split(value, level):
             f"{child_indent}{formatted_branch}{comma}"
         )
 
-    # Preserve any additional parameters.
+    # preserve any additional parameters
     for item in value[6:]:
         lines.append(
             f"{child_indent}{_format_value(item, level + 1)},"

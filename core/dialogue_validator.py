@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 from core.dialogue_serializer import serialize_document
-from core.dialogue_manager import KNOWN_COMMANDS, KNOWN_FUNCTIONS
+from core.dialogue_commands import KNOWN_COMMANDS, KNOWN_FUNCTIONS
 
 
 @dataclass

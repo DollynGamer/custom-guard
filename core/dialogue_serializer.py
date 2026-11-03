@@ -1,5 +1,36 @@
 from copy import deepcopy
-from core.dialogue_models import EditorBlock, EditorDocument
+from core.dialogue_models import EditorBlock, EditorDocument, EditorFunction
+
+
+def serialize_function(function: EditorFunction):
+    if not isinstance(function, EditorFunction):
+        raise ValueError("Invalid editor function.")
+
+    source = deepcopy(function.source)
+
+    if not function.editable:
+        return source
+
+    if (
+        not isinstance(source, list)
+        or not source
+        or not isinstance(function.name, str)
+        or not function.name
+        or not isinstance(function.arguments, list)
+    ):
+        raise ValueError("Invalid function data.")
+
+    return [
+        function.name,
+        *deepcopy(function.arguments),
+    ]
+
+
+def serialize_functions(functions):
+    return [
+        serialize_function(function)
+        for function in functions
+    ]
 
 
 def serialize_block(block: EditorBlock):
@@ -53,7 +84,7 @@ def serialize_block(block: EditorBlock):
         ):
             raise ValueError("Invalid _func block.")
 
-        source[1] = deepcopy(block.functions)
+        source[1] = serialize_functions(block.functions)
         return source
 
     if block.kind == "command":

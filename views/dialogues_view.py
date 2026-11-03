@@ -3,12 +3,21 @@ import flet as ft
 import asyncio
 
 from core.dialogue_manager import load_project_dialogues
-from core.dialogue_models import EditorBlock, build_editor_document
+from core.dialogue_models import EditorBlock, EditorFunction, build_editor_document
 from core.dialogue_scene import build_scene_state
 from core.character_manager import get_character, get_character_icon
 from core.project_info import get_guard_name, get_guard_icon_path
 from core.dialogue_navigation import get_preview_dialogues
 from core.dialogue_draft_manager import DialogueDraftManager
+from core.dialogue_commands import (
+    COMMAND_CATEGORIES,
+    COMMAND_DESCRIPTIONS,
+    COMMAND_DEFINITIONS,
+    FUNCTION_CATEGORIES,
+    FUNCTION_DEFINITIONS,
+    get_function_definition,
+    get_available_functions,
+)
 from core.dialogue_save_manager import (
     save_dialogue,
     restore_previous_dialogue,
@@ -280,7 +289,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         icon=ft.Icons.ADD,
         tooltip="Add Dialogue",
         mini=False,
-        on_click=lambda e: add_dialogue(),
+        on_click=lambda e: open_add_menu(),
     )
 
     page.floating_action_button = add_dialogue_button
@@ -355,6 +364,377 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             if add_dialogue_button.disabled
             else ACCENT
         )
+
+
+    def open_add_menu():
+        conversation = get_active_conversation()
+
+        if conversation is None:
+            return
+
+        if editing_block is not None:
+            notify(
+                "Finish editing the current block first.",
+                error=True,
+            )
+            return
+
+        is_legacy = selected_document.category in (
+            "opening_legacy",
+            "ending_legacy",
+        )
+
+        def close_dialog(e=None):
+            page.pop_dialog()
+
+        def choose_dialogue(e):
+            page.pop_dialog()
+            add_dialogue()
+
+        def choose_command(e):
+            page.pop_dialog()
+            show_command_selector()
+
+        page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                bgcolor=PANEL,
+                title=ft.Text("Add to Conversation", color=TEXT),
+                content=ft.Text(
+                    "What would you like to add?",
+                    color=MUTED,
+                ),
+                actions=[
+                    ft.TextButton(
+                        "Cancel",
+                        style=ft.ButtonStyle(color=MUTED),
+                        on_click=close_dialog,
+                    ),
+                    ft.Button(
+                        content="Add Dialogue",
+                        on_click=choose_dialogue,
+                        bgcolor=BUTTON,
+                        color=TEXT,
+                    ),
+                    ft.Button(
+                        content="Add Command",
+                        on_click=choose_command,
+                        bgcolor=BUTTON,
+                        color=TEXT,
+                    ),
+                ],
+            )
+        )
+
+
+    def show_command_selector():
+        selected_command = {"value": None}
+
+        command_description = ft.Text(
+            "Select a command to see its description.",
+            color=MUTED,
+            size=12,
+        )
+
+        command_list = ft.Column(
+            spacing=4,
+            scroll=ft.ScrollMode.AUTO,
+            expand=True,
+            width=float("inf"),
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+        )
+
+        def select_command(e):
+            command = e.control.data
+            selected_command["value"] = command
+            select_button.disabled = False
+            select_button.bgcolor = BUTTON
+            select_button.color = TEXT
+
+            command_definition = COMMAND_DEFINITIONS.get(command, {})
+
+            command_description.value = command_definition.get(
+                "description",
+                "No description available.",
+            )
+
+            for control in command_list.controls:
+                if getattr(control, "data", None) == command:
+                    control.bgcolor = ACCENT
+                    control.border = ft.Border.all(1, ACCENT)
+                elif getattr(control, "data", None) is not None:
+                    control.bgcolor = BUTTON
+                    control.border = ft.Border.all(1, BORDER)
+
+            page.update()
+
+        for category, commands in COMMAND_CATEGORIES.items():
+            command_list.controls.append(
+                ft.Text(
+                    category,
+                    color=ACCENT,
+                    weight=ft.FontWeight.BOLD,
+                    size=13,
+                )
+            )
+
+            for command in commands:
+                command_list.controls.append(
+                    ft.Container(
+                        data=command,
+                        padding=10,
+                        bgcolor=BUTTON,
+                        border=ft.Border.all(1, BORDER),
+                        border_radius=8,
+                        on_click=select_command,
+                        content=ft.Text(command, color=TEXT),
+                    )
+                )
+
+        def close_dialog(e=None):
+            page.pop_dialog()
+
+        def confirm_selection(e):
+            command = selected_command["value"]
+
+            if command is None:
+                notify("Select a command first.", error=True)
+                return
+
+            page.pop_dialog()
+
+            notify(
+                f"{command} selected. Command creation will be implemented "
+                "in the next step."
+            )
+
+        select_button = ft.Button(
+            content="Select",
+            disabled=True,
+            bgcolor=DISABLED_BUTTON,
+            color=DISABLED_TEXT,
+            on_click=confirm_selection,
+        )
+
+        page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                bgcolor=PANEL,
+                title=ft.Text(
+                    "Select Command",
+                    color=TEXT,
+                    weight=ft.FontWeight.BOLD,
+                ),
+                content=ft.Container(
+                    width=min(420, (page.width or 1280) * 0.85),
+                    height=min(520, (page.height or 720) * 0.65),
+                    content=ft.Column(
+                        spacing=10,
+                        expand=True,
+                        width=float("inf"),
+                        controls=[
+                            command_list,
+                            ft.Divider(color=BORDER),
+                            command_description,
+                        ],
+                    ),
+                ),
+                actions=[
+                    ft.TextButton(
+                        "Cancel",
+                        style=ft.ButtonStyle(color=MUTED),
+                        on_click=lambda e: page.pop_dialog(),
+                    ),
+                    select_button,
+                ],
+            )
+        )
+
+
+    def add_function_to_block(block, function_name):
+        if editing_block is not None:
+            notify(
+                "Finish editing the current block first.",
+                error=True,
+            )
+            return
+
+        definition = get_function_definition(function_name)
+
+        if definition is None:
+            notify(
+                "Function definition not found.",
+                error=True,
+            )
+            return
+
+        if not definition.get("available_in_selector", True):
+            notify(
+                "This function is not available in the selector.",
+                error=True,
+            )
+            return
+
+        arguments = []
+
+        for parameter in definition.get("parameters", []):
+            if parameter.get("optional", False):
+                continue
+
+            arguments.append(parameter.get("default"))
+
+        new_function = EditorFunction(
+            source=[function_name, *arguments],
+            name=function_name,
+            arguments=arguments,
+            editable=True,
+            known=True,
+        )
+
+        block.functions.append(new_function)
+
+        render_blocks()
+        update_save_controls()
+        page.update()
+
+        notify(f"{function_name} added successfully.")
+
+
+    def show_function_selector(block):
+        selected_function = {"value": None}
+
+        function_description = ft.Text(
+            "Select a function to see its description.",
+            color=MUTED,
+            size=12,
+        )
+
+        function_list = ft.Column(
+            spacing=4,
+            scroll=ft.ScrollMode.AUTO,
+            expand=True,
+            width=float("inf"),
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+        )
+
+        select_button = ft.Button(
+            content="Add Function",
+            disabled=True,
+            bgcolor=DISABLED_BUTTON,
+            color=DISABLED_TEXT,
+        )
+
+        def select_function(e):
+            function_name = e.control.data
+
+            selected_function["value"] = function_name
+
+            definition = get_function_definition(function_name) or {}
+
+            function_description.value = definition.get(
+                "description",
+                "No description available.",
+            )
+
+            select_button.disabled = False
+            select_button.bgcolor = BUTTON
+            select_button.color = TEXT
+
+            for control in function_list.controls:
+                if getattr(control, "data", None) == function_name:
+                    control.bgcolor = ACCENT
+                    control.border = ft.Border.all(1, ACCENT)
+
+                elif getattr(control, "data", None) is not None:
+                    control.bgcolor = BUTTON
+                    control.border = ft.Border.all(1, BORDER)
+
+            page.update()
+
+        for category, functions in FUNCTION_CATEGORIES.items():
+            available_functions = [
+                name
+                for name in functions
+                if name in get_available_functions()
+            ]
+
+            if not available_functions:
+                continue
+
+            function_list.controls.append(
+                ft.Text(
+                    category,
+                    color=ACCENT,
+                    weight=ft.FontWeight.BOLD,
+                    size=13,
+                )
+            )
+
+            for function_name in available_functions:
+                function_list.controls.append(
+                    ft.Container(
+                        data=function_name,
+                        padding=10,
+                        bgcolor=BUTTON,
+                        border=ft.Border.all(1, BORDER),
+                        border_radius=8,
+                        on_click=select_function,
+                        content=ft.Text(
+                            function_name,
+                            color=TEXT,
+                        ),
+                    )
+                )
+
+        def confirm_selection(e):
+            function_name = selected_function["value"]
+
+            if function_name is None:
+                return
+
+            page.pop_dialog()
+
+            add_function_to_block(
+                block,
+                function_name,
+            )
+
+        select_button.on_click = confirm_selection
+
+        page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                bgcolor=PANEL,
+                title=ft.Text(
+                    "Select Function",
+                    color=TEXT,
+                    weight=ft.FontWeight.BOLD,
+                ),
+                content=ft.Container(
+                    width=min(420, (page.width or 1280) * 0.85),
+                    height=min(520, (page.height or 720) * 0.65),
+                    content=ft.Column(
+                        spacing=10,
+                        expand=True,
+                        width=float("inf"),
+                        controls=[
+                            function_list,
+                            ft.Divider(color=BORDER),
+                            function_description,
+                        ],
+                    ),
+                ),
+                actions=[
+                    ft.TextButton(
+                        "Cancel",
+                        style=ft.ButtonStyle(color=MUTED),
+                        on_click=lambda e: page.pop_dialog(),
+                    ),
+                    select_button,
+                ],
+            )
+        )
+
 
     def save_changes():
         nonlocal selected_document
@@ -1532,9 +1912,12 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             heading = f"{index}. _split"
             description = f"Conditions: {short_value(block.arguments)}"
 
-        elif block.command == "_func":
+        elif block.kind == "function":
             heading = f"{index}. _func"
-            description = short_value(block.functions)
+            description = short_value([
+                function.source
+                for function in block.functions
+            ])
 
         elif block.kind == "command":
             heading = f"{index}. {block.command}"
@@ -1689,6 +2072,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                 )
             )
 
+                # Dialogue block actions
         if block.kind in ("dialogue", "legacy_dialogue"):
             buttons = [
                 ft.Button(
@@ -1732,6 +2116,109 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                 ft.Row(
                     alignment=ft.MainAxisAlignment.END,
                     controls=buttons,
+                )
+            )
+
+        if block.kind == "function":
+            children.append(
+                ft.Divider(color=BORDER)
+            )
+
+            children.append(
+                ft.Text(
+                    "Functions",
+                    color=ACCENT,
+                    size=12,
+                    weight=ft.FontWeight.BOLD,
+                )
+            )
+
+            if block.functions:
+                for function_index, function in enumerate(
+                    block.functions,
+                    start=1,
+                ):
+                    if function.known:
+                        function_title = function.name
+                        function_description = short_value(
+                            function.arguments
+                        )
+                        function_color = TEXT
+
+                    else:
+                        function_title = (
+                            function.name or "Unknown Function"
+                        )
+                        function_description = short_value(
+                            function.source
+                        )
+                        function_color = ERROR
+
+                    children.append(
+                        ft.Container(
+                            padding=10,
+                            bgcolor=BACKGROUND,
+                            border=ft.Border.all(1, BORDER),
+                            border_radius=7,
+                            content=ft.Column(
+                                spacing=4,
+                                controls=[
+                                    ft.Row(
+                                        spacing=8,
+                                        controls=[
+                                            ft.Text(
+                                                f"{function_index}.",
+                                                color=MUTED,
+                                                size=11,
+                                            ),
+                                            ft.Text(
+                                                function_title,
+                                                color=function_color,
+                                                weight=ft.FontWeight.BOLD,
+                                                size=12,
+                                            ),
+                                        ],
+                                    ),
+                                    ft.Text(
+                                        function_description,
+                                        color=MUTED,
+                                        size=11,
+                                        selectable=True,
+                                    ),
+                                ],
+                            ),
+                        )
+                    )
+
+            else:
+                children.append(
+                    ft.Text(
+                        "No functions added yet.",
+                        color=MUTED,
+                        size=11,
+                    )
+                )
+
+            children.append(
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.END,
+                    controls=[
+                        ft.Button(
+                            content=ft.Row(
+                                spacing=5,
+                                controls=[
+                                    ft.Icon(
+                                        ft.Icons.ADD,
+                                        size=14,
+                                    ),
+                                    ft.Text("Add Function"),
+                                ],
+                            ),
+                            disabled=editing_block is not None,
+                            on_click=lambda e, item=block:
+                                show_function_selector(item),
+                        ),
+                    ],
                 )
             )
 
@@ -1897,8 +2384,11 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                 description = block.text
             elif block.kind == "split":
                 description = f"Conditions: {short_value(block.arguments)}"
-            elif block.command == "_func":
-                description = short_value(block.functions)
+            elif block.kind == "function":
+                description = short_value([
+                    function.source
+                    for function in block.functions
+                ])
             elif block.kind == "command":
                 description = short_value(block.arguments)
             else:
@@ -2148,6 +2638,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         render_preview()
 
     def back_to_guard():
+        page.floating_action_button = None
         page.scroll = None
         page.update()
 

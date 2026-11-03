@@ -4,38 +4,7 @@ from pathlib import Path
 from typing import Any
 import hashlib
 
-KNOWN_COMMANDS = {
-    "_skip",
-    "_delay",
-    "_effect",
-    "_lock",
-    "_buffer",
-    "_func",
-    "_split",
-    "_prescripted_sequence",
-    "_money",
-    "_option",
-}
-
-KNOWN_FUNCTIONS = {
-    "fadeOut",
-    "fadeIn",
-    "playSound",
-    "stopSound",
-    "playMusic",
-    "fadeMusic",
-    "salvage",
-    "credits",
-    "addActor",
-    "setActor",
-    "switchActor",
-    "removeActor",
-    "setObject",
-    "night6",
-    "talbertReveal",
-    "talbertPuppet",
-    "talbert",
-}
+from core.dialogue_commands import KNOWN_COMMANDS, KNOWN_FUNCTIONS
 
 LEGACY_FILES = {
     "opening_dialogue.txt": "opening_legacy",

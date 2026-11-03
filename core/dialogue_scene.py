@@ -239,7 +239,8 @@ def execute_block(state, block):
     if block.command != "_func":
         return
 
-    for function in block.functions:
+    for editor_function in block.functions:
+        function = editor_function.source
         execute_function(state, function)
 
 

@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core.dialogue_manager import DialogueDocument
+from core.dialogue_commands import get_available_functions
 
 
 @dataclass
@@ -22,6 +23,16 @@ class EditorBlock:
 
     editable: bool = False
 
+@dataclass
+class EditorFunction:
+    source: Any
+
+    name: str = ""
+    arguments: list = field(default_factory=list)
+
+    editable: bool = False
+    known: bool = False
+
 
 @dataclass
 class EditorConversation:
@@ -39,6 +50,42 @@ class EditorDocument:
 
     # a complete, independent copy of the parsed source
     original_data: Any = None
+
+
+def build_editor_function(entry):
+    original = deepcopy(entry)
+
+    if (
+        not isinstance(entry, list)
+        or not entry
+        or not isinstance(entry[0], str)
+    ):
+        return EditorFunction(
+            source=original,
+        )
+
+    function_name = entry[0]
+    available_functions = get_available_functions()
+
+    known = function_name in available_functions
+
+    return EditorFunction(
+        source=original,
+        name=function_name,
+        arguments=deepcopy(entry[1:]),
+        editable=known,
+        known=known,
+    )
+
+
+def build_editor_functions(entries):
+    if not isinstance(entries, list):
+        return []
+
+    return [
+        build_editor_function(entry)
+        for entry in entries
+    ]
 
 
 def build_editor_block(entry):
@@ -104,7 +151,7 @@ def build_editor_block(entry):
         functions = []
 
         if len(entry) >= 2 and isinstance(entry[1], list):
-            functions = deepcopy(entry[1])
+            functions = build_editor_functions(entry[1])
 
         return EditorBlock(
             kind="function",

@@ -171,6 +171,17 @@ def _format_list(value, level):
             f"{child_indent}{formatted}{comma}"
         )
 
+        # separate complex function blocks from the next entry
+        if (
+            isinstance(item, list)
+            and len(item) >= 2
+            and item[0] == "_func"
+            and isinstance(item[1], list)
+            and len(item[1]) > 1
+            and index < len(value) - 1
+        ):
+            lines.append("")
+
     lines.append(f"{indent}]")
 
     return "\n".join(lines)
@@ -183,12 +194,12 @@ def _format_split(value, level):
     # the first value is the command identifier
     # the next three values form the split header
     header = ", ".join(
-        _format_value(item, level + 1)
+        _format_value(item, level)
         for item in value[1:4]
     )
 
     lines = [
-        f"[\n{child_indent}\"_split\", {header},"
+        f'[\"_split\", {header},',
     ]
 
     # format both branches recursively
@@ -218,29 +229,28 @@ def _format_split(value, level):
 def _format_function(value, level):
     indent = "\t" * level
     child_indent = "\t" * (level + 1)
-
+    function_indent = "\t" * (level + 2)
     functions = value[1]
 
-    # A single simple function can stay on one line.
-    if (
-        isinstance(functions, list)
-        and len(functions) == 1
-        and _is_simple_list(functions[0])
-    ):
+    if isinstance(functions, list) and len(functions) == 1:
         return json.dumps(
             value,
             ensure_ascii=False,
             allow_nan=False,
         )
 
-    # multiple functions are displayed separately
     lines = [
-        "[",
-        f"{child_indent}\"_func\",",
-        _format_list(functions, level + 1),
-        f"{indent}]",
+        '["_func",',
+        f"{child_indent}[",
     ]
 
+    for index, function in enumerate(functions):
+        formatted = _format_value(function, level + 2)
+        comma = "," if index < len(functions) - 1 else ""
+        lines.append(f"{function_indent}{formatted}{comma}")
+
+    lines.append(f"{child_indent}]")
+    lines.append(f"{indent}]")
     return "\n".join(lines)
 
 
@@ -268,6 +278,18 @@ def _format_value(value, level=0):
     if isinstance(value, list):
         if not value:
             return "[]"
+
+        # keep option commands on a single line
+        if (
+            len(value) == 2
+            and value[0] == "_option"
+            and isinstance(value[1], list)
+        ):
+            return json.dumps(
+                value,
+                ensure_ascii=False,
+                allow_nan=False,
+            )
 
         # special handling for split commands
         if (
@@ -386,9 +408,7 @@ def save_dialogue(project_path, original_document, editor_model):
     # verify generated JSON before creating any backup
     try:
         decoded = json.loads(
-            remove_trailing_commas(
-                output_bytes.decode("utf-8")
-            )
+            output_bytes.decode("utf-8")
         )
     except (ValueError, UnicodeError) as error:
         raise DialogueSaveError(

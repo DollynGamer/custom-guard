@@ -1,6 +1,7 @@
 from pathlib import Path
 import flet as ft
 import asyncio
+from copy import deepcopy
 
 from core.dialogue_manager import load_project_dialogues
 from core.dialogue_models import EditorBlock, EditorFunction, build_editor_document
@@ -42,6 +43,75 @@ DIALOGUE_CATEGORIES = [
     ("Boatride", {"boatride"}),
     ("Miscellaneous", {"miscellaneous"}),
 ]
+
+
+def command_restriction_message(block):
+    # explain why a command block has no parameter editor
+
+    name = block.command or "Unknown command"
+    definition = COMMAND_DEFINITIONS.get(block.command)
+
+    if definition is None:
+        return (
+            f"'{name}' is not part of the documented command set. "
+            "Its parameters cannot be edited. "
+            "The original values are kept when you save. "
+            "You can still reorder or remove this block."
+        )
+
+    description = definition.get("description", "").strip()
+
+    if definition.get("experimental"):
+        detail = (
+            f"'{name}' is recognized, but its parameters are not documented. "
+            "The editor will not change them."
+        )
+    else:
+        detail = (
+            f"'{name}' has no editable parameters. "
+            "The original structure is preserved."
+        )
+
+    if description:
+        return f"{detail} {description}"
+
+    return detail
+
+
+def function_restriction_message(function):
+    # explain why a function call cannot be edited
+
+    name = function.name or "Unknown function"
+    definition = get_function_definition(function.name)
+
+    if definition is None:
+        return (
+            f"'{name}' is not part of the documented function set. "
+            "Its arguments cannot be edited. "
+            "The original call is kept when you save. "
+            "You can still reorder or remove it."
+        )
+
+    description = definition.get("description", "").strip()
+
+    if definition.get("experimental") or not definition.get(
+        "available_in_selector",
+        True,
+    ):
+        detail = (
+            f"'{name}' is recognized, but it cannot be edited. "
+            "The original arguments are preserved."
+        )
+    else:
+        detail = (
+            f"'{name}' cannot be edited. "
+            "The original arguments are preserved."
+        )
+
+    if description:
+        return f"{detail} {description}"
+
+    return detail
 
 
 def resolve_speaker_info(speaker, project_path):
@@ -131,6 +201,9 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
     selected_block = None
     editing_block = None
     edit_original_values = None
+    editing_function_block = None
+    editing_function = None
+    function_original_arguments = None
     selected_dialogue_index = 0
     preview_text_control = None
     preview_character_controls = []
@@ -140,6 +213,26 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
     expanded_splits = set()
 
     page.clean()
+
+
+    def parse_numeric_value(value, parameter_type):
+        value = value.strip()
+
+        if not value or value == "-":
+            return None
+
+        try:
+            if parameter_type == "integer":
+                return max(0, int(value))
+
+            elif parameter_type == "number":
+                return max(0.0, float(value))
+
+        except ValueError:
+            return None
+
+        return None
+
 
     def handle_block_reorder(e):
         nonlocal selected_dialogue_index
@@ -313,6 +406,40 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
     )
 
 
+    def handle_function_reorder(e, target_block):
+        if editing_block is not None or editing_function is not None:
+            notify(
+                "Finish editing before reordering functions.",
+                error=True,
+            )
+            render_blocks()
+            page.update()
+            return
+
+        old_index = e.old_index
+        new_index = e.new_index
+
+        if old_index == new_index:
+            return
+
+        functions = target_block.functions
+
+        if not (
+            0 <= old_index < len(functions)
+            and 0 <= new_index < len(functions)
+        ):
+            return
+
+        moved_function = functions.pop(old_index)
+        functions.insert(new_index, moved_function)
+
+        render_blocks()
+        update_save_controls()
+        page.update()
+
+        notify("Functions reordered.")
+
+
     def update_save_controls():
         has_changes = (
             selected_document is not None
@@ -372,7 +499,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         if conversation is None:
             return
 
-        if editing_block is not None:
+        if editing_block is not None or editing_function is not None:
             notify(
                 "Finish editing the current block first.",
                 error=True,
@@ -550,9 +677,139 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             )
         )
 
+    
+    def make_parameter_field(block, index, parameter):
+        parameter_type = parameter.get("type", "string")
+
+        while len(block.arguments) <= index:
+            block.arguments.append(parameter.get("default"))
+
+        current_value = block.arguments[index]
+
+        if current_value is None:
+            current_value = parameter.get("default")
+
+        parameter_name = parameter.get(
+            "name",
+            f"Parameter {index + 1}",
+        )
+
+        # choice parameter
+        if parameter_type == "choice":
+            options = parameter.get("options", [])
+            default_value = parameter.get("default")
+
+            if current_value not in options:
+                current_value = default_value
+
+            field = ft.Dropdown(
+                value=current_value,
+                options=[
+                    ft.dropdown.Option(option)
+                    for option in options
+                ],
+                on_select=lambda e, item=block, i=index:
+                    update_edit_argument(item, i, e.control.value),
+                border_color=BORDER,
+                filled=True,
+                bgcolor=TEXTFIELD_BACKGROUND,
+                fill_color=TEXTFIELD_BACKGROUND,
+                menu_style=ft.MenuStyle(
+                    bgcolor=TEXTFIELD_BACKGROUND,
+                ),
+            )
+
+        # text and numeric parameters
+        elif parameter_type in ("string", "integer", "number"):
+            if parameter_type == "integer":
+                keyboard_type = ft.KeyboardType.NUMBER
+            else:
+                keyboard_type = ft.KeyboardType.TEXT
+
+            field = ft.TextField(
+                value=(
+                    ""
+                    if current_value is None
+                    else str(current_value)
+                ),
+                keyboard_type=keyboard_type,
+                border_color=BORDER,
+                bgcolor=TEXTFIELD_BACKGROUND,
+                focused_border_color=ACCENT,
+                on_change=lambda e, item=block, i=index, kind=parameter_type:
+                    update_edit_argument(
+                        item,
+                        i,
+                        (
+                            parse_numeric_value(e.control.value, kind)
+                            if kind in ("integer", "number")
+                            else e.control.value
+                        ),
+                    ),
+            )
+
+        else:
+            return ft.Text(
+                f"Unsupported parameter type: {parameter_type}",
+                color=ERROR,
+                size=11,
+            )
+
+        return ft.Column(
+            spacing=4,
+            controls=[
+                ft.Text(
+                    parameter_name,
+                    color=TEXT,
+                ),
+                field,
+            ],
+        )
+
+
+    def make_command_editor(block):
+        definition = COMMAND_DEFINITIONS.get(block.command)
+
+        if definition is None or not definition.get("editable", False):
+            return []
+
+        controls = [
+            ft.Text(
+                "Command Parameters",
+                color=ACCENT,
+                size=12,
+                weight=ft.FontWeight.BOLD,
+            )
+        ]
+
+        parameters = definition.get("parameters", [])
+
+        for index, parameter in enumerate(parameters):
+            controls.append(
+                make_parameter_field(block, index, parameter)
+            )
+
+        controls.append(
+            ft.Row(
+                alignment=ft.MainAxisAlignment.END,
+                controls=[
+                    ft.Button(
+                        content=ft.Text("Cancel"),
+                        on_click=lambda e: cancel_editing(),
+                    ),
+                    ft.Button(
+                        content=ft.Text("Done"),
+                        on_click=lambda e: save_editing(),
+                    ),
+                ],
+            )
+        )
+
+        return controls
+
 
     def add_function_to_block(block, function_name):
-        if editing_block is not None:
+        if editing_block is not None or editing_function is not None:
             notify(
                 "Finish editing the current block first.",
                 error=True,
@@ -594,10 +851,65 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         block.functions.append(new_function)
 
         render_blocks()
+        render_preview()
         update_save_controls()
         page.update()
 
         notify(f"{function_name} added successfully.")
+
+
+    def remove_function_from_block(block, function):
+        if editing_block is not None or editing_function is not None:
+            notify(
+                "Finish editing the current block first.",
+                error=True,
+            )
+            return
+
+        def confirm_remove(e):
+            page.pop_dialog()
+
+            if function not in block.functions:
+                return
+
+            block.functions.remove(function)
+
+            render_blocks()
+            render_preview()
+            update_save_controls()
+            page.update()
+
+            notify(f"{function.name} removed successfully.")
+
+        def cancel_remove(e):
+            page.pop_dialog()
+
+        page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                bgcolor=PANEL,
+                title=ft.Text(
+                    "Remove Function",
+                    color=TEXT,
+                ),
+                content=ft.Text(
+                    f"Are you sure you want to remove '{function.name}'?",
+                    color=MUTED,
+                ),
+                actions=[
+                    ft.TextButton(
+                        "Cancel",
+                        on_click=cancel_remove,
+                    ),
+                    ft.Button(
+                        content="Remove",
+                        bgcolor=DANGER,
+                        color=DANGER_TEXT,
+                        on_click=confirm_remove,
+                    ),
+                ],
+            )
+        )
 
 
     def show_function_selector(block):
@@ -743,7 +1055,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         if selected_document is None or selected_model is None:
             return
 
-        if editing_block is not None:
+        if editing_block is not None or editing_function is not None:
             notify(
                 "Finish editing the current dialogue before saving.",
                 error=True,
@@ -840,6 +1152,9 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         selected_dialogue_index = 0
         editing_block = None
         edit_original_values = None
+        editing_function_block = None
+        editing_function = None
+        function_original_arguments = None
 
         render_files()
         render_conversations()
@@ -895,6 +1210,9 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             selected_dialogue_index = 0
             editing_block = None
             edit_original_values = None
+            editing_function_block = None
+            editing_function = None
+            function_original_arguments = None
 
             render_files()
             render_conversations()
@@ -1555,6 +1873,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         update_save_controls()
         page.update()
 
+    
     def start_editing(block):
         nonlocal editing_block
         nonlocal edit_original_values
@@ -1565,6 +1884,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             cancel_editing()
 
         selected_block = block
+
         if block.kind in ("dialogue", "legacy_dialogue"):
             entries = get_preview_entries()
 
@@ -1572,17 +1892,288 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                 if entry.block is block:
                     selected_dialogue_index = index
                     break
+
         editing_block = block
 
         edit_original_values = {
-            "text": block.text,
+            "kind": block.kind,
+            "text": getattr(block, "text", None),
             "speaker": getattr(block, "speaker", None),
+            "arguments": deepcopy(block.arguments),
         }
 
         render_blocks()
         render_preview()
         update_save_controls()
         page.update()
+
+    
+    def update_edit_argument(block, index, value):
+        if editing_block is not block:
+            return
+
+        while len(block.arguments) <= index:
+            block.arguments.append(None)
+
+        block.arguments[index] = value
+
+        update_save_controls()
+        page.update()
+
+
+    def start_editing_function(block, function):
+        nonlocal editing_function_block
+        nonlocal editing_function
+        nonlocal function_original_arguments
+
+        if editing_block is not None or editing_function is not None:
+            notify(
+                "Finish the current editing operation first.",
+                error=True,
+            )
+            return
+
+        if not function.known or not function.editable:
+            return
+
+        definition = get_function_definition(function.name)
+
+        if definition is None:
+            return
+
+        if not definition.get("parameters"):
+            return
+
+        editing_function_block = block
+        editing_function = function
+        function_original_arguments = deepcopy(function.arguments)
+
+        render_blocks()
+        update_save_controls()
+        page.update()
+
+
+    def update_function_argument(function, index, value):
+        if editing_function is not function:
+            return
+
+        definition = get_function_definition(function.name)
+        parameters = definition.get("parameters", [])
+
+        while len(function.arguments) <= index:
+            argument_index = len(function.arguments)
+
+            if argument_index >= len(parameters):
+                break
+
+            function.arguments.append(
+                deepcopy(parameters[argument_index].get("default"))
+            )
+
+        if index < len(function.arguments):
+            function.arguments[index] = value
+
+        update_save_controls()
+        page.update()
+
+
+    def save_function_editing():
+        nonlocal editing_function_block
+        nonlocal editing_function
+        nonlocal function_original_arguments
+
+        editing_function_block = None
+        editing_function = None
+        function_original_arguments = None
+
+        render_blocks()
+        render_preview()
+        update_save_controls()
+        page.update()
+
+
+    def cancel_function_editing():
+        nonlocal editing_function_block
+        nonlocal editing_function
+        nonlocal function_original_arguments
+
+        if editing_function is None:
+            return
+
+        editing_function.arguments = deepcopy(
+            function_original_arguments
+        )
+
+        editing_function_block = None
+        editing_function = None
+        function_original_arguments = None
+
+        render_blocks()
+        render_preview()
+        update_save_controls()
+        page.update()
+
+
+    def make_function_parameter_field(function, index, parameter):
+        parameter_type = parameter.get("type", "string")
+
+        current_value = (
+            function.arguments[index]
+            if index < len(function.arguments)
+            else parameter.get("default")
+        )
+
+        parameter_name = parameter.get(
+            "name",
+            f"Parameter {index + 1}",
+        )
+
+        if parameter_type == "choice":
+            options = parameter.get("options", [])
+            default_value = parameter.get("default")
+
+            if current_value not in options:
+                current_value = default_value
+
+            field = ft.Dropdown(
+                value=current_value,
+                options=[
+                    ft.dropdown.Option(option)
+                    for option in options
+                ],
+                on_select=lambda e, item=function, i=index:
+                    update_function_argument(
+                        item,
+                        i,
+                        e.control.value,
+                    ),
+                border_color=BORDER,
+                filled=True,
+                bgcolor=TEXTFIELD_BACKGROUND,
+                fill_color=TEXTFIELD_BACKGROUND,
+                menu_style=ft.MenuStyle(
+                    bgcolor=TEXTFIELD_BACKGROUND,
+                ),
+            )
+
+        elif parameter_type == "boolean":
+            current_value = bool(current_value)
+
+            field = ft.Dropdown(
+                value=str(current_value).lower(),
+                options=[
+                    ft.dropdown.Option("true"),
+                    ft.dropdown.Option("false"),
+                ],
+                on_select=lambda e, item=function, i=index:
+                    update_function_argument(
+                        item,
+                        i,
+                        e.control.value == "true",
+                    ),
+                border_color=BORDER,
+                filled=True,
+                bgcolor=TEXTFIELD_BACKGROUND,
+                fill_color=TEXTFIELD_BACKGROUND,
+                menu_style=ft.MenuStyle(
+                    bgcolor=TEXTFIELD_BACKGROUND,
+                ),
+            )
+
+        elif parameter_type in ("string", "integer", "number"):
+            if parameter_type == "integer":
+                keyboard_type = ft.KeyboardType.NUMBER
+            else:
+                keyboard_type = ft.KeyboardType.TEXT
+
+            field = ft.TextField(
+                value=(
+                    ""
+                    if current_value is None
+                    else str(current_value)
+                ),
+                keyboard_type=keyboard_type,
+                border_color=BORDER,
+                bgcolor=TEXTFIELD_BACKGROUND,
+                focused_border_color=ACCENT,
+                on_change=lambda e, item=function, i=index, kind=parameter_type:
+                    update_function_argument(
+                        item,
+                        i,
+                        (
+                            parse_numeric_value(e.control.value, kind)
+                            if kind in ("integer", "number")
+                            else e.control.value
+                        ),
+                    ),
+            )
+
+        else:
+            return ft.Text(
+                f"Unsupported parameter type: {parameter_type}",
+                color=ERROR,
+                size=11,
+            )
+
+        return ft.Column(
+            spacing=4,
+            controls=[
+                ft.Text(
+                    parameter_name,
+                    color=TEXT,
+                ),
+                field,
+            ],
+        )
+
+
+    def make_function_editor(function):
+        definition = get_function_definition(function.name)
+
+        if definition is None:
+            return []
+
+        parameters = definition.get("parameters", [])
+
+        if not parameters:
+            return []
+
+        controls = [
+            ft.Text(
+                "Function Parameters",
+                color=ACCENT,
+                size=12,
+                weight=ft.FontWeight.BOLD,
+            )
+        ]
+
+        for index, parameter in enumerate(parameters):
+            controls.append(
+                make_function_parameter_field(
+                    function,
+                    index,
+                    parameter,
+                )
+            )
+
+        controls.append(
+            ft.Row(
+                alignment=ft.MainAxisAlignment.END,
+                controls=[
+                    ft.Button(
+                        content="Cancel",
+                        on_click=lambda e: cancel_function_editing(),
+                    ),
+                    ft.Button(
+                        content="Done",
+                        on_click=lambda e: save_function_editing(),
+                    ),
+                ],
+            )
+        )
+
+        return controls
+
 
     def save_editing():
         nonlocal editing_block
@@ -1596,6 +2187,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         update_save_controls()
         page.update()
 
+
     def cancel_editing():
         nonlocal editing_block
         nonlocal edit_original_values
@@ -1603,10 +2195,15 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         if editing_block is None or edit_original_values is None:
             return
 
-        editing_block.text = edit_original_values["text"]
+        if hasattr(editing_block, "text"):
+            editing_block.text = edit_original_values["text"]
 
         if hasattr(editing_block, "speaker"):
             editing_block.speaker = edit_original_values["speaker"]
+
+        editing_block.arguments = deepcopy(
+            edit_original_values["arguments"]
+        )
 
         editing_block = None
         edit_original_values = None
@@ -1615,6 +2212,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         render_preview()
         update_save_controls()
         page.update()
+
 
     def select_block(block):
         nonlocal selected_block
@@ -1792,7 +2390,30 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         page.run_task(scroll_to_new_dialogue, new_block)
 
 
-    def remove_dialogue(block):
+    def show_restriction_notice(title, message):
+        page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                bgcolor=PANEL,
+                title=ft.Text(
+                    title,
+                    color=TEXT,
+                ),
+                content=ft.Text(
+                    message,
+                    color=MUTED,
+                ),
+                actions=[
+                    ft.TextButton(
+                        "Close",
+                        on_click=lambda e: page.pop_dialog(),
+                    ),
+                ],
+            )
+        )
+
+
+    def remove_block(block, title, question, success_message):
         conversation = get_active_conversation()
 
         if conversation is None:
@@ -1800,7 +2421,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
 
         if editing_block is block:
             notify(
-                "Finish editing the dialogue before removing it.",
+                "Finish editing this block before removing it.",
                 error=True,
             )
             return
@@ -1847,7 +2468,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             render_preview()
             page.update()
 
-            notify("Dialogue removed from draft.")
+            notify(success_message)
 
         def cancel_remove(e):
             page.pop_dialog()
@@ -1855,9 +2476,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                title=ft.Text("Remove Dialogue"),
+                bgcolor=PANEL,
+                title=ft.Text(
+                    title,
+                    color=TEXT,
+                ),
                 content=ft.Text(
-                    "Are you sure you want to remove this dialogue?"
+                    question,
+                    color=MUTED,
                 ),
                 actions=[
                     ft.TextButton(
@@ -1872,6 +2498,26 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     ),
                 ],
             )
+        )
+
+
+    def remove_dialogue(block):
+        remove_block(
+            block,
+            "Remove Dialogue",
+            "Are you sure you want to remove this dialogue?",
+            "Dialogue removed from draft.",
+        )
+
+
+    def remove_command(block):
+        name = block.command or "this block"
+
+        remove_block(
+            block,
+            "Remove Command",
+            f"Are you sure you want to remove '{name}'?",
+            "Command removed from draft.",
         )
 
 
@@ -1956,10 +2602,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             ),
         ]
 
-        if is_editing and block.kind in ("dialogue", "legacy_dialogue"):
-
+        
+        if is_editing:
             if block.kind == "dialogue":
-                info = resolve_speaker_info(block.speaker, project_path)
+                info = resolve_speaker_info(
+                    block.speaker,
+                    project_path,
+                )
+
                 icon_path = info["icon_path"]
 
                 if icon_path and Path(icon_path).is_file():
@@ -2028,39 +2678,43 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     ),
                 ])
 
-            children.extend([
-                ft.Text(
-                    "Dialogue Text",
-                    color=TEXT,
-                    size=12,
-                    weight=ft.FontWeight.BOLD,
-                ),
-                ft.TextField(
-                    width=dialogue_field_width,
-                    value=block.text,
-                    multiline=True,
-                    min_lines=3,
-                    max_lines=8,
-                    on_change=lambda e, item=block:
-                        update_edit_text(item, e.control.value),
-                    border_color=BORDER,
-                    bgcolor=TEXTFIELD_BACKGROUND,
-                    focused_border_color=ACCENT,
-                ),
-                ft.Row(
-                    alignment=ft.MainAxisAlignment.END,
-                    controls=[
-                        ft.Button(
-                            content=ft.Text("Cancel"),
-                            on_click=lambda e: cancel_editing(),
-                        ),
-                        ft.Button(
-                            content=ft.Text("Done"),
-                            on_click=lambda e: save_editing(),
-                        ),
-                    ],
-                ),
-            ])
+            elif block.kind == "command":
+                children.extend(make_command_editor(block))
+
+            if block.kind in ("dialogue", "legacy_dialogue"):
+                children.extend([
+                    ft.Text(
+                        "Dialogue Text",
+                        color=TEXT,
+                        size=12,
+                        weight=ft.FontWeight.BOLD,
+                    ),
+                    ft.TextField(
+                        width=dialogue_field_width,
+                        value=block.text,
+                        multiline=True,
+                        min_lines=3,
+                        max_lines=8,
+                        on_change=lambda e, item=block:
+                            update_edit_text(item, e.control.value),
+                        border_color=BORDER,
+                        bgcolor=TEXTFIELD_BACKGROUND,
+                        focused_border_color=ACCENT,
+                    ),
+                    ft.Row(
+                        alignment=ft.MainAxisAlignment.END,
+                        controls=[
+                            ft.Button(
+                                content=ft.Text("Cancel"),
+                                on_click=lambda e: cancel_editing(),
+                            ),
+                            ft.Button(
+                                content=ft.Text("Done"),
+                                on_click=lambda e: save_editing(),
+                            ),
+                        ],
+                    ),
+                ])
 
         else:
             children.append(
@@ -2134,6 +2788,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             )
 
             if block.functions:
+                function_controls = []
+
                 for function_index, function in enumerate(
                     block.functions,
                     start=1,
@@ -2154,7 +2810,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                         )
                         function_color = ERROR
 
-                    children.append(
+                    function_controls.append(
                         ft.Container(
                             padding=10,
                             bgcolor=BACKGROUND,
@@ -2165,7 +2821,16 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                                 controls=[
                                     ft.Row(
                                         spacing=8,
+                                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                         controls=[
+                                            ft.ReorderableDragHandle(
+                                                content=ft.Icon(
+                                                    ft.Icons.DRAG_INDICATOR,
+                                                    color=MUTED,
+                                                    size=18,
+                                                ),
+                                                mouse_cursor=ft.MouseCursor.GRAB,
+                                            ),
                                             ft.Text(
                                                 f"{function_index}.",
                                                 color=MUTED,
@@ -2176,6 +2841,42 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                                                 color=function_color,
                                                 weight=ft.FontWeight.BOLD,
                                                 size=12,
+                                                expand=True,
+                                            ),
+                                            (
+                                                ft.IconButton(
+                                                    icon=ft.Icons.WARNING_AMBER_ROUNDED,
+                                                    icon_color=ERROR,
+                                                    icon_size=18,
+                                                    tooltip="Why this function cannot be edited",
+                                                    on_click=lambda e, item=function:
+                                                        show_restriction_notice(
+                                                            "Function cannot be edited",
+                                                            function_restriction_message(item),
+                                                        ),
+                                                )
+                                                if not function.known or not function.editable
+                                                else ft.IconButton(
+                                                    icon=ft.Icons.EDIT,
+                                                    icon_color=ACCENT,
+                                                    icon_size=18,
+                                                    tooltip="Edit Function",
+                                                    disabled=(
+                                                        editing_block is not None
+                                                        or editing_function is not None
+                                                    ),
+                                                    on_click=lambda e, parent=block, item=function:
+                                                        start_editing_function(parent, item),
+                                                )
+                                            ),
+                                            ft.IconButton(
+                                                icon=ft.Icons.DELETE_OUTLINE,
+                                                icon_color=DANGER,
+                                                icon_size=18,
+                                                tooltip="Remove Function",
+                                                disabled=editing_block is not None or editing_function is not None,
+                                                on_click=lambda e, parent=block, item=function:
+                                                    remove_function_from_block(parent, item),
                                             ),
                                         ],
                                     ),
@@ -2185,10 +2886,27 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                                         size=11,
                                         selectable=True,
                                     ),
-                                ],
+                                ] + (
+                                    make_function_editor(function)
+                                    if editing_function is function
+                                    else []
+                                ),
                             ),
                         )
                     )
+
+                children.append(
+                    ft.ReorderableListView(
+                        spacing=8,
+                        padding=0,
+                        height=max(75, len(function_controls) * 85),
+                        show_default_drag_handles=False,
+                        auto_scroller_velocity_scalar=80,
+                        on_reorder=lambda e, target=block:
+                            handle_function_reorder(e, target),
+                        controls=function_controls,
+                    )
+                )
 
             else:
                 children.append(
@@ -2341,6 +3059,96 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                             )
                         )
 
+        if block.kind in ("command", "unknown"):
+            definition = COMMAND_DEFINITIONS.get(block.command, {})
+            is_editable = (
+                block.kind == "command"
+                and definition.get("editable", False)
+            )
+            actions = []
+
+            if not is_editable:
+                notice_title = (
+                    "Command cannot be edited"
+                    if block.kind == "command"
+                    else "Block cannot be edited"
+                )
+                notice_message = (
+                    command_restriction_message(block)
+                    if block.kind == "command"
+                    else (
+                        "This block is not a documented dialogue entry. "
+                        "Its original data is preserved and cannot be edited. "
+                        "You can still reorder or remove it."
+                    )
+                )
+                actions.append(
+                    ft.IconButton(
+                        icon=ft.Icons.WARNING_AMBER_ROUNDED,
+                        icon_color=ERROR,
+                        icon_size=18,
+                        tooltip="Why this block cannot be edited",
+                        on_click=lambda e, title=notice_title, message=notice_message:
+                            show_restriction_notice(title, message),
+                    )
+                )
+
+            if is_editable:
+                actions.append(
+                    ft.Button(
+                        content=ft.Row(
+                            spacing=5,
+                            controls=[
+                                ft.Icon(
+                                    ft.Icons.EDIT,
+                                    size=14,
+                                ),
+                                ft.Text(
+                                    "Editing" if is_editing else "Edit"
+                                ),
+                            ],
+                        ),
+                        disabled=editing_block is not None and not is_editing,
+                        on_click=lambda e, item=block:
+                            start_editing(item),
+                    )
+                )
+
+            if block.kind == "unknown":
+                remove_action = lambda e, item=block: remove_block(
+                    item,
+                    "Remove Block",
+                    "Are you sure you want to remove this unrecognized block?",
+                    "Block removed from draft.",
+                )
+            else:
+                remove_action = lambda e, item=block: remove_command(item)
+
+            actions.append(
+                ft.Button(
+                    content=ft.Row(
+                        spacing=5,
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.DELETE_OUTLINE,
+                                size=14,
+                            ),
+                            ft.Text("Remove"),
+                        ],
+                    ),
+                    bgcolor=DANGER,
+                    color=DANGER_TEXT,
+                    on_click=remove_action,
+                )
+            )
+
+            children.append(
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.END,
+                    controls=actions,
+                )
+            )
+
         return ft.Container(
             key=ft.ScrollKey(f"dialogue_block_{id(block)}"),
             width=max(
@@ -2412,6 +3220,10 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     block_height += 48 + (text_lines * 24) + 55
                 else:
                     block_height += 40
+
+            elif block.kind in ("command", "unknown"):
+                # warning, edit and remove actions
+                block_height += 40
 
             elif block.kind == "split":
                 # expand/collapse control

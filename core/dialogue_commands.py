@@ -190,14 +190,14 @@ FUNCTION_DEFINITIONS = {
     "fadeOut": {
         "description": "Fades the screen to black.",
         "parameters": [
-            {"name": "seconds", "type": "number", "default": 1},
+            {"name": "seconds", "type": "integer", "default": 1},
         ],
     },
 
     "fadeIn": {
         "description": "Fades the screen from black.",
         "parameters": [
-            {"name": "seconds", "type": "number", "default": 1},
+            {"name": "seconds", "type": "integer", "default": 1},
         ],
     },
 

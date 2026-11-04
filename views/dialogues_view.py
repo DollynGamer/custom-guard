@@ -45,6 +45,75 @@ DIALOGUE_CATEGORIES = [
 ]
 
 
+def command_restriction_message(block):
+    # explain why a command block has no parameter editor
+
+    name = block.command or "Unknown command"
+    definition = COMMAND_DEFINITIONS.get(block.command)
+
+    if definition is None:
+        return (
+            f"'{name}' is not part of the documented command set. "
+            "Its parameters cannot be edited. "
+            "The original values are kept when you save. "
+            "You can still reorder or remove this block."
+        )
+
+    description = definition.get("description", "").strip()
+
+    if definition.get("experimental"):
+        detail = (
+            f"'{name}' is recognized, but its parameters are not documented. "
+            "The editor will not change them."
+        )
+    else:
+        detail = (
+            f"'{name}' has no editable parameters. "
+            "The original structure is preserved."
+        )
+
+    if description:
+        return f"{detail} {description}"
+
+    return detail
+
+
+def function_restriction_message(function):
+    # explain why a function call cannot be edited
+
+    name = function.name or "Unknown function"
+    definition = get_function_definition(function.name)
+
+    if definition is None:
+        return (
+            f"'{name}' is not part of the documented function set. "
+            "Its arguments cannot be edited. "
+            "The original call is kept when you save. "
+            "You can still reorder or remove it."
+        )
+
+    description = definition.get("description", "").strip()
+
+    if definition.get("experimental") or not definition.get(
+        "available_in_selector",
+        True,
+    ):
+        detail = (
+            f"'{name}' is recognized, but it cannot be edited. "
+            "The original arguments are preserved."
+        )
+    else:
+        detail = (
+            f"'{name}' cannot be edited. "
+            "The original arguments are preserved."
+        )
+
+    if description:
+        return f"{detail} {description}"
+
+    return detail
+
+
 def resolve_speaker_info(speaker, project_path):
     raw_name = (speaker or "").strip()
 
@@ -2321,7 +2390,30 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         page.run_task(scroll_to_new_dialogue, new_block)
 
 
-    def remove_dialogue(block):
+    def show_restriction_notice(title, message):
+        page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                bgcolor=PANEL,
+                title=ft.Text(
+                    title,
+                    color=TEXT,
+                ),
+                content=ft.Text(
+                    message,
+                    color=MUTED,
+                ),
+                actions=[
+                    ft.TextButton(
+                        "Close",
+                        on_click=lambda e: page.pop_dialog(),
+                    ),
+                ],
+            )
+        )
+
+
+    def remove_block(block, title, question, success_message):
         conversation = get_active_conversation()
 
         if conversation is None:
@@ -2329,7 +2421,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
 
         if editing_block is block:
             notify(
-                "Finish editing the dialogue before removing it.",
+                "Finish editing this block before removing it.",
                 error=True,
             )
             return
@@ -2376,7 +2468,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             render_preview()
             page.update()
 
-            notify("Dialogue removed from draft.")
+            notify(success_message)
 
         def cancel_remove(e):
             page.pop_dialog()
@@ -2384,9 +2476,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                title=ft.Text("Remove Dialogue"),
+                bgcolor=PANEL,
+                title=ft.Text(
+                    title,
+                    color=TEXT,
+                ),
                 content=ft.Text(
-                    "Are you sure you want to remove this dialogue?"
+                    question,
+                    color=MUTED,
                 ),
                 actions=[
                     ft.TextButton(
@@ -2401,6 +2498,26 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     ),
                 ],
             )
+        )
+
+
+    def remove_dialogue(block):
+        remove_block(
+            block,
+            "Remove Dialogue",
+            "Are you sure you want to remove this dialogue?",
+            "Dialogue removed from draft.",
+        )
+
+
+    def remove_command(block):
+        name = block.command or "this block"
+
+        remove_block(
+            block,
+            "Remove Command",
+            f"Are you sure you want to remove '{name}'?",
+            "Command removed from draft.",
         )
 
 
@@ -2726,31 +2843,31 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                                                 size=12,
                                                 expand=True,
                                             ),
-                                            ft.IconButton(
-                                                icon=(
-                                                    ft.Icons.WARNING_AMBER_ROUNDED
-                                                    if not function.known or not function.editable
-                                                    else ft.Icons.EDIT
-                                                ),
-                                                icon_color=(
-                                                    ERROR
-                                                    if not function.known or not function.editable
-                                                    else ACCENT
-                                                ),
-                                                icon_size=18,
-                                                tooltip=(
-                                                    "Unknown function — cannot be edited"
-                                                    if not function.known or not function.editable
-                                                    else "Edit Function"
-                                                ),
-                                                disabled=(
-                                                    not function.known
-                                                    or not function.editable
-                                                    or editing_block is not None
-                                                    or editing_function is not None
-                                                ),
-                                                on_click=lambda e, parent=block, item=function:
-                                                    start_editing_function(parent, item),
+                                            (
+                                                ft.IconButton(
+                                                    icon=ft.Icons.WARNING_AMBER_ROUNDED,
+                                                    icon_color=ERROR,
+                                                    icon_size=18,
+                                                    tooltip="Why this function cannot be edited",
+                                                    on_click=lambda e, item=function:
+                                                        show_restriction_notice(
+                                                            "Function cannot be edited",
+                                                            function_restriction_message(item),
+                                                        ),
+                                                )
+                                                if not function.known or not function.editable
+                                                else ft.IconButton(
+                                                    icon=ft.Icons.EDIT,
+                                                    icon_color=ACCENT,
+                                                    icon_size=18,
+                                                    tooltip="Edit Function",
+                                                    disabled=(
+                                                        editing_block is not None
+                                                        or editing_function is not None
+                                                    ),
+                                                    on_click=lambda e, parent=block, item=function:
+                                                        start_editing_function(parent, item),
+                                                )
                                             ),
                                             ft.IconButton(
                                                 icon=ft.Icons.DELETE_OUTLINE,
@@ -2942,35 +3059,95 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                             )
                         )
 
-        if block.kind == "command":
+        if block.kind in ("command", "unknown"):
             definition = COMMAND_DEFINITIONS.get(block.command, {})
-            is_editable = definition.get("editable", False)
+            is_editable = (
+                block.kind == "command"
+                and definition.get("editable", False)
+            )
+            actions = []
 
-            if is_editable:
-                children.append(
-                    ft.Row(
-                        alignment=ft.MainAxisAlignment.END,
-                        controls=[
-                            ft.Button(
-                                content=ft.Row(
-                                    spacing=5,
-                                    controls=[
-                                        ft.Icon(
-                                            ft.Icons.EDIT,
-                                            size=14,
-                                        ),
-                                        ft.Text(
-                                            "Editing" if is_editing else "Edit"
-                                        ),
-                                    ],
-                                ),
-                                disabled=editing_block is not None and not is_editing,
-                                on_click=lambda e, item=block:
-                                    start_editing(item),
-                            ),
-                        ],
+            if not is_editable:
+                notice_title = (
+                    "Command cannot be edited"
+                    if block.kind == "command"
+                    else "Block cannot be edited"
+                )
+                notice_message = (
+                    command_restriction_message(block)
+                    if block.kind == "command"
+                    else (
+                        "This block is not a documented dialogue entry. "
+                        "Its original data is preserved and cannot be edited. "
+                        "You can still reorder or remove it."
                     )
                 )
+                actions.append(
+                    ft.IconButton(
+                        icon=ft.Icons.WARNING_AMBER_ROUNDED,
+                        icon_color=ERROR,
+                        icon_size=18,
+                        tooltip="Why this block cannot be edited",
+                        on_click=lambda e, title=notice_title, message=notice_message:
+                            show_restriction_notice(title, message),
+                    )
+                )
+
+            if is_editable:
+                actions.append(
+                    ft.Button(
+                        content=ft.Row(
+                            spacing=5,
+                            controls=[
+                                ft.Icon(
+                                    ft.Icons.EDIT,
+                                    size=14,
+                                ),
+                                ft.Text(
+                                    "Editing" if is_editing else "Edit"
+                                ),
+                            ],
+                        ),
+                        disabled=editing_block is not None and not is_editing,
+                        on_click=lambda e, item=block:
+                            start_editing(item),
+                    )
+                )
+
+            if block.kind == "unknown":
+                remove_action = lambda e, item=block: remove_block(
+                    item,
+                    "Remove Block",
+                    "Are you sure you want to remove this unrecognized block?",
+                    "Block removed from draft.",
+                )
+            else:
+                remove_action = lambda e, item=block: remove_command(item)
+
+            actions.append(
+                ft.Button(
+                    content=ft.Row(
+                        spacing=5,
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.DELETE_OUTLINE,
+                                size=14,
+                            ),
+                            ft.Text("Remove"),
+                        ],
+                    ),
+                    bgcolor=DANGER,
+                    color=DANGER_TEXT,
+                    on_click=remove_action,
+                )
+            )
+
+            children.append(
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.END,
+                    controls=actions,
+                )
+            )
 
         return ft.Container(
             key=ft.ScrollKey(f"dialogue_block_{id(block)}"),
@@ -3043,6 +3220,10 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     block_height += 48 + (text_lines * 24) + 55
                 else:
                     block_height += 40
+
+            elif block.kind in ("command", "unknown"):
+                # warning, edit and remove actions
+                block_height += 40
 
             elif block.kind == "split":
                 # expand/collapse control

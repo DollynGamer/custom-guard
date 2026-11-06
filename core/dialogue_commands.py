@@ -294,6 +294,19 @@ FUNCTION_DEFINITIONS = {
                 "name": "pose_focus",
                 "type": "list",
                 "default": [0, 0],
+                "items": [
+                    {
+                        "name": "pose",
+                        "type": "integer",
+                        "default": 0,
+                    },
+                    {
+                        "name": "focus",
+                        "type": "choice",
+                        "options": [0, 1],
+                        "default": 0,
+                    },
+                ],
             },
             {
                 "name": "sprite",

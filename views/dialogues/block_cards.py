@@ -1,0 +1,1518 @@
+# builders for the block cards of the dialogue editor
+# every function receives the EditorContext created by the dialogue view as its first argument
+
+from pathlib import Path
+import flet as ft
+import json
+
+from core.dialogue_commands import COMMAND_DEFINITIONS, get_function_definition
+from components.dialogue_preview import PREVIEW_WIDTH
+from views.dialogues.restrictions import (
+    command_restriction_message,
+    function_restriction_message,
+)
+from views.dialogues.speakers import resolve_speaker_info
+from views.dialogues.values import parse_numeric_value, short_value
+from theme import (
+    ACCENT,
+    AVAILABLE,
+    BACKGROUND,
+    BORDER,
+    BUTTON,
+    DANGER,
+    DANGER_TEXT,
+    ERROR,
+    MUTED,
+    PANEL,
+    TEXT,
+    TEXTFIELD_BACKGROUND,
+)
+
+
+def make_parameter_field(ctx, block, index, parameter):
+    parameter_type = parameter.get("type", "string")
+
+    while len(block.arguments) <= index:
+        block.arguments.append(parameter.get("default"))
+
+    current_value = block.arguments[index]
+
+    if current_value is None:
+        current_value = parameter.get("default")
+
+    parameter_name = parameter.get(
+        "name",
+        f"Parameter {index + 1}",
+    )
+
+    # choice parameter
+    if parameter_type == "choice":
+        options = parameter.get("options", [])
+        default_value = parameter.get("default")
+
+        if current_value not in options:
+            current_value = default_value
+
+        field = ft.Dropdown(
+            value=current_value,
+            options=[
+                ft.dropdown.Option(option)
+                for option in options
+            ],
+            on_select=lambda e, item=block, i=index:
+                ctx.update_edit_argument(item, i, e.control.value),
+            border_color=BORDER,
+            filled=True,
+            bgcolor=TEXTFIELD_BACKGROUND,
+            fill_color=TEXTFIELD_BACKGROUND,
+            menu_style=ft.MenuStyle(
+                bgcolor=TEXTFIELD_BACKGROUND,
+            ),
+        )
+
+    # text and numeric parameters
+    elif parameter_type in ("string", "integer", "number"):
+        if parameter_type == "integer":
+            keyboard_type = ft.KeyboardType.NUMBER
+        else:
+            keyboard_type = ft.KeyboardType.TEXT
+
+        field = ft.TextField(
+            value=(
+                ""
+                if current_value is None
+                else str(current_value)
+            ),
+            keyboard_type=keyboard_type,
+            border_color=BORDER,
+            bgcolor=TEXTFIELD_BACKGROUND,
+            focused_border_color=ACCENT,
+            on_change=lambda e, item=block, i=index, kind=parameter_type:
+                ctx.update_edit_argument(
+                    item,
+                    i,
+                    (
+                        parse_numeric_value(e.control.value, kind)
+                        if kind in ("integer", "number")
+                        else e.control.value
+                    ),
+                ),
+        )
+
+    else:
+        return ft.Text(
+            f"Unsupported parameter type: {parameter_type}",
+            color=ERROR,
+            size=11,
+        )
+
+    return ft.Column(
+        spacing=4,
+        controls=[
+            ft.Text(
+                parameter_name,
+                color=TEXT,
+            ),
+            field,
+        ],
+    )
+
+
+def make_command_editor(ctx, block):
+    definition = COMMAND_DEFINITIONS.get(block.command)
+
+    if definition is None or not definition.get("editable", False):
+        return []
+
+    controls = [
+        ft.Text(
+            "Command Parameters",
+            color=ACCENT,
+            size=12,
+            weight=ft.FontWeight.BOLD,
+        )
+    ]
+
+    parameters = definition.get("parameters", [])
+
+    for index, parameter in enumerate(parameters):
+        controls.append(
+            make_parameter_field(ctx, block, index, parameter)
+        )
+
+    controls.append(
+        ft.Row(
+            alignment=ft.MainAxisAlignment.END,
+            controls=[
+                ft.Button(
+                    content=ft.Text("Cancel"),
+                    on_click=lambda e: ctx.cancel_editing(),
+                ),
+                ft.Button(
+                    content=ft.Text("Done"),
+                    on_click=lambda e: ctx.save_editing(),
+                ),
+            ],
+        )
+    )
+
+    return controls
+
+
+def make_split_editor(ctx, block):
+    arguments = block.arguments
+
+    is_global = (
+        arguments[0]
+        if len(arguments) > 0
+        else False
+    )
+
+    data_name = (
+        arguments[1]
+        if len(arguments) > 1
+        else "IsGood"
+    )
+
+    compare_value = (
+        arguments[2]
+        if len(arguments) > 2
+        else True
+    )
+
+    global_field = ft.Dropdown(
+        value=str(is_global).lower(),
+        options=[
+            ft.dropdown.Option("true"),
+            ft.dropdown.Option("false"),
+        ],
+        on_select=lambda e, item=block:
+            ctx.update_edit_argument(
+                item,
+                0,
+                e.control.value == "true",
+            ),
+        border_color=BORDER,
+        filled=True,
+        bgcolor=TEXTFIELD_BACKGROUND,
+        fill_color=TEXTFIELD_BACKGROUND,
+        menu_style=ft.MenuStyle(
+            bgcolor=TEXTFIELD_BACKGROUND,
+        ),
+    )
+
+    name_field = ft.TextField(
+        value=str(data_name),
+        border_color=BORDER,
+        bgcolor=TEXTFIELD_BACKGROUND,
+        focused_border_color=ACCENT,
+        on_change=lambda e, item=block:
+            ctx.update_edit_speaker(
+                item,
+                1,
+                e.control.value,
+            ),
+    )
+
+    value_field = ft.TextField(
+        value=json.dumps(
+            compare_value,
+            ensure_ascii=False,
+        ),
+        multiline=True,
+        min_lines=1,
+        max_lines=4,
+        border_color=BORDER,
+        bgcolor=TEXTFIELD_BACKGROUND,
+        focused_border_color=ACCENT,
+        on_change=lambda e, item=block:
+            ctx.update_split_value_argument(
+                item,
+                e.control.value,
+                e.control,
+            ),
+    )
+
+    return [
+        ft.Divider(color=BORDER),
+
+        ft.Text(
+            "Split Condition",
+            color=ACCENT,
+            size=12,
+            weight=ft.FontWeight.BOLD,
+        ),
+
+        ft.Text(
+            "Global Scope",
+            color=TEXT,
+            size=12,
+        ),
+        global_field,
+
+        ft.Text(
+            "Data Name",
+            color=TEXT,
+            size=12,
+        ),
+        name_field,
+
+        ft.Text(
+            "Value To Compare (JSON)",
+            color=TEXT,
+            size=12,
+        ),
+        value_field,
+
+        ft.Row(
+            alignment=ft.MainAxisAlignment.END,
+            controls=[
+                ft.Button(
+                    content="Cancel",
+                    on_click=lambda e: ctx.cancel_editing(),
+                ),
+                ft.Button(
+                    content="Done",
+                    on_click=lambda e: ctx.save_editing(),
+                ),
+            ],
+        ),
+    ]
+
+
+def make_function_parameter_field(ctx, function, index, parameter):
+    parameter_type = parameter.get("type", "string")
+
+    current_value = (
+        function.arguments[index]
+        if index < len(function.arguments)
+        else parameter.get("default")
+    )
+
+    parameter_name = parameter.get(
+        "name",
+        f"Parameter {index + 1}",
+    )
+
+    if parameter_type == "list":
+        items = parameter.get("items", [])
+
+        if not isinstance(current_value, list):
+            current_value = []
+
+        list_controls = []
+
+        for item_index, item in enumerate(items):
+            item_name = item.get(
+                "name",
+                f"Item {item_index + 1}",
+            )
+
+            item_type = item.get("type", "string")
+
+            item_default = item.get("default")
+
+            item_value = (
+                current_value[item_index]
+                if item_index < len(current_value)
+                else item_default
+            )
+
+            if item_type == "choice":
+                options = item.get("options", [])
+
+                if item_value not in options:
+                    item_value = item_default
+
+                field = ft.Dropdown(
+                    value=(
+                        str(item_value)
+                        if item_value is not None
+                        else None
+                    ),
+                    options=[
+                        ft.dropdown.Option(str(option))
+                        for option in options
+                    ],
+                    on_select=lambda e, item=function,
+                        parameter_i=index, item_i=item_index,
+                        kind=item_type:
+                        ctx.update_function_list_item(
+                            item,
+                            parameter_i,
+                            item_i,
+                            (
+                                int(e.control.value)
+                                if kind == "choice"
+                                and e.control.value.isdigit()
+                                else e.control.value
+                            ),
+                        ),
+                    border_color=BORDER,
+                    filled=True,
+                    bgcolor=TEXTFIELD_BACKGROUND,
+                    fill_color=TEXTFIELD_BACKGROUND,
+                    menu_style=ft.MenuStyle(
+                        bgcolor=TEXTFIELD_BACKGROUND,
+                    ),
+                )
+
+            elif item_type in ("integer", "number", "string"):
+                field = ft.TextField(
+                    value=(
+                        ""
+                        if item_value is None
+                        else str(item_value)
+                    ),
+                    keyboard_type=(
+                        ft.KeyboardType.NUMBER
+                        if item_type in ("integer", "number")
+                        else ft.KeyboardType.TEXT
+                    ),
+                    border_color=BORDER,
+                    bgcolor=TEXTFIELD_BACKGROUND,
+                    focused_border_color=ACCENT,
+                    on_change=lambda e, item=function,
+                        parameter_i=index, item_i=item_index,
+                        kind=item_type:
+                        ctx.update_function_list_item(
+                            item,
+                            parameter_i,
+                            item_i,
+                            (
+                                parse_numeric_value(
+                                    e.control.value,
+                                    kind,
+                                )
+                                if kind in ("integer", "number")
+                                else e.control.value
+                            ),
+                        ),
+                )
+
+            else:
+                list_controls.append(
+                    ft.Text(
+                        f"Unsupported list item type: {item_type}",
+                        color=ERROR,
+                        size=11,
+                    )
+                )
+                continue
+
+            list_controls.append(
+                ft.Column(
+                    spacing=4,
+                    controls=[
+                        ft.Text(
+                            item_name,
+                            color=TEXT,
+                            size=12,
+                        ),
+                        field,
+                    ],
+                )
+            )
+
+        return ft.Column(
+            spacing=6,
+            controls=[
+                ft.Text(
+                    parameter_name,
+                    color=TEXT,
+                ),
+                *list_controls,
+            ],
+        )
+
+    if parameter_type == "choice":
+        options = parameter.get("options", [])
+        default_value = parameter.get("default")
+
+        if current_value not in options:
+            current_value = default_value
+
+        field = ft.Dropdown(
+            value=current_value,
+            options=[
+                ft.dropdown.Option(option)
+                for option in options
+            ],
+            on_select=lambda e, item=function, i=index:
+                ctx.update_function_argument(
+                    item,
+                    i,
+                    e.control.value,
+                ),
+            border_color=BORDER,
+            filled=True,
+            bgcolor=TEXTFIELD_BACKGROUND,
+            fill_color=TEXTFIELD_BACKGROUND,
+            menu_style=ft.MenuStyle(
+                bgcolor=TEXTFIELD_BACKGROUND,
+            ),
+        )
+
+    elif parameter_type == "boolean":
+        current_value = bool(current_value)
+
+        field = ft.Dropdown(
+            value=str(current_value).lower(),
+            options=[
+                ft.dropdown.Option("true"),
+                ft.dropdown.Option("false"),
+            ],
+            on_select=lambda e, item=function, i=index:
+                ctx.update_function_argument(
+                    item,
+                    i,
+                    e.control.value == "true",
+                ),
+            border_color=BORDER,
+            filled=True,
+            bgcolor=TEXTFIELD_BACKGROUND,
+            fill_color=TEXTFIELD_BACKGROUND,
+            menu_style=ft.MenuStyle(
+                bgcolor=TEXTFIELD_BACKGROUND,
+            ),
+        )
+
+    elif parameter_type in ("string", "integer", "number"):
+        if parameter_type == "integer":
+            keyboard_type = ft.KeyboardType.NUMBER
+        else:
+            keyboard_type = ft.KeyboardType.TEXT
+
+        field = ft.TextField(
+            value=(
+                ""
+                if current_value is None
+                else str(current_value)
+            ),
+            keyboard_type=keyboard_type,
+            border_color=BORDER,
+            bgcolor=TEXTFIELD_BACKGROUND,
+            focused_border_color=ACCENT,
+            on_change=lambda e, item=function, i=index, kind=parameter_type:
+                ctx.update_function_argument(
+                    item,
+                    i,
+                    (
+                        parse_numeric_value(e.control.value, kind)
+                        if kind in ("integer", "number")
+                        else e.control.value
+                    ),
+                ),
+        )
+
+    else:
+        return ft.Text(
+            f"Unsupported parameter type: {parameter_type}",
+            color=ERROR,
+            size=11,
+        )
+
+    return ft.Column(
+        spacing=4,
+        controls=[
+            ft.Text(
+                parameter_name,
+                color=TEXT,
+            ),
+            field,
+        ],
+    )
+
+
+def make_function_editor(ctx, function):
+    definition = get_function_definition(function.name)
+
+    if definition is None:
+        return []
+
+    parameters = definition.get("parameters", [])
+
+    if not parameters:
+        return []
+
+    controls = [
+        ft.Text(
+            "Function Parameters",
+            color=ACCENT,
+            size=12,
+            weight=ft.FontWeight.BOLD,
+        )
+    ]
+
+    for index, parameter in enumerate(parameters):
+        controls.append(
+            make_function_parameter_field(
+                ctx,
+                function,
+                index,
+                parameter,
+            )
+        )
+
+    controls.append(
+        ft.Row(
+            alignment=ft.MainAxisAlignment.END,
+            controls=[
+                ft.Button(
+                    content="Cancel",
+                    on_click=lambda e: ctx.cancel_function_editing(),
+                ),
+                ft.Button(
+                    content="Done",
+                    on_click=lambda e: ctx.save_function_editing(),
+                ),
+            ],
+        )
+    )
+
+    return controls
+
+
+def make_block_card(ctx, block, index, depth=0):
+    page = ctx.page
+    project_path = ctx.project_path
+    state = ctx.state
+    is_selected = state.selected_block is block
+    is_editing = state.editing_block is block
+
+    card_width = max(
+        300,
+        int((page.width or PREVIEW_WIDTH) * 0.94) - (depth * 18),
+    )
+
+    dialogue_field_width = card_width - 24
+    speaker_field_width = dialogue_field_width - 58
+
+    if block.kind == "dialogue":
+        heading = f"{index}. Dialogue"
+        speaker = block.speaker or "Narration"
+        description = f"{speaker}: {block.text}"
+
+    elif block.kind == "legacy_dialogue":
+        heading = f"{index}. Legacy Dialogue"
+        description = block.text
+
+    elif block.kind == "split":
+        heading = f"{index}. _split"
+        description = f"Conditions: {short_value(block.arguments)}"
+
+    elif block.kind == "function":
+        heading = f"{index}. _func"
+        description = short_value([
+            function.source
+            for function in block.functions
+        ])
+
+    elif block.kind == "command":
+        heading = f"{index}. {block.command}"
+        description = short_value(block.arguments)
+
+    else:
+        heading = f"{index}. Unknown Block"
+        description = short_value(block.source)
+
+
+    header_controls = [
+        ft.ReorderableDragHandle(
+            content=ft.Icon(
+                ft.Icons.DRAG_INDICATOR,
+                color=MUTED,
+                size=20,
+            ),
+            mouse_cursor=ft.MouseCursor.GRAB,
+        )
+    ]
+
+    header_controls.append(
+        ft.Text(
+            heading,
+            color=ACCENT,
+            weight=ft.FontWeight.BOLD,
+            size=13,
+        )
+    )
+
+    children = [
+        ft.Row(
+            spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            controls=header_controls,
+        ),
+    ]
+
+
+    if is_editing:
+        if block.kind == "dialogue":
+            info = resolve_speaker_info(
+                block.speaker,
+                project_path,
+            )
+
+            icon_path = info["icon_path"]
+
+            if icon_path and Path(icon_path).is_file():
+                icon_content = ft.Image(
+                    src=Path(icon_path).read_bytes(),
+                    width=48,
+                    height=48,
+                    fit="contain",
+                )
+            else:
+                icon_content = ft.Container(
+                    width=48,
+                    height=48,
+                    alignment=ft.Alignment.CENTER,
+                    bgcolor=BUTTON,
+                    content=ft.Text("?", color=MUTED, size=20),
+                )
+
+            icon_container = ft.Container(
+                width=48,
+                height=48,
+                alignment=ft.Alignment.CENTER,
+                content=ft.Row(
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    controls=[icon_content],
+                ),
+            )
+
+            info_label = ft.Text(
+                info["description"],
+                color=MUTED,
+                size=11,
+            )
+
+            children.extend([
+                ft.Text(
+                    "Speaker",
+                    color=TEXT,
+                    size=12,
+                    weight=ft.FontWeight.BOLD,
+                ),
+                ft.Row(
+                    spacing=10,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        icon_container,
+                        ft.Column(
+                            expand=True,
+                            spacing=3,
+                            controls=[
+                                ft.TextField(
+                                    width=speaker_field_width,
+                                    value=block.speaker,
+                                    on_change=lambda e, item=block, icon=icon_container, label=info_label:
+                                        ctx.update_edit_speaker(
+                                            item,
+                                            e.control.value,
+                                            icon,
+                                            label,
+                                        ),
+                                    border_color=BORDER,
+                                    bgcolor=TEXTFIELD_BACKGROUND,
+                                    focused_border_color=ACCENT,
+                                ),
+                                info_label,
+                            ],
+                        ),
+                    ],
+                ),
+            ])
+
+        elif block.kind == "command":
+            children.extend(make_command_editor(ctx, block))
+
+        elif block.kind == "split":
+            children.extend(make_split_editor(ctx, block))
+
+        if block.kind in ("dialogue", "legacy_dialogue"):
+            children.extend([
+                ft.Text(
+                    "Dialogue Text",
+                    color=TEXT,
+                    size=12,
+                    weight=ft.FontWeight.BOLD,
+                ),
+                ft.TextField(
+                    width=dialogue_field_width,
+                    value=block.text,
+                    multiline=True,
+                    min_lines=3,
+                    max_lines=8,
+                    on_change=lambda e, item=block:
+                        ctx.update_edit_text(item, e.control.value),
+                    border_color=BORDER,
+                    bgcolor=TEXTFIELD_BACKGROUND,
+                    focused_border_color=ACCENT,
+                ),
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.END,
+                    controls=[
+                        ft.Button(
+                            content=ft.Text("Cancel"),
+                            on_click=lambda e: ctx.cancel_editing(),
+                        ),
+                        ft.Button(
+                            content=ft.Text("Done"),
+                            on_click=lambda e: ctx.save_editing(),
+                        ),
+                    ],
+                ),
+            ])
+
+    else:
+        children.append(
+            ft.Text(
+                description,
+                color=TEXT,
+                size=12,
+                selectable=True,
+            )
+        )
+
+            # Dialogue block actions
+    if block.kind in ("dialogue", "legacy_dialogue"):
+        buttons = [
+            ft.Button(
+                content=ft.Row(
+                    spacing=5,
+                    controls=[
+                        ft.Icon(
+                            ft.Icons.EDIT,
+                            size=14,
+                        ),
+                        ft.Text("Editing" if is_editing else "Edit"),
+                    ],
+                ),
+                disabled=is_editing or state.editing_block is not None,
+                on_click=lambda e, item=block:
+                    ctx.start_editing(item),
+            ),
+        ]
+
+        if block.kind == "split":
+            actions = []
+
+            if not is_editing:
+                actions.append(
+                    ft.Button(
+                        content=ft.Row(
+                            spacing=5,
+                            controls=[
+                                ft.Icon(
+                                    ft.Icons.EDIT,
+                                    size=14,
+                                ),
+                                ft.Text("Edit"),
+                            ],
+                        ),
+                        disabled=state.editing_block is not None,
+                        on_click=lambda e, item=block:
+                            ctx.start_editing(item),
+                    )
+                )
+
+            actions.append(
+                ft.Button(
+                    content=ft.Row(
+                        spacing=5,
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.DELETE_OUTLINE,
+                                size=14,
+                            ),
+                            ft.Text("Remove"),
+                        ],
+                    ),
+                    bgcolor=DANGER,
+                    color=DANGER_TEXT,
+                    disabled=state.editing_block is not None,
+                    on_click=lambda e, item=block:
+                        ctx.remove_block(
+                            item,
+                            "Remove Split",
+                            "Are you sure you want to remove this split?",
+                            "Split removed from draft.",
+                        ),
+                )
+            )
+
+            children.append(
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.END,
+                    controls=actions,
+                )
+            )
+
+        if block.kind == "dialogue":
+            buttons.append(
+                ft.Button(
+                    content=ft.Row(
+                        spacing=5,
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.DELETE_OUTLINE,
+                                size=14,
+                            ),
+                            ft.Text("Remove"),
+                        ],
+                    ),
+                    bgcolor=DANGER,
+                    color=DANGER_TEXT,
+                    on_click=lambda e, item=block:
+                        ctx.remove_dialogue(item),
+                )
+            )
+
+        children.append(
+            ft.Row(
+                alignment=ft.MainAxisAlignment.END,
+                controls=buttons,
+            )
+        )
+
+    if block.kind == "function":
+        children.append(
+            ft.Divider(color=BORDER)
+        )
+
+        children.append(
+            ft.Text(
+                "Functions",
+                color=ACCENT,
+                size=12,
+                weight=ft.FontWeight.BOLD,
+            )
+        )
+
+        if block.functions:
+            function_controls = []
+
+
+            for function_index, function in enumerate(
+                block.functions,
+                start=1,
+            ):
+                function_definition = get_function_definition(
+                    function.name
+                )
+
+                function_has_parameters = bool(
+                    function_definition
+                    and function_definition.get("parameters")
+                )
+
+                function_can_be_edited = (
+                    function.known
+                    and function.editable
+                    and function_has_parameters
+                )
+
+                if function.known:
+                    function_title = function.name
+                    function_description = short_value(
+                        function.arguments
+                    )
+                    function_color = TEXT
+                    warning_color = AVAILABLE
+                else:
+                    function_title = (
+                        function.name or "Unknown Function"
+                    )
+                    function_description = short_value(
+                        function.source
+                    )
+                    function_color = ERROR
+                    warning_color = ERROR
+
+                # function name and argument values
+                function_info = ft.Column(
+                    spacing=2,
+                    expand=True,
+                    controls=[
+                        ft.Text(
+                            function_title,
+                            color=function_color,
+                            weight=ft.FontWeight.BOLD,
+                            size=12,
+                        ),
+                        ft.Text(
+                            function_description,
+                            color=MUTED,
+                            size=11,
+                            selectable=True,
+                        ),
+                    ],
+                )
+
+                # edit or warning action
+                if function_can_be_edited:
+                    function_action = ft.IconButton(
+                        icon=ft.Icons.EDIT,
+                        icon_color=ACCENT,
+                        icon_size=18,
+                        tooltip="Edit Function",
+                        disabled=(
+                            state.editing_block is not None
+                            or state.editing_function is not None
+                        ),
+                        on_click=lambda e, item=function:
+                            ctx.start_editing_function(item),
+                    )
+                else:
+                    warning_tooltip = (
+                        "Known Function — No Parameters"
+                        if function.known and not function_has_parameters
+                        else (
+                            "Function cannot be edited"
+                            if function.known
+                            else "Unknown Function"
+                        )
+                    )
+
+                    function_action = ft.IconButton(
+                        icon=ft.Icons.WARNING_AMBER_ROUNDED,
+                        icon_color=warning_color,
+                        icon_size=18,
+                        tooltip=warning_tooltip,
+                        on_click=lambda e, item=function:
+                            ctx.show_restriction_notice(
+                                (
+                                    "Function cannot be edited"
+                                    if item.known
+                                    else "Unknown Function"
+                                ),
+                                function_restriction_message(item),
+                            ),
+                    )
+
+                # remove action
+                remove_function_button = ft.IconButton(
+                    icon=ft.Icons.DELETE_OUTLINE,
+                    icon_color=DANGER,
+                    icon_size=18,
+                    tooltip="Remove Function",
+                    disabled=(
+                        state.editing_block is not None
+                        or state.editing_function is not None
+                    ),
+                    on_click=lambda e, parent=block, item=function:
+                        ctx.remove_function_from_block(
+                            parent,
+                            item,
+                        ),
+                )
+
+                function_row = ft.Row(
+                    spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.ReorderableDragHandle(
+                            content=ft.Icon(
+                                ft.Icons.DRAG_INDICATOR,
+                                color=MUTED,
+                                size=18,
+                            ),
+                            mouse_cursor=ft.MouseCursor.GRAB,
+                        ),
+                        ft.Text(
+                            f"{function_index}.",
+                            color=MUTED,
+                            size=11,
+                        ),
+                        function_info,
+                        function_action,
+                        remove_function_button,
+                    ],
+                )
+
+                function_item_controls = [function_row]
+
+                # show the parameter editor for the selected function
+                if state.editing_function is function:
+                    function_item_controls.extend(
+                        make_function_editor(ctx, function)
+                    )
+
+                function_controls.append(
+                    ft.Container(
+                        padding=10,
+                        bgcolor=BACKGROUND,
+                        border=ft.Border.all(1, BORDER),
+                        border_radius=7,
+                        content=ft.Column(
+                            spacing=4,
+                            controls=function_item_controls,
+                        ),
+                    )
+                )
+
+            children.append(
+                ft.ReorderableListView(
+                    spacing=8,
+                    padding=0,
+                    show_default_drag_handles=False,
+                    auto_scroller_velocity_scalar=80,
+                    on_reorder=lambda e, target=block:
+                        ctx.handle_function_reorder(e, target),
+                    controls=function_controls,
+                )
+            )
+
+        else:
+            children.append(
+                ft.Text(
+                    "No functions added yet.",
+                    color=MUTED,
+                    size=11,
+                )
+            )
+
+        children.append(
+            ft.Row(
+                alignment=ft.MainAxisAlignment.END,
+                controls=[
+                    ft.Button(
+                        content=ft.Row(
+                            spacing=5,
+                            controls=[
+                                ft.Icon(
+                                    ft.Icons.ADD,
+                                    size=14,
+                                ),
+                                ft.Text("Add Function"),
+                            ],
+                        ),
+                        disabled=(
+                            state.editing_block is not None
+                            or state.editing_function is not None
+                        ),
+                        on_click=lambda e, item=block:
+                            ctx.show_function_selector(item),
+                    ),
+                    ft.Button(
+                        content=ft.Row(
+                            spacing=5,
+                            controls=[
+                                ft.Icon(
+                                    ft.Icons.DELETE_OUTLINE,
+                                    size=14,
+                                ),
+                                ft.Text("Remove"),
+                            ],
+                        ),
+                        bgcolor=DANGER,
+                        color=DANGER_TEXT,
+                        disabled=(
+                            state.editing_block is not None
+                            or state.editing_function is not None
+                        ),
+                        on_click=lambda e, item=block:
+                            ctx.remove_block(
+                                item,
+                                "Remove _func",
+                                "Are you sure you want to remove this _func and all its functions?",
+                                "_func removed from draft.",
+                            ),
+                    ),
+                ],
+            )
+        )
+
+    if block.kind == "split":
+        block_id = id(block)
+        is_expanded = block_id in state.expanded_splits
+
+        equal_count = len(block.equal_branch)
+        different_count = len(block.different_branch)
+
+        children.append(
+            ft.Container(
+                padding=ft.Padding.symmetric(
+                    horizontal=8,
+                    vertical=6,
+                ),
+                border_radius=6,
+                bgcolor=BUTTON,
+                on_click=lambda e, item=block: ctx.toggle_split(item),
+                content=ft.Row(
+                    spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Icon(
+                            ft.Icons.EXPAND_LESS
+                            if is_expanded
+                            else ft.Icons.EXPAND_MORE,
+                            color=ACCENT,
+                            size=20,
+                        ),
+                        ft.Text(
+                            "Collapse Split" if is_expanded else "Expand Split",
+                            color=ACCENT,
+                            weight=ft.FontWeight.BOLD,
+                            size=12,
+                        ),
+                        ft.Container(expand=True),
+                        ft.Text(
+                            f"Equal: {equal_count} · Different: {different_count}",
+                            color=MUTED,
+                            size=11,
+                        ),
+                    ],
+                ),
+            )
+        )
+
+        if is_expanded:
+            for branch_name, branch in (
+                ("Equal Branch", block.equal_branch),
+                ("Different Branch", block.different_branch),
+            ):
+                children.append(
+                    ft.Text(
+                        branch_name,
+                        color=MUTED,
+                        weight=ft.FontWeight.BOLD,
+                        size=12,
+                    )
+                )
+
+                if branch:
+                    branch_controls = [
+                        make_block_card(
+                            ctx,
+                            child,
+                            child_index,
+                            depth + 1,
+                        )
+                        for child_index, child in enumerate(
+                            branch,
+                            start=1,
+                        )
+                    ]
+                    branch_height = calculate_blocks_height(
+                        ctx,
+                        branch,
+                        depth + 1,
+                    )
+
+                    children.append(
+                        ft.ReorderableListView(
+                            spacing=8,
+                            padding=ft.Padding.only(left=12),
+                            height=branch_height,
+                            show_default_drag_handles=False,
+                            auto_scroller_velocity_scalar=80,
+                            on_reorder=lambda e, target=branch:
+                                ctx.handle_nested_block_reorder(e, target),
+                            controls=branch_controls,
+                        )
+                    )
+
+                else:
+                    children.append(
+                        ft.Container(
+                            padding=ft.Padding.only(left=12),
+                            content=ft.Row(
+                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                controls=[
+                                    ft.Text(
+                                        "Empty branch",
+                                        color=MUTED,
+                                        size=11,
+                                    ),
+                                    ft.Button(
+                                        content=ft.Row(
+                                            spacing=5,
+                                            controls=[
+                                                ft.Icon(
+                                                    ft.Icons.ADD,
+                                                    size=14,
+                                                ),
+                                                ft.Text("Add Dialogue"),
+                                            ],
+                                        ),
+                                        on_click=lambda e, target=branch:
+                                            ctx.add_dialogue_to_branch(target),
+                                    ),
+                                ],
+                            ),
+                        )
+                    )
+    if block.kind == "split":
+        actions = [
+            ft.Button(
+                content=ft.Row(
+                    spacing=5,
+                    controls=[
+                        ft.Icon(
+                            ft.Icons.EDIT,
+                            size=14,
+                        ),
+                        ft.Text(
+                            "Editing" if is_editing else "Edit"
+                        ),
+                    ],
+                ),
+                disabled=(
+                    state.editing_block is not None
+                    and not is_editing
+                ),
+                on_click=lambda e, item=block:
+                    ctx.start_editing(item),
+            ),
+            ft.Button(
+                content=ft.Row(
+                    spacing=5,
+                    controls=[
+                        ft.Icon(
+                            ft.Icons.DELETE_OUTLINE,
+                            size=14,
+                        ),
+                        ft.Text("Remove"),
+                    ],
+                ),
+                bgcolor=DANGER,
+                color=DANGER_TEXT,
+                disabled=state.editing_block is not None,
+                on_click=lambda e, item=block:
+                    ctx.remove_block(
+                        item,
+                        "Remove Split",
+                        "Are you sure you want to remove this split?",
+                        "Split removed from draft.",
+                    ),
+            ),
+        ]
+
+        children.append(
+            ft.Row(
+                alignment=ft.MainAxisAlignment.END,
+                controls=actions,
+            )
+        )
+
+    if block.kind in ("command", "unknown"):
+        definition = COMMAND_DEFINITIONS.get(block.command)
+
+        command_is_known = (
+            block.kind == "command"
+            and definition is not None
+        )
+
+        command_has_parameters = bool(
+            definition and definition.get("parameters")
+        )
+
+        is_editable = (
+            command_is_known
+            and definition.get("editable", False)
+            and command_has_parameters
+        )
+        actions = []
+
+        if not is_editable:
+            notice_title = (
+                "Command cannot be edited"
+                if block.kind == "command"
+                else "Block cannot be edited"
+            )
+            notice_message = (
+                command_restriction_message(block)
+                if block.kind == "command"
+                else (
+                    "This block is not a documented dialogue entry. "
+                    "Its original data is preserved and cannot be edited. "
+                    "You can still reorder or remove it."
+                )
+            )
+            warning_color = (
+                AVAILABLE
+                if command_is_known and not command_has_parameters
+                else ERROR
+            )
+
+            warning_tooltip = (
+                "Known Command — No Parameters"
+                if command_is_known and not command_has_parameters
+                else "Why this block cannot be edited"
+            )
+
+            actions.append(
+                ft.IconButton(
+                    icon=ft.Icons.WARNING_AMBER_ROUNDED,
+                    icon_color=warning_color,
+                    icon_size=18,
+                    tooltip=warning_tooltip,
+                    on_click=lambda e, title=notice_title, message=notice_message:
+                        ctx.show_restriction_notice(title, message),
+                )
+            )
+
+        if is_editable:
+            actions.append(
+                ft.Button(
+                    content=ft.Row(
+                        spacing=5,
+                        controls=[
+                            ft.Icon(
+                                ft.Icons.EDIT,
+                                size=14,
+                            ),
+                            ft.Text(
+                                "Editing" if is_editing else "Edit"
+                            ),
+                        ],
+                    ),
+                    disabled=state.editing_block is not None and not is_editing,
+                    on_click=lambda e, item=block:
+                        ctx.start_editing(item),
+                )
+            )
+
+        if block.kind == "unknown":
+            remove_action = lambda e, item=block: ctx.remove_block(
+                item,
+                "Remove Block",
+                "Are you sure you want to remove this unrecognized block?",
+                "Block removed from draft.",
+            )
+        else:
+            remove_action = lambda e, item=block: ctx.remove_command(item)
+
+        actions.append(
+            ft.Button(
+                content=ft.Row(
+                    spacing=5,
+                    controls=[
+                        ft.Icon(
+                            ft.Icons.DELETE_OUTLINE,
+                            size=14,
+                        ),
+                        ft.Text("Remove"),
+                    ],
+                ),
+                bgcolor=DANGER,
+                color=DANGER_TEXT,
+                on_click=remove_action,
+            )
+        )
+
+        children.append(
+            ft.Row(
+                alignment=ft.MainAxisAlignment.END,
+                controls=actions,
+            )
+        )
+
+    return ft.Container(
+        width=max(
+            300,
+            int((page.width or PREVIEW_WIDTH) * 0.94) - (depth * 18),
+        ),
+        bgcolor=BUTTON if is_selected else PANEL,
+        border=ft.Border.all(
+            1,
+            ACCENT if is_selected else BORDER,
+        ),
+        border_radius=9,
+        padding=12,
+        on_click=lambda e, item=block: ctx.select_block(item),
+        content=ft.Column(
+            spacing=7,
+            controls=children,
+        ),
+    )
+
+
+def calculate_blocks_height(ctx, blocks, depth=0):
+    page = ctx.page
+    state = ctx.state
+    total_height = 0
+
+    for block in blocks:
+        card_width = max(
+            300,
+            int((page.width or PREVIEW_WIDTH) * 0.94)
+            - (depth * 18),
+        )
+
+        # approximate how many lines the description needs
+        text_width = max(20, card_width - 48)
+        chars_per_line = max(20, int(text_width / 6.5))
+
+        if block.kind == "dialogue":
+            description = (
+                f"{block.speaker or 'Narration'}: {block.text}"
+            )
+        elif block.kind == "legacy_dialogue":
+            description = block.text
+        elif block.kind == "split":
+            description = f"Conditions: {short_value(block.arguments)}"
+        elif block.kind == "function":
+            description = short_value([
+                function.source
+                for function in block.functions
+            ])
+        elif block.kind == "command":
+            description = short_value(block.arguments)
+        else:
+            description = short_value(block.source)
+
+        lines = sum(
+            max(1, (len(line) + chars_per_line - 1) // chars_per_line)
+            for line in str(description).splitlines()
+        )
+
+        # card base: padding, header, description and spacing
+        block_height = 24 + 20 + (lines * 17) + 7
+
+        if block.kind in ("dialogue", "legacy_dialogue"):
+            if state.editing_block is block:
+                # speaker fields, text field and action buttons
+                text_lines = max(
+                    3,
+                    min(8, (len(block.text) // chars_per_line) + 1),
+                )
+                block_height += 48 + (text_lines * 24) + 55
+            else:
+                block_height += 40
+
+        elif block.kind in ("command", "unknown"):
+            # warning, edit and remove actions
+            block_height += 40
+
+        elif block.kind == "split":
+            # expand/collapse control
+            block_height += 32
+
+            if id(block) in state.expanded_splits:
+                for branch in (
+                    block.equal_branch,
+                    block.different_branch,
+                ):
+                    # branch title
+                    block_height += 20
+
+                    if branch:
+                        branch_height = calculate_blocks_height(
+                            ctx,
+                            branch,
+                            depth + 1,
+                        )
+
+                        # Include the full branch content height
+                        block_height += branch_height
+                    else:
+                        # empty branch label
+                        block_height += 18
+
+        total_height += block_height + 8
+
+    return total_height

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import flet as ft
 
-from theme import (BUTTON, ERROR, MUTED, PANEL, TEXT, DISABLED_BUTTON, DISABLED_TEXT)
+from theme import (ACCENT, BORDER, BUTTON, ERROR, MUTED, PANEL, TEXT, DISABLED_BUTTON, DISABLED_TEXT)
 
 
 def notify(page: ft.Page, message: str, error: bool = False):
@@ -73,4 +73,41 @@ def action_button(text: str, callback, disabled: bool = False):
         color=DISABLED_TEXT if disabled else TEXT,
         height=48,
         disabled=disabled,
+    )
+
+
+def make_tab(label, selected, callback, subtitle=None):
+    controls = [
+        ft.Text(
+            label,
+            color=ACCENT if selected else TEXT,
+            size=13,
+            weight=ft.FontWeight.BOLD,
+            no_wrap=True,
+        )
+    ]
+
+    if subtitle:
+        controls.append(
+            ft.Text(
+                subtitle,
+                color=MUTED,
+                size=11,
+                no_wrap=True,
+            )
+        )
+
+    return ft.Container(
+        bgcolor=PANEL if selected else BUTTON,
+        border=ft.Border.all(
+            1,
+            ACCENT if selected else BORDER,
+        ),
+        border_radius=9,
+        padding=10,
+        on_click=callback,
+        content=ft.Column(
+            spacing=3,
+            controls=controls,
+        ),
     )

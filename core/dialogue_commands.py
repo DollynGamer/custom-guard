@@ -19,9 +19,6 @@ COMMAND_CATEGORIES = {
         "_split",
         "_func",
     ],
-    "Experimental": [
-        "setObject",
-    ],
 }
 
 # Command descriptions

@@ -292,14 +292,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             status_label.color = MUTED
         conversation = get_active_conversation()
 
-        is_legacy = (
-            state.selected_document is not None
-            and state.selected_document.category in LEGACY_CATEGORIES
-        )
-
         add_dialogue_button.disabled = (
             conversation is None
-            or is_legacy
             or state.editing_block is not None
         )
 
@@ -334,6 +328,36 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             page.pop_dialog()
             show_command_selector()
 
+        actions = [
+            ft.TextButton(
+                "Cancel",
+                style=ft.ButtonStyle(color=MUTED),
+                on_click=close_dialog,
+            ),
+            ft.Button(
+                content="Add Dialogue",
+                on_click=choose_dialogue,
+                bgcolor=BUTTON,
+                color=TEXT,
+            ),
+        ]
+
+        current_filename = state.selected_document.path.name.lower() if state.selected_document else ""
+        is_restricted_file = (
+            current_filename in ("boatride.txt", "give.txt", "receive.txt", "cutscene_cassidy.txt")
+            or "cassidy" in current_filename
+        )
+
+        if state.selected_document.category not in LEGACY_CATEGORIES and not is_restricted_file:
+            actions.append(
+                ft.Button(
+                    content="Add Command",
+                    on_click=choose_command,
+                    bgcolor=BUTTON,
+                    color=TEXT,
+                )
+            )
+
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
@@ -343,25 +367,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     "What would you like to add?",
                     color=MUTED,
                 ),
-                actions=[
-                    ft.TextButton(
-                        "Cancel",
-                        style=ft.ButtonStyle(color=MUTED),
-                        on_click=close_dialog,
-                    ),
-                    ft.Button(
-                        content="Add Dialogue",
-                        on_click=choose_dialogue,
-                        bgcolor=BUTTON,
-                        color=TEXT,
-                    ),
-                    ft.Button(
-                        content="Add Command",
-                        on_click=choose_command,
-                        bgcolor=BUTTON,
-                        color=TEXT,
-                    ),
-                ],
+                actions=actions,
             )
         )
 
@@ -1240,27 +1246,67 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
 
         current_entry = entries[index]
 
-        navigation_row.controls.extend([
-            action_button(
-                "Previous",
-                lambda e: navigate_dialogue(-1),
-                disabled=index == 0,
-            ),
-            ft.Text(
-                f"Dialogue {index + 1} / {len(entries)}",
-                color=TEXT,
-                size=13,
-                weight=ft.FontWeight.BOLD,
-            ),
-            action_button(
-                "Next",
-                lambda e: navigate_dialogue(1),
-                disabled=(
-                    index >= len(entries) - 1
-                    or current_entry.locked
-                ),
-            ),
-        ])
+        nav_elements = []
+
+        # If the dialogue is inside a split branch, show the split info and branch type
+        if current_entry.split_label:
+            nav_elements.append(
+                ft.Text(
+                    current_entry.split_label,
+                    color=ACCENT,
+                    size=12,
+                    weight=ft.FontWeight.BOLD,
+                    text_align=ft.TextAlign.CENTER,
+                )
+            )
+
+        if current_entry.branch_label:
+            nav_elements.append(
+                ft.Text(
+                    current_entry.branch_label,
+                    color=MUTED,
+                    size=11,
+                    weight=ft.FontWeight.W_500,
+                    text_align=ft.TextAlign.CENTER,
+                )
+            )
+
+        nav_elements.append(
+            ft.Row(
+                alignment=ft.MainAxisAlignment.CENTER,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=16,
+                controls=[
+                    action_button(
+                        "Previous",
+                        lambda e: navigate_dialogue(-1),
+                        disabled=index == 0,
+                    ),
+                    ft.Text(
+                        f"Dialogue {index + 1} / {len(entries)}",
+                        color=TEXT,
+                        size=13,
+                        weight=ft.FontWeight.BOLD,
+                    ),
+                    action_button(
+                        "Next",
+                        lambda e: navigate_dialogue(1),
+                        disabled=(
+                            index >= len(entries) - 1
+                            or current_entry.locked
+                        ),
+                    ),
+                ]
+            )
+        )
+
+        navigation_row.controls.append(
+            ft.Column(
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=2,
+                controls=nav_elements,
+            )
+        )
 
 
     def render_preview():
@@ -1299,7 +1345,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
 
         block = entry.block if entry else None
 
-        actors = get_scene_actors(
+        actors, focused_actor_index = get_scene_actors(
             conversation,
             block,
         )
@@ -1367,7 +1413,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     width=preview_width,
                     height=ACTOR_BOTTOM,
                     alignment=ft.Alignment.BOTTOM_CENTER,
-                    content=make_actor_stage(actors),
+                    content=make_actor_stage(actors, focused_index=focused_actor_index),
                 ),
 
                 make_dialogue_preview(
@@ -1710,22 +1756,27 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             )
             return
 
-        if state.selected_document.category in LEGACY_CATEGORIES:
-            notify(
-                "New dialogue blocks cannot be added to legacy files.",
-                error=True,
-            )
-            return
-
-        new_block = EditorBlock(
-            kind="dialogue",
-            source=["", "Self"],
-            text="",
-            speaker="Self",
-            editable=True,
+        is_legacy = (
+            state.selected_document.category in LEGACY_CATEGORIES
         )
 
-        # determine where the new block should be inserted
+        if is_legacy:
+            new_block = EditorBlock(
+                kind="legacy_dialogue",
+                source="",
+                text="",
+                editable=True,
+            )
+        else:
+            new_block = EditorBlock(
+                kind="dialogue",
+                source=["", "Self"],
+                text="",
+                speaker="Self",
+                editable=True,
+            )
+
+        # determine insertion point
         target_blocks = conversation.blocks
         insert_index = len(target_blocks)
 
@@ -1768,58 +1819,21 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         if conversation is None:
             return
 
-        if state.editing_block is not None or state.editing_function is not None:
+        current_filename = state.selected_document.path.name.lower() if state.selected_document else ""
+        is_restricted_file = (
+            current_filename in ("boatride.txt", "give.txt", "receive.txt", "cutscene_cassidy.txt")
+            or "cassidy" in current_filename
+        )
+
+        if (
+            state.selected_document.category in LEGACY_CATEGORIES
+            or is_restricted_file
+        ):
             notify(
-                "Finish editing the current block first.",
+                "Commands cannot be added to this dialogue type.",
                 error=True,
             )
             return
-
-        if state.selected_document.category in LEGACY_CATEGORIES:
-            notify(
-                "New commands cannot be added to legacy files.",
-                error=True,
-            )
-            return
-
-        new_block = create_command_block(command)
-
-        if new_block is None:
-            notify(
-                "This command requires a dedicated container editor.",
-                error=True,
-            )
-            return
-
-        target_blocks = conversation.blocks
-        insert_index = len(target_blocks)
-
-        if state.selected_block is not None:
-            container, index = find_block_container(
-                conversation.blocks,
-                state.selected_block,
-            )
-
-            if container is not None:
-                target_blocks = container
-                insert_index = index + 1
-
-        target_blocks.insert(insert_index, new_block)
-
-        state.selected_block = new_block
-
-        render_blocks()
-        render_preview()
-        update_save_controls()
-        render_conversations()
-        page.update()
-
-        if new_block.editable:
-            start_editing(new_block)
-
-        notify(f"{command} added successfully.")
-
-        page.run_task(scroll_to_new_dialogue, new_block)
 
 
     def find_block_container(blocks, target):
@@ -2035,6 +2049,18 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             state.expanded_splits.remove(block_id)
         else:
             state.expanded_splits.add(block_id)
+
+        render_blocks()
+        page.update()
+
+
+    def toggle_function(block):
+        block_id = id(block)
+
+        if block_id in state.expanded_functions:
+            state.expanded_functions.remove(block_id)
+        else:
+            state.expanded_functions.add(block_id)
 
         render_blocks()
         page.update()
@@ -2257,6 +2283,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         start_editing=start_editing,
         start_editing_function=start_editing_function,
         toggle_split=toggle_split,
+        toggle_function=toggle_function,
         update_edit_argument=update_edit_argument,
         update_edit_speaker=update_edit_speaker,
         update_edit_text=update_edit_text,

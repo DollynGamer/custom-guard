@@ -524,6 +524,59 @@ def make_function_parameter_field(ctx, function, index, parameter):
     )
 
 
+def calculate_function_editor_extra_height(function):
+    definition = get_function_definition(function.name)
+
+    if definition is None:
+        return 0
+
+    parameters = definition.get("parameters", [])
+    height = 18 + 40
+
+    for parameter in parameters:
+        parameter_type = parameter.get("type", "string")
+
+        if parameter_type == "list":
+            items = parameter.get("items", [])
+
+            parameter_height = 18
+
+            for item in items:
+                item_type = item.get("type", "string")
+
+                if item_type in (
+                    "choice",
+                    "integer",
+                    "number",
+                    "string",
+                ):
+                    parameter_height += 18 + 4 + 40
+                else:
+                    parameter_height += 18
+
+            parameter_height += len(items) * 6
+
+        elif parameter_type in (
+            "choice",
+            "boolean",
+            "string",
+            "integer",
+            "number",
+        ):
+            parameter_height = 18 + 4 + 40
+
+        else:
+            parameter_height = 18
+
+        height += parameter_height
+
+    height += (len(parameters) + 1) * 4
+
+    height += 4
+
+    return height
+
+
 def make_function_editor(ctx, function):
     definition = get_function_definition(function.name)
 
@@ -782,7 +835,7 @@ def make_block_card(ctx, block, index, depth=0):
                 ),
             ])
 
-    else:
+    elif block.kind != "function":
         children.append(
             ft.Text(
                 description,
@@ -866,7 +919,7 @@ def make_block_card(ctx, block, index, depth=0):
                 )
             )
 
-        if block.kind == "dialogue":
+        if block.kind in ("dialogue", "legacy_dialogue"):
             buttons.append(
                 ft.Button(
                     content=ft.Row(
@@ -893,23 +946,58 @@ def make_block_card(ctx, block, index, depth=0):
             )
         )
 
+        
+    
     if block.kind == "function":
-        children.append(
-            ft.Divider(color=BORDER)
-        )
+        block_id = id(block)
+        is_expanded = block_id in state.expanded_functions
 
+        function_count = len(block.functions)
+
+        # expand / collapse function
         children.append(
-            ft.Text(
-                "Functions",
-                color=ACCENT,
-                size=12,
-                weight=ft.FontWeight.BOLD,
+            ft.Container(
+                padding=ft.Padding.symmetric(
+                    horizontal=8,
+                    vertical=6,
+                ),
+                border_radius=6,
+                bgcolor=BUTTON,
+                on_click=lambda e, item=block:
+                    ctx.toggle_function(item),
+                content=ft.Row(
+                    spacing=8,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        ft.Icon(
+                            ft.Icons.EXPAND_LESS
+                            if is_expanded
+                            else ft.Icons.EXPAND_MORE,
+                            color=ACCENT,
+                            size=20,
+                        ),
+                        ft.Text(
+                            "Collapse Function"
+                            if is_expanded
+                            else "Expand Function",
+                            color=ACCENT,
+                            weight=ft.FontWeight.BOLD,
+                            size=12,
+                        ),
+                        ft.Container(expand=True),
+                        ft.Text(
+                            f"Functions: {function_count}",
+                            color=MUTED,
+                            size=11,
+                        ),
+                    ],
+                ),
             )
         )
 
-        if block.functions:
+        # expanded content
+        if is_expanded:
             function_controls = []
-
 
             for function_index, function in enumerate(
                 block.functions,
@@ -947,7 +1035,6 @@ def make_block_card(ctx, block, index, depth=0):
                     function_color = ERROR
                     warning_color = ERROR
 
-                # function name and argument values
                 function_info = ft.Column(
                     spacing=2,
                     expand=True,
@@ -967,7 +1054,6 @@ def make_block_card(ctx, block, index, depth=0):
                     ],
                 )
 
-                # edit or warning action
                 if function_can_be_edited:
                     function_action = ft.IconButton(
                         icon=ft.Icons.EDIT,
@@ -1008,7 +1094,6 @@ def make_block_card(ctx, block, index, depth=0):
                             ),
                     )
 
-                # remove action
                 remove_function_button = ft.IconButton(
                     icon=ft.Icons.DELETE_OUTLINE,
                     icon_color=DANGER,
@@ -1050,7 +1135,6 @@ def make_block_card(ctx, block, index, depth=0):
 
                 function_item_controls = [function_row]
 
-                # show the parameter editor for the selected function
                 if state.editing_function is function:
                     function_item_controls.extend(
                         make_function_editor(ctx, function)
@@ -1070,28 +1154,53 @@ def make_block_card(ctx, block, index, depth=0):
                 )
 
             children.append(
-                ft.ReorderableListView(
-                    spacing=8,
-                    padding=0,
-                    height=len(function_controls) * 80
-                        + max(0, len(function_controls) - 1) * 8,
-                    show_default_drag_handles=False,
-                    auto_scroller_velocity_scalar=80,
-                    on_reorder=lambda e, target=block:
-                        ctx.handle_function_reorder(e, target),
-                    controls=function_controls,
-                )
+                ft.Divider(color=BORDER)
             )
 
-        else:
             children.append(
                 ft.Text(
-                    "No functions added yet.",
-                    color=MUTED,
-                    size=11,
+                    "Functions",
+                    color=ACCENT,
+                    size=12,
+                    weight=ft.FontWeight.BOLD,
                 )
             )
 
+            if function_controls:
+                function_list_height = (
+                    len(function_controls) * 80
+                    + max(0, len(function_controls) - 1) * 8
+                )
+
+                if state.editing_function in block.functions:
+                    function_list_height += (
+                        calculate_function_editor_extra_height(
+                            state.editing_function
+                        )
+                    )
+
+                children.append(
+                    ft.ReorderableListView(
+                        spacing=8,
+                        padding=0,
+                        height=function_list_height,
+                        show_default_drag_handles=False,
+                        auto_scroller_velocity_scalar=80,
+                        on_reorder=lambda e, target=block:
+                            ctx.handle_function_reorder(e, target),
+                        controls=function_controls,
+                    )
+                )
+            else:
+                children.append(
+                    ft.Text(
+                        "No functions added yet.",
+                        color=MUTED,
+                        size=11,
+                    )
+                )
+
+        # block actions: always visible, expanded or collapsed
         children.append(
             ft.Row(
                 alignment=ft.MainAxisAlignment.END,
@@ -1476,10 +1585,7 @@ def calculate_blocks_height(ctx, blocks, depth=0):
         elif block.kind == "split":
             description = f"Conditions: {short_value(block.arguments)}"
         elif block.kind == "function":
-            description = short_value([
-                function.source
-                for function in block.functions
-            ])
+            description = ""
         elif block.kind == "command":
             description = short_value(block.arguments)
         else:
@@ -1509,15 +1615,22 @@ def calculate_blocks_height(ctx, blocks, depth=0):
             block_height += 40
 
         elif block.kind == "function":
-            function_list_height = (
-                len(block.functions) * 80
-                + max(0, len(block.functions) - 1) * 8
-            )
+            if id(block) in state.expanded_functions:
+                function_list_height = (
+                    len(block.functions) * 80
+                    + max(0, len(block.functions) - 1) * 8
+                )
 
-            if block.functions:
-                block_height += 70 + function_list_height
+                if state.editing_function in block.functions:
+                    function_list_height += (
+                        calculate_function_editor_extra_height(
+                            state.editing_function
+                        )
+                    )
+
+                block_height += 100 + function_list_height
             else:
-                block_height += 70
+                block_height += 80
 
         elif block.kind == "split":
             # expand/collapse control

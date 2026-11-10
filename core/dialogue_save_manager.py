@@ -245,7 +245,16 @@ def _format_function(value, level):
     ]
 
     for index, function in enumerate(functions):
-        formatted = _format_value(function, level + 2)
+        # Format individual inner functions on a single line cleanly
+        if isinstance(function, list):
+            formatted = json.dumps(
+                function,
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+        else:
+            formatted = _format_value(function, level + 2)
+
         comma = "," if index < len(functions) - 1 else ""
         lines.append(f"{function_indent}{formatted}{comma}")
 

@@ -21,6 +21,10 @@ class PreviewDialogue:
     # effects declared for this dialogue
     effects: list = field(default_factory=list)
 
+    # split context label if inside a branch
+    split_label: str | None = None
+    branch_label: str | None = None
+
 
 def get_first_argument(block):
     if not block.arguments:
@@ -32,7 +36,7 @@ def get_first_argument(block):
 def get_preview_dialogues(conversation):
     # build a navigation list containing only dialogue lines
     # commands are kept out of the dialogue count but can configure the next dialogue line
-    # conditional branches are intentionally not traversed
+    # conditional branches are traversed to collect all possible preview lines
 
     dialogues = []
 
@@ -40,69 +44,94 @@ def get_preview_dialogues(conversation):
     pending_delay = 0
     pending_lock = False
 
-    for source_index, block in enumerate(conversation.blocks):
+    def process_blocks(blocks, current_split_label=None, current_branch_label=None):
+        nonlocal pending_skip, pending_delay, pending_lock
 
-        # regular dialogue
-        if block.kind in {"dialogue", "legacy_dialogue"}:
+        for source_index, block in enumerate(blocks):
 
-            dialogues.append(
-                PreviewDialogue(
-                    block=block,
-                    source_index=source_index,
-                    dialogue_index=len(dialogues),
-                    skip=pending_skip,
-                    delay_frames=pending_delay,
-                    locked=pending_lock,
+            # regular dialogue
+            if block.kind in {"dialogue", "legacy_dialogue"}:
+
+                dialogues.append(
+                    PreviewDialogue(
+                        block=block,
+                        source_index=source_index,
+                        dialogue_index=len(dialogues),
+                        skip=pending_skip,
+                        delay_frames=pending_delay,
+                        locked=pending_lock,
+                        split_label=current_split_label,
+                        branch_label=current_branch_label,
+                    )
                 )
-            )
 
-            # reset one-line commands after applying them
-            pending_skip = False
-            pending_delay = 0
-            pending_lock = False
+                # reset one-line commands after applying them
+                pending_skip = False
+                pending_delay = 0
+                pending_lock = False
 
-            continue
+                continue
 
-        # commands do not count as dialogue lines
-        if block.kind == "command":
+            # commands do not count as dialogue lines
+            if block.kind == "command":
 
-            if block.command == "_skip":
-                value = get_first_argument(block)
+                if block.command == "_skip":
+                    value = get_first_argument(block)
 
-                if value is None:
-                    pending_skip = True
+                    if value is None:
+                        pending_skip = True
 
-                elif isinstance(value, bool):
-                    pending_skip = value
-                    
-            elif block.command == "_delay":
-                value = get_first_argument(block)
+                    elif isinstance(value, bool):
+                        pending_skip = value
+                        
+                elif block.command == "_delay":
+                    value = get_first_argument(block)
 
-                if (
-                    isinstance(value, (int, float))
-                    and not isinstance(value, bool)
-                    and value >= 0
-                ):
-                    pending_delay = int(value)
+                    if (
+                        isinstance(value, (int, float))
+                        and not isinstance(value, bool)
+                        and value >= 0
+                    ):
+                        pending_delay = int(value)
 
-            elif block.command == "_lock":
-                pending_lock = True
+                elif block.command == "_lock":
+                    pending_lock = True
 
-            elif block.command == "_effect":
-                # according to the game documentation
-                # effects are declared for the previous line
-                if dialogues:
-                    dialogues[-1].effects.append(
-                        list(block.arguments)
+                elif block.command == "_effect":
+                    # according to the game documentation
+                    # effects are declared for the previous line
+                    if dialogues:
+                        dialogues[-1].effects.append(
+                            list(block.arguments)
+                        )
+
+                continue
+
+            # traverse conditional branch blocks recursively
+            if block.kind == "split":
+                args_repr = ", ".join(str(arg) for arg in getattr(block, "arguments", []))
+                split_text = f"Split: {args_repr}" if args_repr else "Split"
+
+                if hasattr(block, "equal_branch") and block.equal_branch:
+                    process_blocks(
+                        block.equal_branch,
+                        current_split_label=split_text,
+                        current_branch_label="Equal Branch",
                     )
 
-            continue
+                if hasattr(block, "different_branch") and block.different_branch:
+                    process_blocks(
+                        block.different_branch,
+                        current_split_label=split_text,
+                        current_branch_label="Different Branch",
+                    )
 
-        # a conditional branch cannot be predicted safely
-        # do not allow pending commands to leak past it
-        if block.kind == "split":
-            pending_skip = False
-            pending_delay = 0
-            pending_lock = False
+                # reset pending commands after split branches
+                pending_skip = False
+                pending_delay = 0
+                pending_lock = False
+
+    if conversation and hasattr(conversation, "blocks"):
+        process_blocks(conversation.blocks)
 
     return dialogues

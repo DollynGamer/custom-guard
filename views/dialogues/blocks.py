@@ -61,7 +61,7 @@ def create_command_block(command):
 
 def get_scene_actors(conversation, target_block):
     if conversation is None:
-        return {}
+        return {}, None
 
     selected_index = None
 
@@ -76,4 +76,4 @@ def get_scene_actors(conversation, target_block):
         selected_index=selected_index,
     )
 
-    return scene.actors
+    return scene.actors, getattr(scene, "focused_actor", None)

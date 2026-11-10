@@ -38,6 +38,7 @@ class EditorContext:
     start_editing: Callback
     start_editing_function: Callback
     toggle_split: Callback
+    toggle_function: Callback
     update_edit_argument: Callback
     update_edit_speaker: Callback
     update_edit_text: Callback

@@ -20,10 +20,15 @@ def serialize_function(function: EditorFunction):
     ):
         raise ValueError("Invalid function data.")
 
-    return [
-        function.name,
-        *deepcopy(function.arguments),
-    ]
+    result = [function.name]
+    
+    for arg in function.arguments:
+        if isinstance(arg, list):
+            result.append(deepcopy(arg))
+        else:
+            result.append(deepcopy(arg))
+
+    return result
 
 
 def serialize_functions(functions):
@@ -179,6 +184,25 @@ def serialize_document(model: EditorDocument):
             )
 
         result[key] = deepcopy(value)
+
+    # keep ending legacy metadata in the expected order
+    if model.category == "ending_dialogue":
+        ordered_keys = [
+            key
+            for key in result
+            if key not in {"FIRST_PERSON", "PHOTO_CAPTION"}
+        ]
+
+        if "FIRST_PERSON" in result:
+            ordered_keys.append("FIRST_PERSON")
+
+        if "PHOTO_CAPTION" in result:
+            ordered_keys.append("PHOTO_CAPTION")
+
+        result = {
+            key: result[key]
+            for key in ordered_keys
+        }
 
     return result
 

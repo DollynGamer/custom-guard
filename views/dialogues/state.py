@@ -30,12 +30,16 @@ class EditorState:
     editing_function: EditorFunction | None = None
     function_original_arguments: list | None = None
 
-    # preview playback
+    # preview playback / focus
     preview_text_control: ft.Control | None = None
     preview_character_controls: list[ft.Control] = field(default_factory=list)
     playback_token: int = 0
     effects_active_token: int | None = None
+    focused_actor_index: int | None = None
 
     # ids of blocks (id(block)) with a visible split editor or an invalid value
     expanded_splits: set[int] = field(default_factory=set)
     split_value_errors: set[int] = field(default_factory=set)
+
+    # ids of blocks (id(block)) with expanded functions
+    expanded_functions: set[int] = field(default_factory=set)

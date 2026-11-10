@@ -26,7 +26,7 @@ from core.dialogue_save_manager import (
 from components.dialogue_actors import make_actor_stage
 from components.common import action_button, make_tab
 from components.dialogue_preview import PREVIEW_WIDTH, make_dialogue_preview, register_dialogue_font
-from views.dialogues.block_cards import calculate_blocks_height, make_block_card
+from views.dialogues.block_cards import make_block_card
 from views.dialogues.blocks import create_command_block, get_scene_actors
 from views.dialogues.constants import DIALOGUE_CATEGORIES, LEGACY_CATEGORIES
 from views.dialogues.context import EditorContext
@@ -45,7 +45,9 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         show_guard()
         return
 
-    page.scroll = ft.ScrollMode.AUTO
+    # the blocks list is the only scrollable (its header holds the rest of the screen),
+    # so the native drag auto-scroll of the ReorderableListView also scrolls the page
+    page.scroll = None
     page.update()
 
     documents = load_project_dialogues(root)
@@ -168,8 +170,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
 
     blocks_column = ft.ReorderableListView(
         spacing=8,
-        padding=0,
-        height=600,
+        padding=ft.Padding.only(top=16, bottom=96),
+        expand=True,
         show_default_drag_handles=False,
         auto_scroller_velocity_scalar=80,
         on_reorder=handle_block_reorder,
@@ -1688,7 +1690,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
     async def scroll_to_new_dialogue(block):
         await asyncio.sleep(0.1)
 
-        await page.scroll_to(
+        await blocks_column.scroll_to(
             scroll_key=f"dialogue_block_{id(block)}",
             duration=500,
             curve=ft.AnimationCurve.EASE_IN_OUT,
@@ -1816,6 +1818,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             start_editing(new_block)
 
         notify(f"{command} added successfully.")
+
+        page.run_task(scroll_to_new_dialogue, new_block)
 
 
     def find_block_container(blocks, target):
@@ -2073,11 +2077,6 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                 make_block_card(ctx, block, index)
             )
 
-        blocks_column.height = max(
-            100,
-            calculate_blocks_height(ctx, conversation.blocks),
-        )
-
     def select_conversation(name):
         state.selected_conversation = name
         state.selected_block = None
@@ -2266,114 +2265,110 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         update_split_value_argument=update_split_value_argument,
     )
 
-    page.add(
-        ft.Column(
-            expand=False,
-            spacing=8,
-            controls=[
-                ft.Row(
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    controls=[
-                        ft.Text(
-                            "Dialogue Editor",
-                            color=TEXT,
-                            size=26,
-                            weight=ft.FontWeight.BOLD,
-                        ),
-                        action_button(
-                            "Back to Guard",
-                            lambda e: back_to_guard(),
-                        ),
-                    ],
-                ),
+    blocks_column.header = ft.Column(
+        expand=False,
+        spacing=8,
+        controls=[
+            ft.Row(
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                controls=[
+                    ft.Text(
+                        "Dialogue Editor",
+                        color=TEXT,
+                        size=26,
+                        weight=ft.FontWeight.BOLD,
+                    ),
+                    action_button(
+                        "Back to Guard",
+                        lambda e: back_to_guard(),
+                    ),
+                ],
+            ),
 
-                # horizontal category tabs
-                ft.Container(
-                    height=52,
-                    content=category_row,
-                ),
+            # horizontal category tabs
+            ft.Container(
+                height=52,
+                content=category_row,
+            ),
 
-                # file selector
-                ft.Text(
-                    "Dialogue Files",
-                    color=ACCENT,
-                    size=12,
-                    weight=ft.FontWeight.BOLD,
-                ),
-                ft.Container(
-                    height=52,
-                    content=file_row,
-                ),
+            # file selector
+            ft.Text(
+                "Dialogue Files",
+                color=ACCENT,
+                size=12,
+                weight=ft.FontWeight.BOLD,
+            ),
+            ft.Container(
+                height=52,
+                content=file_row,
+            ),
 
-                # conversation selector
-                ft.Text(
-                    "Conversations",
-                    color=ACCENT,
-                    size=12,
-                    weight=ft.FontWeight.BOLD,
-                ),
-                ft.Container(
-                    height=52,
-                    content=conversation_row,
-                ),
+            # conversation selector
+            ft.Text(
+                "Conversations",
+                color=ACCENT,
+                size=12,
+                weight=ft.FontWeight.BOLD,
+            ),
+            ft.Container(
+                height=52,
+                content=conversation_row,
+            ),
 
-                # current document
-                ft.Row(
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    controls=[
-                        ft.Container(
-                            expand=True,
-                            content=document_label,
-                        ),
-                        status_label,
-                    ],
-                ),
+            # current document
+            ft.Row(
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                controls=[
+                    ft.Container(
+                        expand=True,
+                        content=document_label,
+                    ),
+                    status_label,
+                ],
+            ),
 
-                # dialogue navigation
-                ft.Container(
-                    padding=ft.Padding.symmetric(vertical=8),
-                    content=navigation_row,
-                ),
+            # dialogue navigation
+            ft.Container(
+                padding=ft.Padding.symmetric(vertical=8),
+                content=navigation_row,
+            ),
 
-                # preview remains above the editor
-                ft.Container(
-                    height=400,
-                    bgcolor=BACKGROUND,
-                    border=ft.Border.all(1, BORDER),
-                    border_radius=12,
-                    content=preview_content,
-                ),
+            # preview remains above the editor
+            ft.Container(
+                height=400,
+                bgcolor=BACKGROUND,
+                border=ft.Border.all(1, BORDER),
+                border_radius=12,
+                content=preview_content,
+            ),
 
-                ft.Divider(color=BORDER),
+            ft.Divider(color=BORDER),
 
-                ft.Row(
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    wrap=True,
-                    controls=[
-                        ft.Row(
-                            spacing=10,
-                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                            controls=[
-                                blocks_title,
-                            ],
-                        ),
-                        ft.Row(
-                            spacing=8,
-                            controls=[
-                                discard_changes_button,
-                                restore_previous_button,
-                                save_changes_button,
-                            ],
-                        ),
-                    ],
-                ),
-
-                ft.Container(
-                    content=blocks_column,
-                ),
-            ],
-        )
+            ft.Row(
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                wrap=True,
+                controls=[
+                    ft.Row(
+                        spacing=10,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            blocks_title,
+                        ],
+                    ),
+                    ft.Row(
+                        spacing=8,
+                        controls=[
+                            discard_changes_button,
+                            restore_previous_button,
+                            save_changes_button,
+                        ],
+                    ),
+                ],
+            ),
+            ft.Container(height=16)
+        ],
     )
+    page.add(blocks_column)
 
     select_category("Opening")

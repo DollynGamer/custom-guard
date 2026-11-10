@@ -573,6 +573,23 @@ def make_function_editor(ctx, function):
     return controls
 
 
+def make_observed_drag_handle(size=20):
+    return ft.GestureDetector(
+        content=ft.ReorderableDragHandle(
+            content=ft.Icon(
+                ft.Icons.DRAG_INDICATOR,
+                color=MUTED,
+                size=size,
+            ),
+            mouse_cursor=ft.MouseCursor.GRAB,
+        ),
+        on_pan_update=lambda e: print(
+            "DRAG PAN:",
+            e.global_position,
+        ),
+    )
+
+
 def make_block_card(ctx, block, index, depth=0):
     page = ctx.page
     project_path = ctx.project_path
@@ -1056,6 +1073,8 @@ def make_block_card(ctx, block, index, depth=0):
                 ft.ReorderableListView(
                     spacing=8,
                     padding=0,
+                    height=len(function_controls) * 80
+                        + max(0, len(function_controls) - 1) * 8,
                     show_default_drag_handles=False,
                     auto_scroller_velocity_scalar=80,
                     on_reorder=lambda e, target=block:
@@ -1205,7 +1224,7 @@ def make_block_card(ctx, block, index, depth=0):
                         ft.ReorderableListView(
                             spacing=8,
                             padding=ft.Padding.only(left=12),
-                            height=branch_height,
+                            height=branch_height + 40,
                             show_default_drag_handles=False,
                             auto_scroller_velocity_scalar=80,
                             on_reorder=lambda e, target=branch:
@@ -1412,6 +1431,7 @@ def make_block_card(ctx, block, index, depth=0):
         )
 
     return ft.Container(
+        key=ft.ScrollKey(f"dialogue_block_{id(block)}"),
         width=max(
             300,
             int((page.width or PREVIEW_WIDTH) * 0.94) - (depth * 18),
@@ -1445,7 +1465,7 @@ def calculate_blocks_height(ctx, blocks, depth=0):
 
         # approximate how many lines the description needs
         text_width = max(20, card_width - 48)
-        chars_per_line = max(20, int(text_width / 6.5))
+        chars_per_line = max(20, int(text_width / 5.5))
 
         if block.kind == "dialogue":
             description = (
@@ -1488,9 +1508,20 @@ def calculate_blocks_height(ctx, blocks, depth=0):
             # warning, edit and remove actions
             block_height += 40
 
+        elif block.kind == "function":
+            function_list_height = (
+                len(block.functions) * 80
+                + max(0, len(block.functions) - 1) * 8
+            )
+
+            if block.functions:
+                block_height += 70 + function_list_height
+            else:
+                block_height += 70
+
         elif block.kind == "split":
             # expand/collapse control
-            block_height += 32
+            block_height += 72
 
             if id(block) in state.expanded_splits:
                 for branch in (
@@ -1508,7 +1539,7 @@ def calculate_blocks_height(ctx, blocks, depth=0):
                         )
 
                         # Include the full branch content height
-                        block_height += branch_height
+                        block_height += branch_height + 40
                     else:
                         # empty branch label
                         block_height += 18

@@ -130,7 +130,6 @@ def _create_registered_backup(project_path, source_bytes, source_path):
     return backup_path
 
 
-
 def _json_scalar(value):
     return json.dumps(
         value,
@@ -160,7 +159,7 @@ def _format_list(value, level):
             allow_nan=False,
         )
 
-    lines = ["["]
+    lines = [f"{indent}["]
 
     for index, item in enumerate(value):
         formatted = _format_value(item, level + 1)
@@ -274,11 +273,16 @@ def _format_value(value, level=0):
         for index, (key, item) in enumerate(items):
             comma = "," if index < len(items) - 1 else ""
 
-            formatted = _format_value(item, level + 1)
-
-            lines.append(
-                f"{indent}\t{_json_scalar(key)}: {formatted}{comma}"
-            )
+            if isinstance(item, list) and not _is_simple_list(item):
+                formatted = _format_value(item, level + 1)
+                lines.append(
+                    f"{indent}\t{_json_scalar(key)}:\n{formatted}{comma}"
+                )
+            else:
+                formatted = _format_value(item, level + 1)
+                lines.append(
+                    f"{indent}\t{_json_scalar(key)}: {formatted}{comma}"
+                )
 
         lines.append(f"{indent}}}")
 

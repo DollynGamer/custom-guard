@@ -176,6 +176,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         auto_scroller_velocity_scalar=80,
         on_reorder=handle_block_reorder,
         controls=[],
+        cache_extent=100000,
     )
 
     document_label = ft.Text(
@@ -368,6 +369,99 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     color=MUTED,
                 ),
                 actions=actions,
+            )
+        )
+
+
+    def open_add_conversation_dialog():
+        if state.selected_document is None or state.selected_model is None:
+            return
+
+        if state.selected_document.category != "bar":
+            notify("New conversations can only be added to Bar conversations.", error=True)
+            return
+
+        name_field = ft.TextField(
+            label="Character / Conversation Name",
+            hint_text="e.g., Vannabelle, Old Man",
+            autofocus=True,
+            color=TEXT,
+            bgcolor=BUTTON,
+            border_color=BORDER,
+        )
+
+        def close_dialog(e=None):
+            page.pop_dialog()
+
+        def confirm_add(e):
+            new_name = (name_field.value or "").strip()
+
+            if not new_name:
+                notify("Conversation name cannot be empty.", error=True)
+                return
+
+            # check if conversation with this name already exists
+            existing_names = [conv.name for conv in state.selected_model.conversations]
+            if new_name in existing_names:
+                notify("A conversation with this name already exists.", error=True)
+                return
+
+            page.pop_dialog()
+
+            # create a new conversation block structure
+            from core.dialogue_models import EditorConversation, EditorBlock
+
+            # bar conversations usually start with a default dialogue block or empty
+            initial_block = EditorBlock(
+                kind="dialogue",
+                source=["", "Self"],
+                text="",
+                speaker="Self",
+                editable=True,
+            )
+
+            new_conversation = EditorConversation(
+                name=new_name,
+                blocks=[initial_block],
+            )
+
+            state.selected_model.conversations.append(new_conversation)
+            state.selected_conversation = new_name
+            state.selected_block = initial_block
+            state.selected_dialogue_index = 0
+
+            render_conversations()
+            render_blocks()
+            render_preview()
+            update_navigation()
+            update_save_controls()
+
+            page.update()
+            notify(f"Conversation '{new_name}' added successfully.")
+
+        page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                bgcolor=PANEL,
+                title=ft.Text("Add New Conversation", color=TEXT),
+                content=ft.Container(
+                    width=320,
+                    height=90,
+                    content=name_field,
+                ),
+                actions=[
+                    ft.TextButton(
+                        "Cancel",
+                        style=ft.ButtonStyle(color=MUTED),
+                        on_click=close_dialog,
+                    ),
+                    ft.Button(
+                        content="Add",
+                        bgcolor=BUTTON,
+                        color=TEXT,
+                        on_click=confirm_add,
+                    ),
+                ],
             )
         )
 
@@ -1471,31 +1565,10 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         update_save_controls()
         page.update()
 
-    def update_edit_speaker(block, value, icon_container, info_label):
+    def update_edit_speaker(block, value, icon_container=None, info_label=None):
         block.speaker = value
 
-        info = resolve_speaker_info(value, project_path)
-
-        icon_path = info["icon_path"]
-
-        if icon_path and Path(icon_path).is_file():
-            icon_container.content = ft.Image(
-                src=Path(icon_path).read_bytes(),
-                width=48,
-                height=48,
-                fit="contain",
-            )
-        else:
-            icon_container.content = ft.Container(
-                width=48,
-                height=48,
-                alignment=ft.Alignment.CENTER,
-                bgcolor=BUTTON,
-                content=ft.Text("?", color=MUTED, size=20),
-            )
-
-        info_label.value = info["description"]
-
+        render_blocks()
         render_preview()
         update_save_controls()
         page.update()
@@ -1736,11 +1809,10 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
     async def scroll_to_new_dialogue(block):
         await asyncio.sleep(0.1)
 
-        await blocks_column.scroll_to(
-            scroll_key=f"dialogue_block_{id(block)}",
-            duration=500,
-            curve=ft.AnimationCurve.EASE_IN_OUT,
-        )
+        try:
+            await blocks_column.scroll_to(scroll_key=f"dialogue_block_{id(block)}", duration=500, curve=ft.AnimationCurve.EASE_IN_OUT)
+        except Exception as ex:
+            print("scroll_to failed:", repr(ex))
 
 
     def add_dialogue():
@@ -1834,6 +1906,58 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                 error=True,
             )
             return
+
+        if state.editing_block is not None:
+            notify(
+                "Finish editing the current block first.",
+                error=True,
+            )
+            return
+
+        new_block = create_command_block(command)
+
+        if new_block is None:
+            definition = get_function_definition(command) or {}
+            arguments = [
+                param.get("default")
+                for param in definition.get("parameters", [])
+                if not param.get("optional", False)
+            ]
+            new_block = EditorBlock(
+                kind="command",
+                command=command,
+                source=[command, *arguments],
+                arguments=arguments,
+                editable=True,
+            )
+
+        target_blocks = conversation.blocks
+        insert_index = len(target_blocks)
+
+        if state.selected_block is not None:
+            container, index = find_block_container(
+                conversation.blocks,
+                state.selected_block,
+            )
+
+            if container is not None:
+                target_blocks = container
+                insert_index = index + 1
+
+        target_blocks.insert(insert_index, new_block)
+        
+        state.selected_block = new_block
+        state.editing_block = None  
+
+        update_save_controls()
+        render_conversations()
+        render_blocks()
+        render_preview()
+
+        page.update()
+        page.run_task(scroll_to_new_dialogue, new_block)
+
+        notify(f"Command '{command}' added successfully.")
 
 
     def find_block_container(blocks, target):
@@ -2139,6 +2263,18 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     subtitle=(
                         f"{len(conversation.blocks)} blocks"
                     ),
+                )
+            )
+
+        # add a small button to create a new conversation if it's a bar file (give.txt / receive.txt)
+        if state.selected_document and state.selected_document.category == "bar":
+            conversation_row.controls.append(
+                ft.IconButton(
+                    icon=ft.Icons.ADD_ROUNDED,
+                    icon_color=ACCENT,
+                    tooltip="Add Character Conversation",
+                    bgcolor=BUTTON,
+                    on_click=lambda e: open_add_conversation_dialog(),
                 )
             )
 

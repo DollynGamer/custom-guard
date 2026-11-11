@@ -2239,6 +2239,77 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
 
         page.update()
 
+    
+    def open_photo_caption_dialog():
+        if state.selected_model is None:
+            return
+
+        if state.editing_block is not None or state.editing_function is not None:
+            notify(
+                "Finish editing the current block first.",
+                error=True,
+            )
+            return
+
+        metadata = state.selected_model.metadata
+
+        caption_field = ft.TextField(
+            label="Photo Caption",
+            value=str(metadata.get("PHOTO_CAPTION", "")),
+            multiline=True,
+            min_lines=3,
+            max_lines=8,
+            autofocus=True,
+            color=TEXT,
+            bgcolor=BUTTON,
+            border_color=BORDER,
+        )
+
+        def save_caption(e):
+            metadata["PHOTO_CAPTION"] = caption_field.value or ""
+
+            page.pop_dialog()
+
+            update_save_controls()
+            page.update()
+
+            notify(
+                "Photo Caption updated. Save Changes to apply it to the file."
+            )
+
+        def cancel_caption(e):
+            page.pop_dialog()
+
+        page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                bgcolor=PANEL,
+                title=ft.Text(
+                    "Edit Photo Caption",
+                    color=TEXT,
+                ),
+                content=ft.Container(
+                    width=420,
+                    content=caption_field,
+                ),
+                actions=[
+                    ft.TextButton(
+                        "Cancel",
+                        style=ft.ButtonStyle(color=MUTED),
+                        on_click=cancel_caption,
+                    ),
+                    ft.Button(
+                        content="Save",
+                        bgcolor=BUTTON,
+                        color=TEXT,
+                        on_click=save_caption,
+                    ),
+                ],
+            )
+        )
+
+
+    
     def render_conversations():
         conversation_row.controls.clear()
 
@@ -2260,14 +2331,29 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     lambda e, name=conversation.name: (
                         select_conversation(name)
                     ),
-                    subtitle=(
-                        f"{len(conversation.blocks)} blocks"
-                    ),
+                    subtitle=f"{len(conversation.blocks)} blocks",
                 )
             )
 
-        # add a small button to create a new conversation if it's a bar file (give.txt / receive.txt)
-        if state.selected_document and state.selected_document.category == "bar":
+        # photo caption button for ending_dialogue.txt
+        if (
+            state.selected_document is not None
+            and state.selected_document.path.name.lower() == "ending_dialogue.txt"
+        ):
+            conversation_row.controls.append(
+                ft.Button(
+                    content="Photo Caption",
+                    bgcolor=BUTTON,
+                    color=TEXT,
+                    on_click=lambda e: open_photo_caption_dialog(),
+                )
+            )
+
+        # add a conversation button for bar files
+        if (
+            state.selected_document
+            and state.selected_document.category == "bar"
+        ):
             conversation_row.controls.append(
                 ft.IconButton(
                     icon=ft.Icons.ADD_ROUNDED,
@@ -2277,6 +2363,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                     on_click=lambda e: open_add_conversation_dialog(),
                 )
             )
+
 
     def select_document(document):
         state.selected_document = document

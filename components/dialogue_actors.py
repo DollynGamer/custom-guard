@@ -21,11 +21,16 @@ def make_actor_image(actor: SceneActor, is_focused: bool = True) -> ft.Control:
             alignment=ft.Alignment.CENTER,
             opacity=actor_opacity,
             content=ft.Text(
-                f"Missing pose:\n{actor.sprite}_{actor.pose}.png",
+                f"Missing pose:\n{image_path.name}",
                 text_align=ft.TextAlign.CENTER,
                 color=MISSING,
             ),
         )
+
+    is_extra = actor.pose > {
+        "sTalksprites_Michael": 5,
+        "sTalksprites_Vanny": 8,
+    }.get(actor.sprite, 0)
 
     return ft.Container(
         width=ACTOR_WIDTH,
@@ -36,7 +41,11 @@ def make_actor_image(actor: SceneActor, is_focused: bool = True) -> ft.Control:
             src=image_path.read_bytes(),
             width=ACTOR_WIDTH,
             height=ACTOR_HEIGHT,
-            fit=ft.BoxFit.CONTAIN,
+            fit=(
+                ft.BoxFit.COVER
+                if is_extra
+                else ft.BoxFit.CONTAIN
+            ),
             gapless_playback=True,
         ),
     )

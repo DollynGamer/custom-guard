@@ -59,7 +59,7 @@ def create_command_block(command):
     )
 
 
-def get_scene_actors(conversation, target_block):
+def get_scene_actors(conversation, target_block, project_path=None):
     if conversation is None:
         return {}, None
 
@@ -74,6 +74,7 @@ def get_scene_actors(conversation, target_block):
     scene = build_scene_state(
         conversation.blocks,
         selected_index=selected_index,
+        project_path=project_path,
     )
 
     return scene.actors, getattr(scene, "focused_actor", None)

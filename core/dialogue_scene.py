@@ -21,11 +21,17 @@ ACTOR_SPRITES = {
     },
 }
 
+EXTRA_POSES = {
+    "sTalksprites_Michael": 7,
+    "sTalksprites_Vanny": 9,
+}
+
 
 @dataclass
 class SceneActor:
     sprite: str
     pose: int
+    project_path: Path | None = None
 
     @property
     def name(self):
@@ -33,7 +39,11 @@ class SceneActor:
 
     @property
     def image_path(self):
-        return POSES_DIRECTORY / f"{self.sprite}_{self.pose}.png"
+        return get_actor_image_path(
+            self.sprite,
+            self.pose,
+            self.project_path,
+        )
 
 
 @dataclass
@@ -41,6 +51,7 @@ class SceneState:
     actors: dict = field(default_factory=dict)
     focused_actor: int = 0
     issues: list = field(default_factory=list)
+    project_path: Path | None = None
 
     @property
     def visible_actors(self):
@@ -50,27 +61,49 @@ class SceneState:
         ]
 
 
-def validate_actor(sprite, pose):
-    # validate a sprite identifier and pose number
-
+def get_actor_image_path(sprite, pose, project_path=None):
     if sprite not in ACTOR_SPRITES:
-        return False
+        return None
 
-    if not isinstance(pose, int) or isinstance(pose, bool):
-        return False
+    if not isinstance(pose, int) or isinstance(pose, bool) or pose < 0:
+        return None
 
-    if pose < 0 or pose > ACTOR_SPRITES[sprite]["max_pose"]:
-        return False
+    actor_info = ACTOR_SPRITES[sprite]
+    max_pose = actor_info["max_pose"]
 
-    path = POSES_DIRECTORY / f"{sprite}_{pose}.png"
+    # original talksprites
+    if pose <= max_pose:
+        return POSES_DIRECTORY / f"{sprite}_{pose}.png"
 
-    return path.is_file()
+    # extra cutscene sprites
+    extra_start = EXTRA_POSES[sprite]
+
+    if pose < extra_start or project_path is None:
+        return None
+
+    extra_index = pose - extra_start + 1
+    character_name = actor_info["name"].lower()
+
+    return (
+        Path(project_path)
+        / "SPOILERS"
+        / "cutscenes"
+        / f"extra{character_name}_{extra_index:02d}.png"
+    )
+
+
+def validate_actor(sprite, pose, project_path=None):
+    path = get_actor_image_path(
+        sprite,
+        pose,
+        project_path,
+    )
+
+    return path is not None and path.is_file()
 
 
 def add_actor(state, pose, sprite):
-    # initialize the main actor
-
-    if not validate_actor(sprite, pose):
+    if not validate_actor(sprite, pose, state.project_path):
         state.issues.append(
             f"Invalid actor or pose: {sprite}, {pose}"
         )
@@ -79,6 +112,7 @@ def add_actor(state, pose, sprite):
     state.actors[0] = SceneActor(
         sprite=sprite,
         pose=pose,
+        project_path=state.project_path,
     )
 
     state.focused_actor = 0
@@ -95,7 +129,7 @@ def set_actor(state, pose):
         )
         return
 
-    if not validate_actor(actor.sprite, pose):
+    if not validate_actor(actor.sprite, pose, state.project_path):
         state.issues.append(
             f"Invalid pose for {actor.name}: {pose}"
         )
@@ -122,7 +156,7 @@ def switch_actor(state, pose, focus, sprite=None):
             )
             return
 
-        if not validate_actor(sprite, pose):
+        if not validate_actor(sprite, pose, state.project_path):
             state.issues.append(
                 f"Invalid actor initialization: {sprite}, {pose}"
             )
@@ -131,6 +165,7 @@ def switch_actor(state, pose, focus, sprite=None):
         state.actors[focus] = SceneActor(
             sprite=sprite,
             pose=pose,
+            project_path=state.project_path,
         )
 
     else:
@@ -142,7 +177,7 @@ def switch_actor(state, pose, focus, sprite=None):
 
         target_sprite = sprite or actor.sprite
 
-        if not validate_actor(target_sprite, pose):
+        if not validate_actor(target_sprite, pose, state.project_path):
             state.issues.append(
                 f"Invalid pose for actor {focus}: {pose}"
             )
@@ -150,6 +185,7 @@ def switch_actor(state, pose, focus, sprite=None):
 
         actor.sprite = target_sprite
         actor.pose = pose
+        actor.project_path = state.project_path
 
     state.focused_actor = focus
 
@@ -244,13 +280,19 @@ def execute_block(state, block):
         execute_function(state, function)
 
 
-def build_scene_state(blocks, selected_index=None):
+def build_scene_state(blocks, selected_index=None, project_path=None):
     # reconstruct the scene from the beginning up to selected_index
     # if selected_index is None, process every top-level block
     # conditional split branches are intentionally not executed,
     # because their runtime conditions are not available here
 
-    state = SceneState()
+    state = SceneState(
+        project_path=(
+            Path(project_path).resolve()
+            if project_path is not None
+            else None
+        )
+    )
 
     if selected_index is None:
         selected_index = len(blocks) - 1

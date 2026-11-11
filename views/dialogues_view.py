@@ -1442,6 +1442,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         actors, focused_actor_index = get_scene_actors(
             conversation,
             block,
+            project_path=project_path,
         )
 
         speaker_label = ""
@@ -1685,8 +1686,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         if index < len(function.arguments):
             function.arguments[index] = value
 
-        update_save_controls()
-        page.update()
+        # keep the source synchronized with the edited arguments
+        function.source = [
+            function.name,
+            *deepcopy(function.arguments),
+        ]
+
+        # rebuild the scene using the updated function
+        render_preview()
 
 
     def update_function_list_item(

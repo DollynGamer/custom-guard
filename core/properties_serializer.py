@@ -134,9 +134,15 @@ def save_properties_file(
     disabled_fld_parameters: set[str] | None = None,
     indent: int = 4,
     expected_current_sha256: str | None = None,
+    project_path: str | Path | None = None,
 ) -> None:
     path = Path(file_path).resolve()
-    project_path = path.parent
+
+    project_path = (
+        Path(project_path).resolve()
+        if project_path is not None
+        else path.parent
+    )
 
     if path.is_symlink():
         raise PropertiesSerializeError(
@@ -181,7 +187,7 @@ def save_properties_file(
             descriptor, temporary_name = tempfile.mkstemp(
                 prefix=".ucg_properties_",
                 suffix=".tmp",
-                dir=project_path,
+                dir=path.parent,
             )
 
             temporary_path = Path(temporary_name)

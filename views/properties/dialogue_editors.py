@@ -12,6 +12,12 @@ ANIMATRONICS_ICONS = {
     "upgrade cadet": "cadet.png",
     "psy friend fredbear": "psy.png",
     "helpy": "helpy.png",
+    "cassidy": "cassidy.png",
+    "molten freddy": "molten_freddy.png",
+    "circus baby": "circus_baby.png",
+    "animdude": "animdude.png",
+    "popgoes": "popgoes.png",
+    "rodney": "rodney.png"
 }
 
 

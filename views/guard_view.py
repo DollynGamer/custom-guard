@@ -42,7 +42,6 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_setting
         ("Properties", ft.Icons.SETTINGS),
         ("Images", ft.Icons.IMAGE),
         ("Audio", ft.Icons.MUSIC_NOTE),
-        ("Custom Ability", ft.Icons.BOLT),
         ("Project Settings", ft.Icons.TUNE),
     ]
 

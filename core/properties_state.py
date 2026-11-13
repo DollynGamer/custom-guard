@@ -1,3 +1,4 @@
+
 import copy
 import json
 import os
@@ -9,13 +10,14 @@ from pathlib import Path
 STATE_VERSION = 1
 STATE_DIRECTORY = ".ultraCG"
 STATE_FILENAME = "properties_state.json"
+SPOILER_STATE_FILENAME = "spoiler_properties_state.json"
 
 
-def get_state_path(project_path):
+def get_state_path(project_path, filename=STATE_FILENAME):
     return (
         Path(project_path).resolve()
         / STATE_DIRECTORY
-        / STATE_FILENAME
+        / filename
     )
 
 
@@ -28,8 +30,8 @@ def make_default_state():
     }
 
 
-def load_properties_state(project_path):
-    state_path = get_state_path(project_path)
+def load_properties_state(project_path, filename=STATE_FILENAME):
+    state_path = get_state_path(project_path, filename)
 
     if not state_path.is_file():
         return make_default_state()
@@ -78,14 +80,11 @@ def merge_properties_state(document, state):
 
     for name, saved_value in saved_data.items():
 
-        # property exists in both files
         if name in disk_data:
             current_value = disk_data[name]
 
-            # the properties.txt version takes priority
             disabled_properties.discard(name)
 
-            # special handling for Four Layers Down
             if (
                 name == "fld_parameters"
                 and isinstance(saved_value, dict)
@@ -93,12 +92,10 @@ def merge_properties_state(document, state):
             ):
                 combined = copy.deepcopy(saved_value)
 
-                # values found in properties.txt are authoritative
                 for parameter, parameter_value in current_value.items():
                     combined[parameter] = copy.deepcopy(parameter_value)
                     disabled_fld.discard(parameter)
 
-                # keep only nested parameters explicitly disabled
                 for parameter in list(combined):
                     if (
                         parameter not in current_value
@@ -111,11 +108,9 @@ def merge_properties_state(document, state):
             else:
                 merged[name] = copy.deepcopy(current_value)
 
-        # property is absent from properties.txt but was disabled
         elif name in disabled_properties:
             merged[name] = copy.deepcopy(saved_value)
 
-        # recover only disabled nested FLD parameters
         elif name == "fld_parameters" and isinstance(saved_value, dict):
             preserved = {
                 parameter: copy.deepcopy(parameter_value)
@@ -126,12 +121,10 @@ def merge_properties_state(document, state):
             if preserved:
                 merged[name] = preserved
 
-    # include properties that were newly added to properties.txt
     for name, value in disk_data.items():
         if name not in merged:
             merged[name] = copy.deepcopy(value)
 
-    # remove stale disabled references
     disabled_properties.intersection_update(merged)
 
     fld_data = merged.get("fld_parameters", {})
@@ -144,7 +137,6 @@ def merge_properties_state(document, state):
     document.data.clear()
     document.data.update(merged)
 
-    # keep the normalized state available to the caller
     state["properties"] = copy.deepcopy(merged)
     state["disabled_properties"] = sorted(disabled_properties)
     state["disabled_fld_parameters"] = sorted(disabled_fld)
@@ -157,8 +149,9 @@ def save_properties_state(
     document,
     disabled_properties=None,
     disabled_fld_parameters=None,
+    filename=STATE_FILENAME,
 ):
-    state_path = get_state_path(project_path)
+    state_path = get_state_path(project_path, filename)
     state_directory = state_path.parent
 
     disabled_properties = set(disabled_properties or [])
@@ -208,7 +201,6 @@ def save_properties_state(
             file.flush()
             os.fsync(file.fileno())
 
-        # verify the temporary file before replacing the state
         with temporary_path.open("r", encoding="utf-8") as file:
             json.load(file)
 

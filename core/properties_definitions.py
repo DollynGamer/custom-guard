@@ -5,6 +5,7 @@ PROPERTY_CATEGORIES = {
     "audio": "Audio",
     "music_player": "Music Player",
     "dialogues": "Dialogues",
+    "spoilers": "Spoilers",
     "ability": "Custom Ability",
     "four_layers_down": "Four Layers Down",
 }
@@ -136,16 +137,6 @@ PROPERTY_DEFINITIONS = {
         "label": "Night 5 Victory Theme",
     },
 
-    "theme_victory_night6": {
-        **define(
-            "array",
-            "audio",
-            editor="audio",
-            description="Ditto, but for clearing night six.",
-        ),
-        "label": "Night 6 Victory Theme",
-    },
-
     # Music Player
     "music_player": {
         **define(
@@ -190,7 +181,7 @@ PROPERTY_DEFINITIONS = {
             editor="dialogue_list",
             description="Dialogue for after Helpy offers himself as a \"bear buddy\" and the guard tries to correct him on already having one.",
         ),
-        "label": "Helpy",
+        "label": "Helpy Dialogue",
         "character_icon": "helpy.png",
         "character_name": "Helpy",
     },
@@ -261,6 +252,90 @@ PROPERTY_DEFINITIONS = {
             description="Special parameters for custom abilities.",
         ),
         "label": "Parameters for Four Layers Down",
+    },
+
+    # Spoilers
+    "theme_victory_night6": {
+        **define(
+            "array",
+            "audio",
+            editor="audio",
+            description="Same as the other victory themes, but for clearing night six. As before, this replaces the track \"6:00 AM (Night 6)\", not the bells.",
+            default=["sfxWarioWinUltimate", 0.5],
+        ),
+        "label": "Night 6 Victory Theme",
+    },
+
+    "new_cassidy_dialogue": {
+        **define(
+            "boolean",
+            "spoilers",
+            description="If enabled, the game uses cutscene_Cassidy.txt instead of ending_dialogue.txt for the Ultimate ending.",
+            default=False,
+        ),
+        "label": "New Cassidy Dialogue",
+        "character_icon": "cassidy.png",
+        "character_name": "Cassidy",
+    },
+
+    "molten_freddy": {
+        **define(
+            "array",
+            "spoilers",
+            editor="dialogue_list",
+            description="Dialogue for after Molten Freddy reveals themself from the locked box.",
+        ),
+        "label": "Molten Freddy Dialogue",
+        "character_icon": "molten_freddy.png",
+        "character_name": "Molten Freddy",
+    },
+
+    "circus_baby": {
+        **define(
+            "array",
+            "spoilers",
+            editor="dialogue_list",
+            description="Dialogue for the guard's reaction to Circus Baby nonchalantly and falsely stating that they would salvage her.",
+        ),
+        "label": "Circus Baby Dialogue",
+        "character_icon": "circus_baby.png",
+        "character_name": "Circus Baby",
+    },
+
+    "animdude": {
+        **define(
+            "array",
+            "spoilers",
+            editor="dialogue_list",
+            description="Dialogue for the awkward discussion between the guard and Animdude.",
+        ),
+        "label": "Animdude Dialogue",
+        "character_icon": "animdude.png",
+        "character_name": "Animdude",
+    },
+
+    "popgoes": {
+        **define(
+            "array",
+            "spoilers",
+            editor="dialogue_list",
+            description="Dialogue containing the 'If I did, would that make you myPOPGOES?' interaction.",
+        ),
+        "label": "POPGOES Dialogue",
+        "character_icon": "popgoes.png",
+        "character_name": "POPGOES",
+    },
+
+    "rodney": {
+        **define(
+            "array",
+            "spoilers",
+            editor="dialogue_list",
+            description="Dialogue for the guard's disbelief of Rodney's alleged fame.",
+        ),
+        "label": "Rodney Dialogue",
+        "character_icon": "rodney.png",
+        "character_name": "Rodney",
     }
 }
 

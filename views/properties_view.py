@@ -11,7 +11,7 @@ from core.backup_manager import get_registered_backup_for_source, restore_regist
 from core.properties_parser import parse_properties_file
 from core.properties_serializer import save_properties_file
 from core.properties_definitions import PROPERTY_CATEGORIES, get_property_definition
-from core.properties_state import load_properties_state, merge_properties_state, save_properties_state
+from core.properties_state import load_properties_state, merge_properties_state, save_properties_state, SPOILER_STATE_FILENAME
 from views.properties.dialogue_editors import make_dialogue_single_editor, make_dialogue_list_editor, get_speaker_icon
 from views.properties.audio_editors import make_audio_editor, make_music_list_editor
 from views.properties.fld_editor import make_fld_editor
@@ -21,8 +21,16 @@ from theme import ACCENT, BUTTON, MUTED, PANEL, TEXT, DISABLED_BUTTON, DISABLED_
 
 def show_properties(page: ft.Page, project_path, open_project, notify):
     path = Path(project_path).resolve()
+
     properties_path = path / "properties.txt"
+
+    spoiler_directory = path / "SPOILERS"
+    spoiler_properties_path = (
+        spoiler_directory / "spoiler_properties.txt"
+    )
+
     audio_lock = asyncio.Lock()
+
     audio_player = ftv.Video(
         playlist=[],
         autoplay=False,
@@ -39,6 +47,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
     page.scroll = ft.ScrollMode.AUTO
 
     try:
+        # main properties document
         document = parse_properties_file(properties_path)
 
         properties_state = load_properties_state(path)
@@ -48,30 +57,94 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
             properties_state,
         )
 
+        # spoiler properties document
+        if not spoiler_properties_path.is_file():
+            spoiler_directory.mkdir(parents=True, exist_ok=True)
+
+            spoiler_properties_path.write_text(
+                "{}\n",
+                encoding="utf-8",
+            )
+
+        spoiler_document = parse_properties_file(
+            spoiler_properties_path
+        )
+
+        spoiler_state = load_properties_state(
+            path,
+            filename=SPOILER_STATE_FILENAME,
+        )
+
+        spoiler_state = merge_properties_state(
+            spoiler_document,
+            spoiler_state,
+        )
+
     except Exception as exc:
         notify(str(exc), error=True)
         open_project(path)
         return
-    
-    original_hash = hashlib.sha256(
-        properties_path.read_bytes()
-    ).hexdigest()
 
-    original_data = json.loads(
-        json.dumps(document.data, ensure_ascii=False)
-    )
+    # keep both documents accessible
+    documents = {
+        "properties": document,
+        "spoilers": spoiler_document,
+    }
 
-    disabled_properties = set(
-        properties_state["disabled_properties"]
-    )
+    document_paths = {
+        "properties": properties_path,
+        "spoilers": spoiler_properties_path,
+    }
+
+    document_hashes = {
+        "properties": hashlib.sha256(
+            properties_path.read_bytes()
+        ).hexdigest(),
+
+        "spoilers": hashlib.sha256(
+            spoiler_properties_path.read_bytes()
+        ).hexdigest(),
+    }
+
+    original_data = {
+        key: json.loads(
+            json.dumps(doc.data, ensure_ascii=False)
+        )
+        for key, doc in documents.items()
+    }
+
+    disabled_properties = {
+        "properties": set(
+            properties_state["disabled_properties"]
+        ),
+        "spoilers": set(
+            spoiler_state["disabled_properties"]
+        ),
+    }
 
     disabled_fld_parameters = set(
         properties_state["disabled_fld_parameters"]
     )
-    
+
     invalid_fields = set()
+
+    dirty_documents = set()
+
     dirty = False
     selected_category = "general"
+
+    categories = dict(PROPERTY_CATEGORIES)
+    dirty = bool(dirty_documents)
+
+    # determine whether either document contains unknown properties
+    if any(
+        get_property_definition(name) is None
+        for name in document.data
+    ) or any(
+        get_property_definition(name) is None
+        for name in spoiler_document.data
+    ):
+        categories["unknown"] = "Unknown"
 
     categories = dict(PROPERTY_CATEGORIES)
 
@@ -87,8 +160,8 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
     )
 
     status_text = ft.Text(
-        "All changes saved",
-        color=MUTED,
+        "Unsaved changes" if dirty else "All changes saved",
+        color=ACCENT if dirty else MUTED,
         size=12,
     )
 
@@ -113,39 +186,81 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
         disabled=True,
     )
 
-    def mark_dirty():
+    
+    def get_document_key(category=None):
+        category = category or selected_category
+
+        return (
+            "spoilers"
+            if category == "spoilers"
+            else "properties"
+        )
+
+
+    def get_document_for_property(name):
+        category = get_property_category(name)
+        key = get_document_key(category)
+
+        return documents[key]
+
+
+    def get_disabled_properties(category=None):
+        key = get_document_key(category)
+
+        return disabled_properties[key]
+
+
+    def mark_dirty(category=None):
         nonlocal dirty
 
+        key = get_document_key(category)
+
+        dirty_documents.add(key)
         dirty = True
+
         update_save_button()
 
 
     def update_save_controls():
         has_invalid_fields = any(
-            field.split(".", 1)[0] not in disabled_properties
+            field.split(".", 1)[0]
+            not in get_disabled_properties(
+                get_property_category(
+                    field.split(".", 1)[0]
+                )
+            )
             for field in invalid_fields
         )
 
-        current_hash = hashlib.sha256(
-            properties_path.read_bytes()
-        ).hexdigest()
+        key = get_document_key(selected_category)
+        current_path = document_paths[key]
 
-        backup = get_registered_backup_for_source(
-            path,
-            properties_path,
-        )
+        try:
+            current_hash = hashlib.sha256(
+                current_path.read_bytes()
+            ).hexdigest()
 
-        has_backup = (
-            backup is not None
-            and backup["sha256"] != current_hash
-        )
+            backup = get_registered_backup_for_source(
+                path,
+                current_path,
+            )
+
+            has_backup = bool(
+                backup
+                and backup.get("sha256") != current_hash
+                and Path(
+                    path / backup["filename"]
+                ).is_file()
+            )
+
+        except (OSError, KeyError, TypeError):
+            has_backup = False
 
         save_button.disabled = (
             not dirty or has_invalid_fields
         )
 
         discard_button.disabled = not dirty
-
         restore_button.disabled = not has_backup
 
         for button in (
@@ -171,12 +286,12 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
     def update_save_button():
         update_save_controls()
 
+
     
     def reload_properties_document():
         nonlocal selected_category
         nonlocal document
-        nonlocal original_hash
-        nonlocal original_data
+        nonlocal spoiler_document
         nonlocal dirty
 
         document = parse_properties_file(properties_path)
@@ -188,17 +303,48 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
             properties_state,
         )
 
-        original_hash = hashlib.sha256(
+        spoiler_document = parse_properties_file(
+            spoiler_properties_path
+        )
+
+        spoiler_state = load_properties_state(
+            path,
+            filename=SPOILER_STATE_FILENAME,
+        )
+
+        spoiler_state = merge_properties_state(
+            spoiler_document,
+            spoiler_state,
+        )
+
+        documents["properties"] = document
+        documents["spoilers"] = spoiler_document
+        dirty_documents.clear()
+
+        document_hashes["properties"] = hashlib.sha256(
             properties_path.read_bytes()
         ).hexdigest()
 
-        original_data = json.loads(
+        document_hashes["spoilers"] = hashlib.sha256(
+            spoiler_properties_path.read_bytes()
+        ).hexdigest()
+
+        original_data["properties"] = json.loads(
             json.dumps(document.data, ensure_ascii=False)
         )
 
-        disabled_properties.clear()
-        disabled_properties.update(
+        original_data["spoilers"] = json.loads(
+            json.dumps(spoiler_document.data, ensure_ascii=False)
+        )
+
+        disabled_properties["properties"].clear()
+        disabled_properties["properties"].update(
             properties_state["disabled_properties"]
+        )
+
+        disabled_properties["spoilers"].clear()
+        disabled_properties["spoilers"].update(
+            spoiler_state["disabled_properties"]
         )
 
         disabled_fld_parameters.clear()
@@ -207,14 +353,25 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
         )
 
         invalid_fields.clear()
-        dirty = False
 
-        status_text.value = "All changes saved"
-        status_text.color = MUTED
+        dirty = bool(dirty_documents)
+
+        status_text.value = (
+            "Unsaved changes"
+            if dirty
+            else "All changes saved"
+        )
+
+        status_text.color = (
+            ACCENT
+            if dirty
+            else MUTED
+        )
 
         if any(
             get_property_definition(name) is None
-            for name in document.data
+            for doc in documents.values()
+            for name in doc.data
         ):
             categories["unknown"] = "Unknown"
         else:
@@ -224,6 +381,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
             selected_category = "general"
 
         render_category(selected_category)
+
         update_save_controls()
         page.update()
 
@@ -235,13 +393,17 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
 
     def restore_previous(e=None):
         try:
+            key = get_document_key()
+            current_path = document_paths[key]
+
             restore_registered_backup(
                 path,
-                properties_path,
-                expected_current_sha256=original_hash,
+                current_path,
+                expected_current_sha256=document_hashes[key],
             )
 
             reload_properties_document()
+
             notify("Previous properties version restored.")
 
         except Exception as exc:
@@ -286,8 +448,13 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
         return "unknown"
 
     def update_property_value(name, value):
-        document.data[name] = value
-        mark_dirty()
+        category = get_property_category(name)
+        key = get_document_key(category)
+
+        target_document = documents[key]
+        target_document.data[name] = value
+
+        mark_dirty(category)
     
     
     def resolve_audio_path(filename):
@@ -496,11 +663,24 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
                 on_toggle=handle_fld_toggle,
             )
 
+        definition_type = definition.get("type")
         value_type = get_value_type(value)
 
-        if value_type == "boolean":
-            switch = ft.Switch(
-                value=value,
+        if definition_type == "boolean":
+            if isinstance(value, bool):
+                switch_value = value
+
+            elif isinstance(value, str) and value.strip().casefold() in (
+                "true",
+                "false",
+            ):
+                switch_value = value.strip().casefold() == "true"
+
+            else:
+                switch_value = bool(definition.get("default", False))
+
+            return ft.Switch(
+                value=switch_value,
                 disabled=disabled,
                 active_color=ACCENT,
                 on_change=lambda e: update_property_value(
@@ -508,8 +688,6 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
                     e.control.value,
                 ),
             )
-
-            return switch
 
         
         if value_type in ("integer", "number", "string"):
@@ -626,7 +804,9 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
 
         description = get_property_description(name)
 
-        enabled = name not in disabled_properties
+        enabled = name not in get_disabled_properties(
+            get_property_category(name)
+        )
 
         editor = make_property_editor(
             name,
@@ -756,34 +936,43 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
         )
 
     def toggle_property(name, enabled):
-        if enabled:
-            disabled_properties.discard(name)
-        else:
-            disabled_properties.add(name)
+        property_category = get_property_category(name)
+        disabled = get_disabled_properties(property_category)
 
-        mark_dirty()
+        if enabled:
+            disabled.discard(name)
+        else:
+            disabled.add(name)
+
+        mark_dirty(property_category)
 
         render_category(selected_category)
 
+    
     def render_category(category):
         nonlocal selected_category
 
         selected_category = category
+
         category_navigation.controls = [
             category_button(key, label)
             for key, label in categories.items()
         ]
+
         content_column.controls.clear()
+
+        key = get_document_key(category)
+        current_document = documents[key]
 
         properties = [
             (name, value)
-            for name, value in document.data.items()
+            for name, value in current_document.data.items()
             if get_property_category(name) == category
         ]
 
         if (
             category == "four_layers_down"
-            and "fld_parameters" not in document.data
+            and "fld_parameters" not in current_document.data
         ):
             properties.append(("fld_parameters", {}))
 
@@ -806,6 +995,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
                     make_property_card(name, value)
                 )
 
+        update_save_controls()
         page.update()
 
     def category_button(key, label):
@@ -830,11 +1020,17 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
             ),
         )
 
+    
     def save_changes(e=None):
-        nonlocal dirty, original_hash, original_data
+        nonlocal dirty
 
         has_invalid_fields = any(
-            field.split(".", 1)[0] not in disabled_properties
+            field.split(".", 1)[0]
+            not in get_disabled_properties(
+                get_property_category(
+                    field.split(".", 1)[0]
+                )
+            )
             and not (
                 field.startswith("fld_parameters.")
                 and field.split(".", 1)[1] in disabled_fld_parameters
@@ -851,40 +1047,85 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
             return
 
         try:
-            save_properties_file(
-                document=document,
-                file_path=properties_path,
-                disabled_properties=disabled_properties,
-                disabled_fld_parameters=disabled_fld_parameters,
-                expected_current_sha256=original_hash,
-            )
+            # save each modified document independently
+            for key in list(dirty_documents):
 
-            save_properties_state(
-                project_path=path,
-                document=document,
-                disabled_properties=disabled_properties,
-                disabled_fld_parameters=disabled_fld_parameters,
-            )
+                current_document = documents[key]
+                current_path = document_paths[key]
+
+                current_disabled = disabled_properties[key]
+
+                current_disabled_fld = (
+                    disabled_fld_parameters
+                    if key == "properties"
+                    else set()
+                )
+
+                save_properties_file(
+                    document=current_document,
+                    file_path=current_path,
+                    disabled_properties=current_disabled,
+                    disabled_fld_parameters=current_disabled_fld,
+                    expected_current_sha256=document_hashes[key],
+                    project_path=path,
+                )
+
+                state_arguments = {
+                    "project_path": path,
+                    "document": current_document,
+                    "disabled_properties": current_disabled,
+                    "disabled_fld_parameters": current_disabled_fld,
+                }
+
+                if key == "spoilers":
+                    state_arguments["filename"] = (
+                        SPOILER_STATE_FILENAME
+                    )
+
+                save_properties_state(**state_arguments)
+
+                document_hashes[key] = hashlib.sha256(
+                    current_path.read_bytes()
+                ).hexdigest()
+
+                original_data[key] = json.loads(
+                    json.dumps(
+                        current_document.data,
+                        ensure_ascii=False,
+                    )
+                )
+
+                dirty_documents.discard(key)
 
         except Exception as exc:
+            dirty = bool(dirty_documents)
+            update_save_controls()
             notify(str(exc), error=True)
             return
 
-        dirty = False
+        dirty = bool(dirty_documents)
 
-        original_hash = hashlib.sha256(
-            properties_path.read_bytes()
-        ).hexdigest()
-
-        original_data = json.loads(
-            json.dumps(document.data, ensure_ascii=False)
+        status_text.value = (
+            "Unsaved changes"
+            if dirty
+            else "All changes saved"
         )
 
-        status_text.value = "All changes saved"
-        status_text.color = MUTED
+        status_text.color = (
+            ACCENT
+            if dirty
+            else MUTED
+        )
+
         update_save_controls()
 
-        notify("Properties saved successfully.")
+        if dirty:
+            notify(
+                "Some properties were saved, but other changes remain."
+            )
+        else:
+            notify("Properties saved successfully.")
+
         page.update()
 
     save_button.on_click = save_changes

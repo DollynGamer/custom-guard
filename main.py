@@ -2,7 +2,7 @@ import flet as ft
 from pathlib import Path
 
 from core.project_manager import save_recent_project
-from components.common import notify as show_notification
+from components.common import notify as show_notification, action_button, title
 
 from views.home_view import show_home as render_home
 from views.create_view import show_create as render_create
@@ -11,6 +11,7 @@ from views.guard_view import show_guard as render_guard
 from views.images_view import show_images as render_images
 from views.settings_view import show_settings as render_settings
 from views.dialogues_view import show_dialogues as render_dialogues
+from views.properties_view import show_properties as render_properties
 from theme import *
 
 
@@ -79,6 +80,15 @@ def main(page: ft.Page):
             notify=notify,
         )
 
+
+    def show_properties(project_path):
+        render_properties(
+            page=page,
+            project_path=project_path,
+            open_project=open_project,
+            notify=notify,
+        )
+
     
     def open_project(path):
         path = Path(path)
@@ -101,6 +111,7 @@ def main(page: ft.Page):
             show_images=show_images,
             show_settings=show_settings,
             show_dialogues=show_dialogues,
+            show_properties=show_properties,
             notify=notify,
         )
 

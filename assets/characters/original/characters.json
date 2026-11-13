@@ -35,11 +35,17 @@
     },
     "clark": {
         "name": "Clark Fixy",
-        "icon": "clark"
+        "icon": "clark",
+        "aliases": [
+            "Clark"
+        ]
     },
-    "Frank": {
+    "frank": {
         "name": "Fredsweeper Frank",
-        "icon": "frank"
+        "icon": "frank",
+        "aliases": [
+            "Frank"
+        ]
     },
     "boss": {
         "name": "The Boss",

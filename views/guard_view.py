@@ -10,7 +10,7 @@ from components.common import (
 from theme import (ACCENT, BUTTON, MUTED, PANEL, TEXT)
 
 
-def show_guard(page: ft.Page, project_path, show_home, show_images, show_settings, show_dialogues, notify):
+def show_guard(page: ft.Page, project_path, show_home, show_images, show_settings, show_dialogues, show_properties, notify):
     # render the selected night guard profile
 
     path = Path(project_path)
@@ -52,6 +52,9 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_setting
         def handle_click(e):
             if name == "Dialogs":
                 show_dialogues(path)
+
+            elif name == "Properties":
+                show_properties(path)
 
             elif name == "Images":
                 show_images(path)

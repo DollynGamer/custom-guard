@@ -1,0 +1,957 @@
+import json
+import flet as ft
+import hashlib
+import flet_video as ftv
+import asyncio
+
+from pathlib import Path
+
+from components.common import action_button, title
+from core.backup_manager import get_registered_backup_for_source, restore_registered_backup
+from core.properties_parser import parse_properties_file
+from core.properties_serializer import save_properties_file
+from core.properties_definitions import PROPERTY_CATEGORIES, get_property_definition
+from core.properties_state import load_properties_state, merge_properties_state, save_properties_state
+from views.properties.dialogue_editors import make_dialogue_single_editor, make_dialogue_list_editor, get_speaker_icon
+from views.properties.audio_editors import make_audio_editor, make_music_list_editor
+from views.properties.fld_editor import make_fld_editor
+from views.properties.ability_editor import make_ability_editor
+from theme import ACCENT, BUTTON, MUTED, PANEL, TEXT, DISABLED_BUTTON, DISABLED_TEXT
+
+
+def show_properties(page: ft.Page, project_path, open_project, notify):
+    path = Path(project_path).resolve()
+    properties_path = path / "properties.txt"
+    audio_lock = asyncio.Lock()
+    audio_player = ftv.Video(
+        playlist=[],
+        autoplay=False,
+        controls=None,
+        width=1,
+        height=1,
+        volume=100,
+    )
+
+    music_loop_cache = {}
+    current_audio_path = None
+
+    page.clean()
+    page.scroll = ft.ScrollMode.AUTO
+
+    try:
+        document = parse_properties_file(properties_path)
+
+        properties_state = load_properties_state(path)
+
+        properties_state = merge_properties_state(
+            document,
+            properties_state,
+        )
+
+    except Exception as exc:
+        notify(str(exc), error=True)
+        open_project(path)
+        return
+    
+    original_hash = hashlib.sha256(
+        properties_path.read_bytes()
+    ).hexdigest()
+
+    original_data = json.loads(
+        json.dumps(document.data, ensure_ascii=False)
+    )
+
+    disabled_properties = set(
+        properties_state["disabled_properties"]
+    )
+
+    disabled_fld_parameters = set(
+        properties_state["disabled_fld_parameters"]
+    )
+    
+    invalid_fields = set()
+    dirty = False
+    selected_category = "general"
+
+    categories = dict(PROPERTY_CATEGORIES)
+
+    if any(
+        get_property_definition(name) is None
+        for name in document.data
+    ):
+        categories["unknown"] = "Unknown"
+
+    content_column = ft.Column(
+        spacing=14,
+        expand=True,
+    )
+
+    status_text = ft.Text(
+        "All changes saved",
+        color=MUTED,
+        size=12,
+    )
+
+    save_button = ft.Button(
+        content="Save Changes",
+        bgcolor=DISABLED_BUTTON,
+        color=DISABLED_TEXT,
+        disabled=True,
+    )
+
+    discard_button = ft.Button(
+        content="Discard Changes",
+        bgcolor=DISABLED_BUTTON,
+        color=DISABLED_TEXT,
+        disabled=True,
+    )
+
+    restore_button = ft.Button(
+        content="Restore Previous",
+        bgcolor=DISABLED_BUTTON,
+        color=DISABLED_TEXT,
+        disabled=True,
+    )
+
+    def mark_dirty():
+        nonlocal dirty
+
+        dirty = True
+        update_save_button()
+
+
+    def update_save_controls():
+        has_invalid_fields = any(
+            field.split(".", 1)[0] not in disabled_properties
+            for field in invalid_fields
+        )
+
+        current_hash = hashlib.sha256(
+            properties_path.read_bytes()
+        ).hexdigest()
+
+        backup = get_registered_backup_for_source(
+            path,
+            properties_path,
+        )
+
+        has_backup = (
+            backup is not None
+            and backup["sha256"] != current_hash
+        )
+
+        save_button.disabled = (
+            not dirty or has_invalid_fields
+        )
+
+        discard_button.disabled = not dirty
+
+        restore_button.disabled = not has_backup
+
+        for button in (
+            save_button,
+            discard_button,
+            restore_button,
+        ):
+            button.bgcolor = (
+                DISABLED_BUTTON
+                if button.disabled
+                else BUTTON
+            )
+
+            button.color = (
+                DISABLED_TEXT
+                if button.disabled
+                else TEXT
+            )
+
+            button.update()
+
+
+    def update_save_button():
+        update_save_controls()
+
+    
+    def reload_properties_document():
+        nonlocal selected_category
+        nonlocal document
+        nonlocal original_hash
+        nonlocal original_data
+        nonlocal dirty
+
+        document = parse_properties_file(properties_path)
+
+        properties_state = load_properties_state(path)
+
+        properties_state = merge_properties_state(
+            document,
+            properties_state,
+        )
+
+        original_hash = hashlib.sha256(
+            properties_path.read_bytes()
+        ).hexdigest()
+
+        original_data = json.loads(
+            json.dumps(document.data, ensure_ascii=False)
+        )
+
+        disabled_properties.clear()
+        disabled_properties.update(
+            properties_state["disabled_properties"]
+        )
+
+        disabled_fld_parameters.clear()
+        disabled_fld_parameters.update(
+            properties_state["disabled_fld_parameters"]
+        )
+
+        invalid_fields.clear()
+        dirty = False
+
+        status_text.value = "All changes saved"
+        status_text.color = MUTED
+
+        if any(
+            get_property_definition(name) is None
+            for name in document.data
+        ):
+            categories["unknown"] = "Unknown"
+        else:
+            categories.pop("unknown", None)
+
+        if selected_category not in categories:
+            selected_category = "general"
+
+        render_category(selected_category)
+        update_save_controls()
+        page.update()
+
+
+    def discard_changes(e=None):
+        reload_properties_document()
+        notify("Unsaved changes discarded.")
+
+
+    def restore_previous(e=None):
+        try:
+            restore_registered_backup(
+                path,
+                properties_path,
+                expected_current_sha256=original_hash,
+            )
+
+            reload_properties_document()
+            notify("Previous properties version restored.")
+
+        except Exception as exc:
+            notify(str(exc), error=True)
+
+
+    def get_property_category(name):
+        definition = get_property_definition(name)
+
+        if definition is None:
+            return "unknown"
+
+        return definition["category"]
+
+    def get_property_description(name):
+        definition = get_property_definition(name)
+
+        if definition is None:
+            return "This property is not recognized by the editor."
+
+        return definition.get("description", "")
+
+    def get_value_type(value):
+        if isinstance(value, bool):
+            return "boolean"
+
+        if isinstance(value, int):
+            return "integer"
+
+        if isinstance(value, float):
+            return "number"
+
+        if isinstance(value, str):
+            return "string"
+
+        if isinstance(value, list):
+            return "array"
+
+        if isinstance(value, dict):
+            return "object"
+
+        return "unknown"
+
+    def update_property_value(name, value):
+        document.data[name] = value
+        mark_dirty()
+    
+    
+    def resolve_audio_path(filename):
+        filename = filename.strip()
+
+        if not filename:
+            return None
+
+        audio_path = path / "songs" / filename
+
+        if not audio_path.is_file() and not audio_path.suffix:
+            audio_path = audio_path.with_suffix(".ogg")
+
+        return audio_path
+
+
+    async def play_audio(filename, volume):
+        nonlocal current_audio_path
+
+        if not filename.strip():
+            notify("Enter an audio filename first.", error=True)
+            return
+
+        audio_path = resolve_audio_path(filename)
+
+        if audio_path is None or not audio_path.is_file():
+            notify(
+                f"Audio file not found: {audio_path}",
+                error=True,
+            )
+            return
+
+        async with audio_lock:
+            try:
+                audio_player.volume = volume * 100
+
+                if current_audio_path != audio_path:
+                    # stop the previous audio
+                    await audio_player.stop()
+
+                    # replace the current media
+                    audio_player.playlist = [
+                        ftv.VideoMedia(str(audio_path))
+                    ]
+
+                    audio_player.update()
+
+                    # explicitly select the new media
+                    await audio_player.jump_to(0)
+
+                    current_audio_path = audio_path
+
+                await audio_player.play()
+
+            except Exception as exc:
+                notify(
+                    f"Could not play audio: {type(exc).__name__}: {exc}",
+                    error=True,
+                )
+
+
+    async def pause_audio():
+        async with audio_lock:
+            try:
+                if current_audio_path is not None:
+                    await audio_player.pause()
+
+            except Exception as exc:
+                notify(f"Could not pause audio: {exc}", error=True)
+
+
+    async def stop_audio():
+        nonlocal current_audio_path
+
+        async with audio_lock:
+            try:
+                if current_audio_path is not None:
+                    await audio_player.stop()
+                    current_audio_path = None
+
+            except Exception as exc:
+                notify(f"Could not stop audio: {exc}", error=True)
+
+
+    def update_audio_volume(filename, volume):
+        if current_audio_path is None:
+            return
+
+        audio_path = resolve_audio_path(filename)
+
+        # only change the volume if this is the audio currently loaded
+        if audio_path == current_audio_path:
+            audio_player.volume = volume * 100
+            audio_player.update()
+
+
+    async def back_to_guard(e):
+        try:
+            if current_audio_path is not None:
+                await audio_player.stop()
+
+        except Exception as exc:
+            print(f"Audio cleanup error: {exc}")
+
+        open_project(path)
+
+
+    def make_property_editor(name, value, disabled=False):
+        definition = get_property_definition(name) or {}
+        editor_type = definition.get("editor")
+
+        if editor_type == "dialogue_single":
+            return make_dialogue_single_editor(
+                project_path=path,
+                value=value,
+                disabled=disabled,
+                on_change=lambda new_value: update_property_value(
+                    name,
+                    new_value,
+                ),
+            )
+
+        if editor_type == "dialogue_list":
+            return make_dialogue_list_editor(
+                page=page,
+                project_path=path,
+                value=value,
+                disabled=disabled,
+                on_change=lambda new_value: update_property_value(
+                    name,
+                    new_value,
+                ),
+            )
+
+        
+        if editor_type == "audio":
+            return make_audio_editor(
+                value=value,
+                disabled=disabled,
+                on_change=lambda new_value: update_property_value(
+                    name,
+                    new_value,
+                ),
+                on_play=play_audio,
+                on_pause=pause_audio,
+                on_stop=stop_audio,
+                on_volume_change=lambda filename, volume: update_audio_volume(
+                    filename,
+                    volume,
+                ),
+            )
+
+        if editor_type == "music_list":
+            return make_music_list_editor(
+                value=value,
+                disabled=disabled,
+                on_change=lambda new_value: update_property_value(
+                    name,
+                    new_value,
+                ),
+                on_play=play_audio,
+                on_pause=pause_audio,
+                on_stop=stop_audio,
+                loop_cache=music_loop_cache.setdefault(name, []),
+            )
+
+        if editor_type == "ability_selector":
+            return make_ability_editor(
+                value=value,
+                project_path=path,
+                disabled=disabled,
+                on_change=lambda new_value: update_property_value(
+                    name,
+                    new_value,
+                ),
+            )
+
+        if editor_type == "fld_parameters":
+            def handle_fld_validity(parameter, invalid):
+                field_name = f"{name}.{parameter}"
+
+                if invalid:
+                    invalid_fields.add(field_name)
+                else:
+                    invalid_fields.discard(field_name)
+
+                update_save_button()
+
+            def handle_fld_toggle(parameter, is_disabled):
+                if is_disabled:
+                    disabled_fld_parameters.add(parameter)
+                else:
+                    disabled_fld_parameters.discard(parameter)
+
+                update_save_button()
+
+            return make_fld_editor(
+                value=value,
+                disabled=disabled,
+                disabled_parameters=disabled_fld_parameters,
+                on_change=lambda new_value: update_property_value(
+                    name,
+                    new_value,
+                ),
+                on_validity_change=handle_fld_validity,
+                on_toggle=handle_fld_toggle,
+            )
+
+        value_type = get_value_type(value)
+
+        if value_type == "boolean":
+            switch = ft.Switch(
+                value=value,
+                disabled=disabled,
+                active_color=ACCENT,
+                on_change=lambda e: update_property_value(
+                    name,
+                    e.control.value,
+                ),
+            )
+
+            return switch
+
+        
+        if value_type in ("integer", "number", "string"):
+            definition = get_property_definition(name) or {}
+
+            minimum = definition.get("min")
+            maximum = definition.get("max")
+
+            field = ft.TextField(
+                value=str(value),
+                disabled=disabled,
+                dense=True,
+                text_size=14,
+                border_color=BUTTON,
+                focused_border_color=ACCENT,
+                color=TEXT,
+                expand=True,
+            )
+
+            def handle_change(e):
+                invalid_fields.discard(name)
+                field.error_text = None
+                update_save_button()
+                field.update()
+
+
+            def handle_blur(e):
+                raw = e.control.value.strip()
+
+                try:
+                    if value_type == "integer":
+                        new_value = int(raw)
+                    elif value_type == "number":
+                        new_value = float(raw)
+                    else:
+                        return
+
+                    if minimum is not None:
+                        new_value = max(minimum, new_value)
+
+                    if maximum is not None:
+                        new_value = min(maximum, new_value)
+
+                    field.value = str(new_value)
+                    field.error_text = None
+                    invalid_fields.discard(name)
+
+                    update_property_value(name, new_value)
+
+                except ValueError:
+                    field.error_text = (
+                        "This field cannot be empty."
+                        if not raw
+                        else "Enter a valid number."
+                    )
+                    invalid_fields.add(name)
+                    mark_dirty()
+
+                update_save_button()
+                field.update()
+
+            field.on_change = handle_change
+            field.on_blur = handle_blur
+
+            return field
+
+        if value_type in ("array", "object"):
+            field = ft.TextField(
+                value=json.dumps(
+                    value,
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                disabled=disabled,
+                multiline=True,
+                min_lines=3,
+                max_lines=10,
+                text_size=13,
+                border_color=BUTTON,
+                focused_border_color=ACCENT,
+                color=TEXT,
+                expand=True,
+            )
+
+            def handle_json_change(e):
+                try:
+                    new_value = json.loads(e.control.value)
+
+                    if not isinstance(new_value, type(value)):
+                        raise ValueError(
+                            "The JSON structure must keep its original type."
+                        )
+
+                    invalid_fields.discard(name)
+                    update_property_value(name, new_value)
+
+                except (ValueError, json.JSONDecodeError):
+                    invalid_fields.add(name)
+                    mark_dirty()
+
+            field.on_change = handle_json_change
+
+            return field
+
+        return ft.Text(
+            repr(value),
+            color=MUTED,
+            size=13,
+        )
+
+    def make_property_card(name, value):
+        definition = get_property_definition(name)
+        known = definition is not None
+
+        description = get_property_description(name)
+
+        enabled = name not in disabled_properties
+
+        editor = make_property_editor(
+            name,
+            value,
+            disabled=(not known or not enabled),
+        )
+
+        warning = None
+
+        if not known:
+            warning = ft.Row(
+                spacing=5,
+                controls=[
+                    ft.Icon(
+                        ft.Icons.WARNING_AMBER,
+                        color=ACCENT,
+                        size=17,
+                    ),
+                    ft.Text(
+                        "Unrecognized",
+                        color=ACCENT,
+                        size=11,
+                    ),
+                ],
+            )
+
+        activation = None
+
+        if known:
+            activation = ft.Switch(
+                value=enabled,
+                active_color=ACCENT,
+                on_change=lambda e, n=name: toggle_property(
+                    n,
+                    e.control.value,
+                ),
+            )
+
+        header_controls = [
+            ft.Column(
+                spacing=3,
+                expand=True,
+                controls=[
+                    ft.Row(
+                        spacing=8,
+                        wrap=True,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=[
+                            *(
+                                [
+                                    get_speaker_icon(
+                                        definition["character_name"],
+                                        path,
+                                    )
+                                ]
+                                if definition and definition.get("character_icon")
+                                else []
+                            ),
+                            ft.Text(
+                                definition.get(
+                                    "label",
+                                    name.replace("_", " ").title(),
+                                ) if definition else name,
+                                color=TEXT,
+                                size=15,
+                                weight=ft.FontWeight.BOLD,
+                            ),
+                            *(
+                                [
+                                    ft.Text(
+                                        " · ".join(
+                                            f"{label}: {definition[key]}"
+                                            for key, label in (
+                                                ("min", "Min"),
+                                                ("max", "Max"),
+                                            )
+                                            if definition.get(key) is not None
+                                        ),
+                                        color=MUTED,
+                                        size=11,
+                                    )
+                                ]
+                                if definition and (
+                                    definition.get("min") is not None
+                                    or definition.get("max") is not None
+                                )
+                                else []
+                            ),
+                        ],
+                    ),
+                    ft.Text(
+                        description or definition["type"],
+                        color=MUTED,
+                        size=12,
+                    ),
+                ],
+            ),
+        ]
+
+        if warning is not None:
+            header_controls.append(warning)
+
+        if activation is not None:
+            header_controls.append(activation)
+
+        return ft.Container(
+            padding=16,
+            bgcolor=PANEL,
+            border_radius=10,
+            border=ft.Border.all(
+                1,
+                BUTTON,
+            ),
+            content=ft.Column(
+                spacing=12,
+                controls=[
+                    ft.Row(
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                        controls=header_controls,
+                    ),
+                    ft.Container(
+                        content=editor,
+                        opacity=1 if enabled or not known else 0.45,
+                    ),
+                ],
+            ),
+        )
+
+    def toggle_property(name, enabled):
+        if enabled:
+            disabled_properties.discard(name)
+        else:
+            disabled_properties.add(name)
+
+        mark_dirty()
+
+        render_category(selected_category)
+
+    def render_category(category):
+        nonlocal selected_category
+
+        selected_category = category
+        category_navigation.controls = [
+            category_button(key, label)
+            for key, label in categories.items()
+        ]
+        content_column.controls.clear()
+
+        properties = [
+            (name, value)
+            for name, value in document.data.items()
+            if get_property_category(name) == category
+        ]
+
+        if (
+            category == "four_layers_down"
+            and "fld_parameters" not in document.data
+        ):
+            properties.append(("fld_parameters", {}))
+
+        if not properties:
+            content_column.controls.append(
+                ft.Container(
+                    padding=25,
+                    bgcolor=PANEL,
+                    border_radius=10,
+                    content=ft.Text(
+                        "No properties in this category.",
+                        color=MUTED,
+                    ),
+                )
+            )
+
+        else:
+            for name, value in properties:
+                content_column.controls.append(
+                    make_property_card(name, value)
+                )
+
+        page.update()
+
+    def category_button(key, label):
+        return ft.Container(
+            padding=ft.Padding.symmetric(
+                horizontal=15,
+                vertical=10,
+            ),
+            border_radius=8,
+            bgcolor=(
+                ACCENT
+                if selected_category == key
+                else BUTTON
+            ),
+            ink=True,
+            on_click=lambda e, k=key: render_category(k),
+            content=ft.Text(
+                label,
+                color=TEXT,
+                size=13,
+                weight=ft.FontWeight.BOLD,
+            ),
+        )
+
+    def save_changes(e=None):
+        nonlocal dirty, original_hash, original_data
+
+        has_invalid_fields = any(
+            field.split(".", 1)[0] not in disabled_properties
+            and not (
+                field.startswith("fld_parameters.")
+                and field.split(".", 1)[1] in disabled_fld_parameters
+            )
+            for field in invalid_fields
+        )
+
+        if has_invalid_fields:
+            notify(
+                "Some fields contain invalid values. "
+                "Please correct them before saving.",
+                error=True,
+            )
+            return
+
+        try:
+            save_properties_file(
+                document=document,
+                file_path=properties_path,
+                disabled_properties=disabled_properties,
+                disabled_fld_parameters=disabled_fld_parameters,
+                expected_current_sha256=original_hash,
+            )
+
+            save_properties_state(
+                project_path=path,
+                document=document,
+                disabled_properties=disabled_properties,
+                disabled_fld_parameters=disabled_fld_parameters,
+            )
+
+        except Exception as exc:
+            notify(str(exc), error=True)
+            return
+
+        dirty = False
+
+        original_hash = hashlib.sha256(
+            properties_path.read_bytes()
+        ).hexdigest()
+
+        original_data = json.loads(
+            json.dumps(document.data, ensure_ascii=False)
+        )
+
+        status_text.value = "All changes saved"
+        status_text.color = MUTED
+        update_save_controls()
+
+        notify("Properties saved successfully.")
+        page.update()
+
+    save_button.on_click = save_changes
+    discard_button.on_click = discard_changes
+    restore_button.on_click = restore_previous
+
+    header = ft.Row(
+        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        controls=[
+            ft.Column(
+                spacing=3,
+                controls=[
+                    title("Properties", 30),
+                    ft.Text(
+                        path.name,
+                        color=MUTED,
+                        size=13,
+                    ),
+                ],
+            ),
+            action_button(
+                "Back to Guard",
+                back_to_guard,
+            ),
+        ],
+    )
+
+    category_navigation = ft.Row(
+        spacing=8,
+        wrap=True,
+        controls=[
+            category_button(key, label)
+            for key, label in categories.items()
+        ],
+    )
+
+    footer = ft.Row(
+        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        controls=[
+            status_text,
+            ft.Row(
+                spacing=8,
+                controls=[
+                    discard_button,
+                    restore_button,
+                    save_button,
+                ],
+            ),
+        ],
+    )
+
+    page.add(audio_player)
+    page.add(
+        ft.Column(
+            expand=True,
+            spacing=18,
+            controls=[
+                header,
+                ft.Divider(color=BUTTON),
+                category_navigation,
+                ft.Divider(color=BUTTON),
+                content_column,
+                footer,
+            ],
+        )
+    )
+
+    render_category(selected_category)
+    update_save_controls()
+    page.update()

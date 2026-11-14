@@ -1,16 +1,11 @@
 from pathlib import Path
 import flet as ft
 
-from components.common import (
-    action_button,
-    get_image,
-    title,
-)
-
-from theme import (ACCENT, BUTTON, MUTED, PANEL, TEXT)
+from components.common import action_button, get_image, title
+from theme import ACCENT, BUTTON, MUTED, PANEL, TEXT
 
 
-def show_guard(page: ft.Page, project_path, show_home, show_images, show_settings, show_dialogues, show_properties, notify):
+def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, show_settings, show_dialogues, show_properties, notify):
     # render the selected night guard profile
 
     path = Path(project_path)
@@ -57,6 +52,9 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_setting
 
             elif name == "Images":
                 show_images(path)
+
+            elif name == "Audio":
+                show_audio(path)
 
             elif name == "Project Settings":
                 show_settings(path)

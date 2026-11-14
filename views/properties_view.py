@@ -167,6 +167,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
 
     save_button = ft.Button(
         content="Save Changes",
+        icon=ft.Icons.SAVE,
         bgcolor=DISABLED_BUTTON,
         color=DISABLED_TEXT,
         disabled=True,
@@ -174,6 +175,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
 
     discard_button = ft.Button(
         content="Discard Changes",
+        icon=ft.Icons.UNDO,
         bgcolor=DISABLED_BUTTON,
         color=DISABLED_TEXT,
         disabled=True,
@@ -181,6 +183,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
 
     restore_button = ft.Button(
         content="Restore Previous",
+        icon=ft.Icons.RESTORE,
         bgcolor=DISABLED_BUTTON,
         color=DISABLED_TEXT,
         disabled=True,
@@ -1135,17 +1138,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
     header = ft.Row(
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         controls=[
-            ft.Column(
-                spacing=3,
-                controls=[
-                    title("Properties", 30),
-                    ft.Text(
-                        path.name,
-                        color=MUTED,
-                        size=13,
-                    ),
-                ],
-            ),
+            title("Properties", 30),
             action_button(
                 "Back to Guard",
                 back_to_guard,

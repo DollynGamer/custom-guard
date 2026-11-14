@@ -1,0 +1,1320 @@
+import flet as ft
+import shutil
+import re
+import json
+import copy
+import hashlib
+import math
+import os
+import tempfile
+import atexit
+import uuid
+from pathlib import Path
+
+from core.backup_manager import register_backup, get_registered_backup_for_source, restore_registered_backup
+from components.common import action_button, title
+from views.audio.audio_player import make_audio_player
+from theme import ACCENT, BUTTON, MUTED, PANEL, TEXT, DISABLED_BUTTON, DISABLED_TEXT, BACKGROUND
+
+
+AUDIO_EXTENSIONS = {
+    ".ogg",
+    ".mp3",
+    ".wav",
+    ".flac",
+    ".m4a",
+}
+
+
+def render_audio(page: ft.Page, project_path, open_project, notify):
+    project_path = Path(project_path).resolve()
+
+    audio_cache_dir = Path(
+        tempfile.mkdtemp(prefix="ucg_audio_cache_")
+    )
+
+    atexit.register(
+        shutil.rmtree,
+        audio_cache_dir,
+        ignore_errors=True,
+    )
+
+
+    def make_audio_cache_copy(audio_file):
+        cached_file = (
+            audio_cache_dir
+            / f"{uuid.uuid4().hex}{audio_file.suffix.lower()}"
+        )
+
+        shutil.copy2(audio_file, cached_file)
+
+        return cached_file
+
+    page.clean()
+    page.scroll = None
+
+    file_picker = ft.FilePicker()
+
+    voiceline_types = {
+        "Selection": "voc_selection_",
+        "Death": "voc_die_",
+        "Game Over": "voc_gameover_",
+        "Victory": "voc_victory_",
+    }
+
+    voiceline_type_dropdown = ft.Dropdown(
+        label="Voiceline type",
+        value="Death",
+        options=[
+            ft.dropdown.Option(name)
+            for name in voiceline_types
+        ],
+        dense=True,
+        width=200,
+        border_color=ACCENT,
+        bgcolor=BACKGROUND,
+        focused_border_color=ACCENT,
+    )
+
+    selected_category = "voicelines"
+    selected_audio = None
+
+    current_playback_position = 0.0
+
+    audio_replace_button = ft.Button(
+        content="Replace Audio",
+        icon=ft.Icons.UPLOAD_FILE,
+        bgcolor=BUTTON,
+        color=TEXT,
+        disabled=True,
+    )
+
+    audio_restore_button = ft.Button(
+        content="Restore Previous",
+        icon=ft.Icons.HISTORY,
+        bgcolor=BUTTON,
+        color=TEXT,
+        disabled=True,
+    )
+
+    def handle_player_position_change(position):
+        nonlocal current_playback_position
+        current_playback_position = max(0.0, float(position))
+
+    content_column = ft.Column(
+        spacing=14,
+        expand=True,
+    )
+
+    audio_list = ft.Column(
+        spacing=5,
+        scroll=ft.ScrollMode.AUTO,
+        expand=True,
+    )
+
+    player_container = ft.Container(
+        bgcolor=PANEL,
+        border_radius=10,
+        padding=20,
+        expand=True,
+        content=make_audio_player(),
+    )
+
+    subtitle_entries = []
+    subtitle_original_entries = []
+    subtitle_file_path = None
+
+    subtitle_column = ft.Column(
+        spacing=12,
+    )
+
+    subtitle_status = ft.Text(
+        "Select a voiceline to edit its subtitles.",
+        color=MUTED,
+        size=12,
+    )
+
+    def remove_trailing_commas(text):
+        result = []
+        inside_string = False
+        escaped = False
+
+        index = 0
+
+        while index < len(text):
+            char = text[index]
+
+            if inside_string:
+                result.append(char)
+
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    inside_string = False
+
+            else:
+                if char == '"':
+                    inside_string = True
+                    result.append(char)
+
+                elif char == ",":
+                    next_index = index + 1
+
+                    while (
+                        next_index < len(text)
+                        and text[next_index].isspace()
+                    ):
+                        next_index += 1
+
+                    if (
+                        next_index < len(text)
+                        and text[next_index] in "}]"
+                    ):
+                        index += 1
+                        continue
+
+                    result.append(char)
+
+                else:
+                    result.append(char)
+
+            index += 1
+
+        return "".join(result)
+
+    def load_subtitles(audio_file):
+        nonlocal subtitle_entries
+        nonlocal subtitle_original_entries, subtitle_file_path
+
+        subtitle_entries = []
+        subtitle_original_entries = []
+
+        subtitle_file = audio_file.with_suffix(".txt")
+        subtitle_file_path = subtitle_file
+
+        if not subtitle_file.is_file():
+            subtitle_status.value = "Subtitle file not found."
+            subtitle_original_entries = []
+            subtitle_status.color = MUTED
+            return
+
+        try:
+            raw_data = subtitle_file.read_text(encoding="utf-8")
+
+            data = json.loads(
+                remove_trailing_commas(raw_data)
+            )
+
+            if not isinstance(data, list):
+                raise ValueError("Subtitle data must be a JSON array.")
+
+            for entry in data:
+                if (
+                    not isinstance(entry, list)
+                    or len(entry) != 2
+                    or not isinstance(entry[0], str)
+                    or isinstance(entry[1], bool)
+                    or not isinstance(entry[1], (int, float))
+                ):
+                    raise ValueError("Invalid subtitle entry.")
+
+                subtitle_entries.append({
+                    "text": entry[0],
+                    "timestamp": str(entry[1]),
+                })
+
+            subtitle_status.value = "Subtitles loaded."
+            subtitle_status.color = ACCENT
+            subtitle_original_entries = copy.deepcopy(subtitle_entries)
+
+        except (json.JSONDecodeError, ValueError, TypeError) as exc:
+            subtitle_entries = []
+            subtitle_status.value = f"Invalid subtitles: {exc}"
+            subtitle_status.color = ft.Colors.RED
+
+
+    def render_subtitle_entries(refresh=False):
+        subtitle_column.controls.clear()
+
+        if not subtitle_entries:
+            subtitle_column.controls.append(
+                ft.Text(
+                    "No subtitles added yet.",
+                    color=MUTED,
+                    size=13,
+                )
+            )
+
+        for index, entry in enumerate(subtitle_entries):
+            text_field = ft.TextField(
+                label="Dialogue",
+                value=entry["text"],
+                multiline=True,
+                min_lines=1,
+                max_lines=3,
+                expand=True,
+                on_change=lambda e, i=index: update_subtitle_text(
+                    i,
+                    e.control.value,
+                ),
+            )
+
+            timestamp_field = ft.TextField(
+                label="Timestamp (seconds)",
+                value=entry["timestamp"],
+                width=150,
+                disabled=(index == 0),
+                keyboard_type=ft.KeyboardType.NUMBER,
+                on_change=lambda e, i=index: update_subtitle_timestamp(
+                    i,
+                    e.control.value,
+                ),
+            )
+
+            capture_button = ft.IconButton(
+                icon=ft.Icons.MY_LOCATION,
+                tooltip="Capture current playback position",
+                disabled=(index == 0),
+                on_click=lambda e, i=index: capture_subtitle_timestamp(i),
+            )
+
+            remove_button = ft.IconButton(
+                icon=ft.Icons.DELETE_OUTLINE,
+                icon_color=MUTED if index == 0 else ft.Colors.RED,
+                tooltip=(
+                    "The first subtitle cannot be removed"
+                    if index == 0
+                    else "Remove subtitle"
+                ),
+                disabled=(index == 0),
+                on_click=lambda e, i=index: remove_subtitle(i),
+            )
+
+            subtitle_column.controls.append(
+                ft.Container(
+                    bgcolor=BUTTON,
+                    border_radius=8,
+                    padding=12,
+                    content=ft.Column(
+                        spacing=8,
+                        controls=[
+                            ft.Text(
+                                f"Subtitle {index + 1}",
+                                color=TEXT,
+                                weight=ft.FontWeight.BOLD,
+                                size=13,
+                            ),
+                            text_field,
+                            ft.Row(
+                                spacing=6,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                                controls=[
+                                    timestamp_field,
+                                    capture_button,
+                                    remove_button,
+                                ],
+                            ),
+                        ],
+                    ),
+                )
+            )
+
+        if refresh and subtitle_editor.page is not None:
+            subtitle_editor.update()
+            update_subtitle_buttons()
+
+
+    def update_subtitle_text(index, value):
+        subtitle_entries[index]["text"] = value
+        update_subtitle_buttons()
+
+    def update_subtitle_timestamp(index, value):
+        subtitle_entries[index]["timestamp"] = value
+        update_subtitle_buttons()
+
+    def capture_subtitle_timestamp(index):
+        subtitle_entries[index]["timestamp"] = (
+            f"{round(current_playback_position, 1):g}"
+        )
+
+        render_subtitle_entries(refresh=True)
+
+    def remove_subtitle(index):
+        if index == 0:
+            return
+
+        subtitle_entries.pop(index)
+        render_subtitle_entries(refresh=True)
+
+
+    
+    def subtitles_have_changes():
+        return subtitle_entries != subtitle_original_entries
+
+
+    def update_subtitle_buttons():
+        has_changes = subtitles_have_changes()
+        has_backup = False
+
+        if subtitle_file_path is not None and subtitle_file_path.is_file():
+            try:
+                backup = get_registered_backup_for_source(
+                    project_path,
+                    subtitle_file_path,
+                )
+
+                if backup is not None:
+                    current_hash = hashlib.sha256(
+                        subtitle_file_path.read_bytes()
+                    ).hexdigest()
+
+                    has_backup = (
+                        backup["sha256"] != current_hash
+                        and backup["path"].is_file()
+                    )
+
+            except (OSError, ValueError, KeyError, TypeError):
+                has_backup = False
+
+        states = [
+            (subtitle_save_button, has_changes),
+            (subtitle_discard_button, has_changes),
+            (subtitle_restore_button, has_backup),
+        ]
+
+        for button, enabled in states:
+            button.disabled = not enabled
+
+            button.bgcolor = (
+                BUTTON if enabled else DISABLED_BUTTON
+            )
+
+            button.color = (
+                TEXT if enabled else DISABLED_TEXT
+            )
+
+
+    def validate_subtitles():
+        if not subtitle_entries:
+            return []
+
+        result = []
+
+        for index, entry in enumerate(subtitle_entries):
+            text = entry["text"]
+            timestamp_text = entry["timestamp"].strip()
+
+            if not timestamp_text:
+                raise ValueError(
+                    f"Subtitle {index + 1} has no timestamp."
+                )
+
+            try:
+                timestamp = float(timestamp_text)
+            except ValueError:
+                raise ValueError(
+                    f"Subtitle {index + 1} has an invalid timestamp."
+                )
+
+            if not math.isfinite(timestamp) or timestamp < 0:
+                raise ValueError(
+                    f"Subtitle {index + 1} has an invalid timestamp."
+                )
+
+            if index == 0 and timestamp != 0:
+                raise ValueError(
+                    "The first subtitle must have timestamp 0."
+                )
+
+            result.append([
+                text,
+                int(timestamp) if timestamp.is_integer() else timestamp,
+            ])
+
+        return result
+
+
+    def save_subtitles(e=None):
+        nonlocal subtitle_original_entries
+
+        if subtitle_file_path is None:
+            return
+
+        try:
+            data = validate_subtitles()
+
+            serialized = json.dumps(
+                data,
+                ensure_ascii=False,
+                indent=4,
+            )
+
+            new_content = serialized.encode("utf-8")
+
+            # Back up the previous file before replacing it.
+            if subtitle_file_path.is_file():
+                old_content = subtitle_file_path.read_bytes()
+
+                digest = hashlib.sha256(old_content).hexdigest()
+
+                backup_path = (
+                    project_path / f"ucg_subtitles_{digest}.bak"
+                )
+
+                if not backup_path.exists():
+                    backup_path.write_bytes(old_content)
+
+                register_backup(
+                    project_path,
+                    backup_path,
+                    source_path=subtitle_file_path,
+                )
+
+            # Write atomically to avoid leaving a partially written file.
+            temp_path = None
+
+            try:
+                with tempfile.NamedTemporaryFile(
+                    mode="wb",
+                    dir=subtitle_file_path.parent,
+                    prefix=".subtitle_",
+                    suffix=".tmp",
+                    delete=False,
+                ) as temp_file:
+                    temp_file.write(new_content)
+                    temp_path = Path(temp_file.name)
+
+                os.replace(temp_path, subtitle_file_path)
+
+            finally:
+                if temp_path is not None and temp_path.exists():
+                    temp_path.unlink()
+
+            subtitle_original_entries = copy.deepcopy(subtitle_entries)
+
+            subtitle_status.value = "Subtitles saved."
+            subtitle_status.color = ACCENT
+
+            update_subtitle_buttons()
+            page.update()
+
+            notify("Subtitles saved.")
+
+        except Exception as exc:
+            subtitle_status.value = f"Could not save subtitles: {exc}"
+            subtitle_status.color = ft.Colors.RED
+
+            page.update()
+            notify(str(exc), error=True)
+
+
+    def discard_subtitle_changes(e=None):
+        nonlocal subtitle_entries
+
+        subtitle_entries = copy.deepcopy(subtitle_original_entries)
+
+        render_subtitle_entries(refresh=True)
+
+        subtitle_status.value = "Changes discarded."
+        subtitle_status.color = MUTED
+
+        update_subtitle_buttons()
+        page.update()
+
+
+    def restore_previous_subtitles(e=None):
+        if subtitle_file_path is None:
+            return
+
+        try:
+            backup = get_registered_backup_for_source(
+                project_path,
+                subtitle_file_path,
+            )
+
+            if backup is None:
+                notify("No previous subtitle backup found.", error=True)
+                return
+
+            restore_registered_backup(
+                project_path,
+                subtitle_file_path,
+            )
+
+            load_subtitles(selected_audio)
+            render_subtitle_entries(refresh=True)
+
+            subtitle_status.value = "Previous subtitles restored."
+            subtitle_status.color = ACCENT
+
+            update_subtitle_buttons()
+            page.update()
+
+            notify("Previous subtitles restored.")
+
+        except Exception as exc:
+            notify(
+                f"Could not restore subtitles: {exc}",
+                error=True,
+            )
+
+
+    def add_subtitle(e=None):
+        if not subtitle_entries:
+            subtitle_entries.append({
+                "text": "",
+                "timestamp": "0",
+            })
+        else:
+            subtitle_entries.append({
+                "text": "",
+                "timestamp": "",
+            })
+
+        render_subtitle_entries(refresh=True)
+
+    
+    subtitle_save_button = ft.Button(
+        content="Save",
+        icon=ft.Icons.SAVE,
+        bgcolor=BUTTON,
+        color=TEXT,
+        disabled=True,
+        on_click=save_subtitles,
+    )
+
+    subtitle_discard_button = ft.Button(
+        content="Discard",
+        icon=ft.Icons.UNDO,
+        bgcolor=BUTTON,
+        color=TEXT,
+        disabled=True,
+        on_click=discard_subtitle_changes,
+    )
+
+    subtitle_restore_button = ft.Button(
+        content="Restore Previous",
+        icon=ft.Icons.HISTORY,
+        bgcolor=BUTTON,
+        color=TEXT,
+        disabled=True,
+        on_click=restore_previous_subtitles,
+    )
+
+    subtitle_editor = ft.Container(
+        bgcolor=PANEL,
+        border_radius=10,
+        padding=16,
+        content=ft.Column(
+            spacing=12,
+            controls=[
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    controls=[
+                        ft.Text(
+                            "Subtitle Editor",
+                            color=TEXT,
+                            size=16,
+                            weight=ft.FontWeight.BOLD,
+                        ),
+                        ft.Button(
+                            content="Add Subtitle",
+                            icon=ft.Icons.ADD,
+                            bgcolor=BUTTON,
+                            color=TEXT,
+                            on_click=add_subtitle,
+                        ),
+                    ],
+                ),
+                subtitle_status,
+
+                ft.Row(
+                    spacing=8,
+                    wrap=True,
+                    controls=[
+                        subtitle_save_button,
+                        subtitle_discard_button,
+                        subtitle_restore_button,
+                    ],
+                ),
+
+                ft.Divider(color=BUTTON),
+                subtitle_column,
+            ],
+        ),
+    )
+
+    def make_audio_content(audio_file, show_subtitles=True):
+        cached_audio = (
+            make_audio_cache_copy(audio_file)
+            if audio_file else None
+        )
+
+        controls = [
+            make_audio_player(
+                audio_source=str(cached_audio) if cached_audio else None,
+                filename=audio_file.name if audio_file else None,
+                on_position_change=handle_player_position_change,
+                loop=(selected_category == "misc"),
+            )
+        ]
+
+        if show_subtitles and audio_file:
+            load_subtitles(audio_file)
+            render_subtitle_entries()
+            controls.append(subtitle_editor)
+
+        return ft.Column(
+            spacing=14,
+            scroll=ft.ScrollMode.AUTO,
+            controls=controls,
+        )
+
+
+    def get_audio_files(category):
+        if category == "misc":
+            audio_file = project_path / "talksound.ogg"
+
+            if audio_file.is_file():
+                return [audio_file]
+
+            return []
+
+        audio_folder = project_path / category
+
+        if not audio_folder.is_dir():
+            return []
+
+        return sorted(
+            (
+                path
+                for path in audio_folder.rglob("*")
+                if path.is_file()
+                and path.suffix.lower() in AUDIO_EXTENSIONS
+            ),
+            key=lambda path: str(path).lower(),
+        )
+
+
+    async def add_voiceline(e):
+        try:
+            selected_type = voiceline_type_dropdown.value
+
+            if selected_type not in voiceline_types:
+                notify("Please select a voiceline type.", error=True)
+                return
+
+            selected_files = await file_picker.pick_files(
+                dialog_title="Select Voiceline Audio",
+                allow_multiple=False,
+                allowed_extensions=["ogg"],
+            )
+
+            if not selected_files:
+                return
+
+            source_file = Path(selected_files[0].path)
+
+            if not source_file.is_file():
+                notify("Selected audio file does not exist.", error=True)
+                return
+
+            if source_file.suffix.lower() != ".ogg":
+                notify("Only OGG files are supported.", error=True)
+                return
+
+            voicelines_folder = project_path / "voicelines"
+            voicelines_folder.mkdir(parents=True, exist_ok=True)
+
+            prefix = voiceline_types[selected_type]
+
+            existing_numbers = []
+
+            for path in voicelines_folder.rglob("*"):
+                if not path.is_file():
+                    continue
+
+                match = re.fullmatch(
+                    re.escape(prefix) + r"(\d+)\.ogg",
+                    path.name,
+                    re.IGNORECASE,
+                )
+
+                if match:
+                    existing_numbers.append(int(match.group(1)))
+
+            next_number = 1
+
+            while next_number in existing_numbers:
+                next_number += 1
+
+            filename = f"{prefix}{next_number:02d}.ogg"
+
+            destination = voicelines_folder / filename
+            subtitle_file = destination.with_suffix(".txt")
+
+            if destination.exists() or subtitle_file.exists():
+                notify(
+                    "A file with the generated name already exists.",
+                    error=True,
+                )
+                return
+
+            shutil.copy2(source_file, destination)
+
+            try:
+                subtitle_file.write_text("[]", encoding="utf-8")
+            except Exception:
+                destination.unlink(missing_ok=True)
+                raise
+
+            render_category("voicelines")
+
+            # select the newly created audio
+            select_audio(destination)
+
+            page.update()
+
+            notify(f"Voiceline added: {filename}")
+
+        except Exception as exc:
+            notify(str(exc), error=True)
+            
+
+    def select_audio(audio_file):
+        nonlocal selected_audio, current_playback_position
+
+        selected_audio = audio_file
+        current_playback_position = 0.0
+
+        player_container.content = make_audio_content(
+            audio_file,
+            show_subtitles=(selected_category == "voicelines"),
+        )
+
+        render_audio_list()
+
+        if player_container.page is not None:
+            player_container.update()
+
+        update_subtitle_buttons()
+        update_audio_buttons()
+
+    
+    
+    def update_audio_buttons():
+        has_backup = False
+
+        if selected_audio is not None and selected_audio.is_file():
+            try:
+                backup = get_registered_backup_for_source(
+                    project_path,
+                    selected_audio,
+                )
+
+                if backup is not None:
+                    current_hash = hashlib.sha256(
+                        selected_audio.read_bytes()
+                    ).hexdigest()
+
+                    has_backup = (
+                        backup["sha256"] != current_hash
+                        and backup["path"].is_file()
+                    )
+
+            except (OSError, ValueError, KeyError, TypeError):
+                has_backup = False
+
+        states = [
+            (audio_replace_button, selected_audio is not None),
+            (audio_restore_button, has_backup),
+        ]
+
+        for button, enabled in states:
+            button.disabled = not enabled
+
+            button.bgcolor = (
+                BUTTON if enabled else DISABLED_BUTTON
+            )
+
+            button.color = (
+                TEXT if enabled else DISABLED_TEXT
+            )
+
+
+    async def replace_selected_audio(e=None):
+        if selected_audio is None:
+            return
+
+        destination = selected_audio
+
+        try:
+            allowed_extension = destination.suffix.lower().lstrip(".")
+
+            selected_files = await file_picker.pick_files(
+                dialog_title="Select Replacement Audio",
+                allow_multiple=False,
+                allowed_extensions=[allowed_extension],
+            )
+
+            if not selected_files:
+                return
+
+            source = Path(selected_files[0].path)
+
+            if not source.is_file():
+                notify("Selected audio file does not exist.", error=True)
+                return
+
+            if source.resolve() == destination.resolve():
+                notify("The selected file is already in use.")
+                return
+
+            if source.suffix.lower() != destination.suffix.lower():
+                notify(
+                    "The replacement file must have the same extension.",
+                    error=True,
+                )
+                return
+
+            old_content = destination.read_bytes()
+            new_content = source.read_bytes()
+
+            if not new_content:
+                notify("The selected audio file is empty.", error=True)
+                return
+
+            # create a backup associated with this exact audio file
+            relative_path = destination.relative_to(project_path).as_posix()
+
+            source_hash = hashlib.sha256(
+                relative_path.encode("utf-8")
+            ).hexdigest()[:16]
+
+            content_hash = hashlib.sha256(old_content).hexdigest()
+
+            backup_path = (
+                project_path
+                / f"ucg_audio_{source_hash}_{content_hash}.bak"
+            )
+
+            if backup_path.exists():
+                if backup_path.read_bytes() != old_content:
+                    raise RuntimeError(
+                        "An existing backup has unexpected content."
+                    )
+            else:
+                backup_path.write_bytes(old_content)
+
+            register_backup(
+                project_path,
+                backup_path,
+                source_path=destination,
+            )
+
+            temporary_path = None
+
+            try:
+                descriptor, temporary_name = tempfile.mkstemp(
+                    prefix=".ucg_audio_",
+                    suffix=".tmp",
+                    dir=destination.parent,
+                )
+
+                temporary_path = Path(temporary_name)
+
+                with os.fdopen(descriptor, "wb") as temp_file:
+                    temp_file.write(new_content)
+                    temp_file.flush()
+                    os.fsync(temp_file.fileno())
+
+                original_mode = destination.stat().st_mode
+                os.chmod(temporary_path, original_mode)
+
+                if temporary_path.read_bytes() != new_content:
+                    raise RuntimeError(
+                        "Replacement file verification failed."
+                    )
+
+                os.replace(temporary_path, destination)
+                temporary_path = None
+
+            finally:
+                if (
+                    temporary_path is not None
+                    and temporary_path.exists()
+                ):
+                    temporary_path.unlink()
+
+            select_audio(destination)
+
+            update_audio_buttons()
+            page.update()
+
+            notify(f"Audio replaced: {destination.name}")
+
+        except Exception as exc:
+            if selected_audio is not None and selected_audio.is_file():
+                select_audio(selected_audio)
+                page.update()
+
+            notify(
+                f"Could not replace audio: {exc}",
+                error=True,
+            )
+
+
+    async def restore_previous_audio(e=None):
+        if selected_audio is None:
+            return
+
+        audio_file = selected_audio
+
+        try:
+            backup = get_registered_backup_for_source(
+                project_path,
+                audio_file,
+            )
+
+            if backup is None:
+                notify("No previous audio backup found.", error=True)
+                return
+
+            restore_registered_backup(
+                project_path,
+                audio_file,
+            )
+
+            select_audio(audio_file)
+
+            update_audio_buttons()
+            page.update()
+
+            notify(f"Previous audio restored: {audio_file.name}")
+
+        except Exception as exc:
+            if selected_audio is not None and selected_audio.is_file():
+                select_audio(selected_audio)
+                page.update()
+
+            notify(
+                f"Could not restore audio: {exc}",
+                error=True,
+            )
+
+    audio_replace_button.on_click = replace_selected_audio
+    audio_restore_button.on_click = restore_previous_audio
+
+
+    def delete_selected_voiceline(e=None):
+        nonlocal selected_audio
+
+        if selected_audio is None:
+            return
+
+        audio_file = selected_audio
+        subtitle_file = audio_file.with_suffix(".txt")
+
+        try:
+            # remove the audio from the player before deleting it
+            player_container.content = make_audio_player()
+
+            if player_container.page is not None:
+                player_container.update()
+
+            audio_file.unlink()
+
+            if subtitle_file.is_file():
+                subtitle_file.unlink()
+
+            selected_audio = None
+
+            render_category("voicelines")
+
+            notify(f"Voiceline removed: {audio_file.name}")
+
+        except Exception as exc:
+            notify(
+                f"Could not remove voiceline: {exc}",
+                error=True,
+            )
+
+
+    def confirm_remove_voiceline(e=None):
+        if selected_audio is None:
+            return
+
+        audio_name = selected_audio.name
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("Remove Voiceline"),
+            content=ft.Text(
+                f"Are you sure you want to remove '{audio_name}'?\n\n"
+                "The associated subtitle file will also be deleted."
+            ),
+            actions=[
+                ft.TextButton(
+                    "Cancel",
+                    on_click=lambda e: page.pop_dialog(),
+                ),
+                ft.TextButton(
+                    "Remove",
+                    style=ft.ButtonStyle(
+                        color=ft.Colors.RED,
+                    ),
+                    on_click=lambda e: (
+                        page.pop_dialog(),
+                        delete_selected_voiceline(),
+                    ),
+                ),
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+        )
+
+        page.show_dialog(dialog)
+
+
+    def render_audio_list():
+        audio_list.controls.clear()
+
+        files = get_audio_files(selected_category)
+
+        if not files:
+            audio_list.controls.append(
+                ft.Container(
+                    padding=15,
+                    content=ft.Text(
+                        "No audio files found.",
+                        color=MUTED,
+                        size=13,
+                    ),
+                )
+            )
+            return
+
+        for audio_file in files:
+            base_folder = (
+                project_path
+                if selected_category == "misc"
+                else project_path / selected_category
+            )
+
+            relative_path = audio_file.relative_to(base_folder)
+
+            is_selected = audio_file == selected_audio
+
+            audio_list.controls.append(
+                ft.Container(
+                    padding=ft.Padding.symmetric(
+                        horizontal=12,
+                        vertical=10,
+                    ),
+                    border_radius=8,
+                    bgcolor=ACCENT if is_selected else BUTTON,
+                    ink=True,
+                    on_click=lambda e, path=audio_file: select_audio(path),
+                    content=ft.Column(
+                        spacing=3,
+                        controls=[
+                            ft.Text(
+                                audio_file.name,
+                                color=TEXT,
+                                size=13,
+                                weight=ft.FontWeight.BOLD,
+                                max_lines=1,
+                                overflow=ft.TextOverflow.ELLIPSIS,
+                            ),
+                            ft.Text(
+                                str(relative_path.parent)
+                                if str(relative_path.parent) != "."
+                                else " ",
+                                color=MUTED,
+                                size=11,
+                            ),
+                        ],
+                    ),
+                )
+            )
+
+    def category_button(key, label):
+        return ft.Container(
+            padding=ft.Padding.symmetric(
+                horizontal=15,
+                vertical=10,
+            ),
+            border_radius=8,
+            bgcolor=(
+                ACCENT
+                if selected_category == key
+                else BUTTON
+            ),
+            ink=True,
+            on_click=lambda e, k=key: render_category(k),
+            content=ft.Text(
+                label,
+                color=TEXT,
+                size=13,
+                weight=ft.FontWeight.BOLD,
+            ),
+        )
+
+
+    def render_category(category):
+        nonlocal selected_category, selected_audio
+        nonlocal current_playback_position
+
+        selected_category = category
+        selected_audio = None
+
+        category_navigation.controls = [
+            category_button(key, label)
+            for key, label in categories.items()
+        ]
+
+        audio_files = get_audio_files(category)
+
+        if audio_files:
+            audio_file = audio_files[0]
+            selected_audio = audio_file
+            current_playback_position = 0.0
+
+            player_container.content = make_audio_content(
+                audio_file,
+                show_subtitles=(category == "voicelines"),
+            )
+
+        else:
+            current_playback_position = 0.0
+
+            player_container.content = make_audio_player()
+
+        audio_list.controls.clear()
+        render_audio_list()
+
+        controls = []
+
+        if category == "voicelines":
+            controls.append(
+                ft.Row(
+                    spacing=10,
+                    wrap=True,
+                    controls=[
+                        voiceline_type_dropdown,
+
+                        ft.Button(
+                            content="Add Voiceline",
+                            icon=ft.Icons.ADD,
+                            bgcolor=BUTTON,
+                            color=TEXT,
+                            on_click=add_voiceline,
+                        ),
+
+                        ft.Button(
+                            content="Remove Voiceline",
+                            icon=ft.Icons.DELETE_OUTLINE,
+                            bgcolor=BUTTON,
+                            color=ft.Colors.RED,
+                            disabled=(selected_audio is None),
+                            on_click=confirm_remove_voiceline,
+                        ),
+                    ],
+                )
+            )
+        audio_replace_button.content = {
+            "voicelines": "Replace Voiceline",
+            "songs": "Replace Song",
+            "misc": "Replace Audio",
+        }[category]
+
+        controls.append(
+            ft.Row(
+                spacing=10,
+                wrap=True,
+                controls=[
+                    audio_replace_button,
+                    audio_restore_button,
+                ],
+            )
+        )
+
+        audio_layout_row = ft.Row(
+            spacing=14,
+            vertical_alignment=ft.CrossAxisAlignment.STRETCH,
+            expand=True,
+            controls=[
+                ft.Container(
+                    width=300,
+                    bgcolor=PANEL,
+                    border_radius=10,
+                    padding=12,
+                    content=ft.Column(
+                        spacing=10,
+                        expand=True,
+                        controls=[
+                            ft.Text(
+                                f"{categories[category]} ({len(audio_files)})",
+                                color=TEXT,
+                                size=15,
+                                weight=ft.FontWeight.BOLD,
+                            ),
+                            ft.Divider(color=BUTTON),
+                            audio_list,
+                        ],
+                    ),
+                ),
+                player_container,
+            ],
+        )
+
+        controls.append(audio_layout_row)
+
+        content_column.controls = controls
+
+    categories = {
+        "voicelines": "Voicelines",
+        "songs": "Songs",
+        "misc": "Misc",
+    }
+
+    category_navigation = ft.Row(
+        spacing=8,
+        wrap=True,
+        controls=[
+            category_button(key, label)
+            for key, label in categories.items()
+        ],
+    )
+
+    header = ft.Row(
+        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        controls=[
+            title("Audio Editor", 30),
+            action_button(
+                "Back to Guard",
+                lambda e: open_project(project_path),
+            ),
+        ],
+    )
+
+    root_layout = ft.Column(
+        expand=True,
+        spacing=18,
+        controls=[
+            header,
+            ft.Divider(color=BUTTON),
+            category_navigation,
+            ft.Divider(color=BUTTON),
+            content_column,
+        ],
+    )
+
+    render_category(selected_category)
+
+    page.add(root_layout)
+    page.update()
+
+    update_subtitle_buttons()
+    update_audio_buttons()

@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import stat
+import time
 
 from pathlib import Path
 
@@ -348,7 +349,7 @@ def restore_registered_backup(project_path, source_path, expected_current_sha256
                 "Source became a symbolic link."
             )
 
-        os.replace(temporary_path, source)
+        _replace_with_retry(temporary_path, source)
         temporary_path = None
 
         if source.read_bytes() != backup_bytes:
@@ -427,3 +428,23 @@ def get_asset_backup(project_path, filename):
             return backup["path"]
 
     return None
+
+def _replace_with_retry(source, destination, attempts=8):
+    last_error = None
+
+    for attempt in range(attempts):
+        try:
+            os.replace(source, destination)
+            return
+
+        except PermissionError as error:
+            last_error = error
+
+            # Windows: acesso negado ou arquivo temporariamente bloqueado.
+            if getattr(error, "winerror", None) not in (5, 32, 33):
+                raise
+
+            if attempt < attempts - 1:
+                time.sleep(min(0.15 * (attempt + 1), 0.6))
+
+    raise last_error

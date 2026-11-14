@@ -176,7 +176,6 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
         auto_scroller_velocity_scalar=80,
         on_reorder=handle_block_reorder,
         controls=[],
-        cache_extent=100000,
     )
 
     document_label = ft.Text(
@@ -210,18 +209,21 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
 
     save_changes_button = ft.Button(
         content="Save Changes",
+        icon=ft.Icons.SAVE,
         disabled=True,
         on_click=lambda e: save_changes(),
     )
 
     restore_previous_button = ft.Button(
         content="Restore Previous",
+        icon=ft.Icons.RESTORE,
         disabled=True,
         on_click=lambda e: confirm_restore_previous(),
     )
 
     discard_changes_button = ft.Button(
         content="Discard Changes",
+        icon=ft.Icons.UNDO,
         disabled=True,
         on_click=lambda e: confirm_discard_changes(),
     )
@@ -303,6 +305,25 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
             if add_dialogue_button.disabled
             else ACCENT
         )
+
+        for button in (
+            save_changes_button,
+            discard_changes_button,
+            restore_previous_button,
+        ):
+            button.bgcolor = (
+                DISABLED_BUTTON
+                if button.disabled
+                else BUTTON
+            )
+
+            button.color = (
+                DISABLED_TEXT
+                if button.disabled
+                else TEXT
+            )
+
+            button.update()
 
 
     def open_add_menu():

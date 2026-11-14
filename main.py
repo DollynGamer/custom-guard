@@ -12,6 +12,7 @@ from views.images_view import show_images as render_images
 from views.settings_view import show_settings as render_settings
 from views.dialogues_view import show_dialogues as render_dialogues
 from views.properties_view import show_properties as render_properties
+from views.project_info_view import show_project_info as render_project_info
 from views.audio_view import render_audio
 from theme import *
 
@@ -99,6 +100,14 @@ def main(page: ft.Page):
             notify=notify,
         )
 
+    def show_project_info(project_path):
+        render_project_info(
+            page=page,
+            project_path=project_path,
+            open_project=open_project,
+            notify=notify,
+        )
+
     
     def open_project(path):
         path = Path(path)
@@ -123,6 +132,7 @@ def main(page: ft.Page):
             show_dialogues=show_dialogues,
             show_properties=show_properties,
             show_audio=show_audio,
+            show_project_info=show_project_info,
             notify=notify,
         )
 

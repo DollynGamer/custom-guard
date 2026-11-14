@@ -5,7 +5,7 @@ from components.common import action_button, get_image, title
 from theme import ACCENT, BUTTON, MUTED, PANEL, TEXT
 
 
-def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, show_settings, show_dialogues, show_properties, notify):
+def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, show_settings, show_dialogues, show_properties, show_project_info, notify):
     # render the selected night guard profile
 
     path = Path(project_path)
@@ -37,6 +37,7 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, 
         ("Properties", ft.Icons.SETTINGS),
         ("Images", ft.Icons.IMAGE),
         ("Audio", ft.Icons.MUSIC_NOTE),
+        ("Project Informations", ft.Icons.INFO_OUTLINE),
         ("Project Settings", ft.Icons.TUNE),
     ]
 
@@ -58,6 +59,9 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, 
 
             elif name == "Project Settings":
                 show_settings(path)
+
+            elif name == "Project Informations":
+                show_project_info(path)
 
             else:
                 notify(f"{name}: editor under development.")

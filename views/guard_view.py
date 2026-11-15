@@ -2,7 +2,7 @@ from pathlib import Path
 import flet as ft
 
 from components.common import action_button, get_image, title
-from theme import ACCENT, BUTTON, MUTED, PANEL, TEXT
+from theme import ACCENT, BUTTON, TEXT
 
 
 def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, show_settings, show_dialogues, show_properties, show_project_info, notify):
@@ -17,17 +17,34 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, 
 
     page.clean()
 
+    def get_responsive_sizes():
+        window_width = page.width or 1280
+        window_height = page.height or 900
+
+        portrait_size = int(min(
+            window_height * 0.62,
+            window_width * 0.48,
+        ))
+
+        portrait_size = max(360, portrait_size)
+
+        sidebar_width = int(window_width * 0.30)
+        sidebar_width = max(300, sidebar_width)
+
+        return portrait_size, sidebar_width
+
+    portrait_size, sidebar_width = get_responsive_sizes()
+
     # guard portrait
     portrait = ft.Container(
-        bgcolor=PANEL,
-        border_radius=12,
-        width=390,
-        height=390,
+        border_radius=16,
+        width=portrait_size,
+        height=portrait_size,
         alignment=ft.Alignment(0, 0),
         content=get_image(
             path / "portrait.png",
-            370,
-            370,
+            portrait_size - 24,
+            portrait_size - 24,
         ),
     )
 
@@ -40,6 +57,8 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, 
         ("Project Informations", ft.Icons.INFO_OUTLINE),
         ("Project Settings", ft.Icons.TUNE),
     ]
+
+    category_buttons = []
 
     def category_button(name, icon):
         # create a category navigation buton
@@ -66,32 +85,33 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, 
             else:
                 notify(f"{name}: editor under development.")
 
-        return ft.Container(
+        button = ft.Container(
             bgcolor=BUTTON,
-            border_radius=12,
-            padding=15,
-            width=270,
+            border_radius=14,
+            padding=20,
+            width=sidebar_width,
             on_click=handle_click,
             content=ft.Row(
-                spacing=12,
+                spacing=16,
                 controls=[
-                    ft.Icon(
-                        icon,
-                        color=ACCENT,
-                    ),
+                    ft.Icon(icon, color=ACCENT, size=24),
                     ft.Text(
                         name,
                         color=TEXT,
-                        size=16,
+                        size=18,
                         weight=ft.FontWeight.BOLD,
                     ),
                 ],
             ),
         )
 
+        category_buttons.append(button)
+
+        return button
+
     # category sidebar
     sidebar = ft.Column(
-        spacing=12,
+        spacing=16,
         scroll=ft.ScrollMode.AUTO,
         controls=[
             category_button(name, icon)
@@ -107,6 +127,36 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, 
             title(path.name, 30),
         ],
     )
+
+    sidebar_container = ft.Container(
+        width=sidebar_width,
+        content=sidebar,
+    )
+
+    def handle_resize(e):
+        nonlocal portrait_size, sidebar_width
+
+        portrait_size, sidebar_width = get_responsive_sizes()
+
+        # resize portrait
+        portrait.width = portrait_size
+        portrait.height = portrait_size
+
+        portrait.content = get_image(
+            path / "portrait.png",
+            portrait_size - 24,
+            portrait_size - 24,
+        )
+
+        # resize sidebar and buttons
+        sidebar_container.width = sidebar_width
+
+        for button in category_buttons:
+            button.width = sidebar_width
+
+        page.update()
+
+    page.on_resize = handle_resize
 
     # render the guard profile
     page.add(
@@ -132,22 +182,12 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, 
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.START,
                     controls=[
-                        ft.Column(
-                            spacing=12,
-                            controls=[
-                                portrait,
-                                ft.Text(
-                                    str(path),
-                                    color=MUTED,
-                                    size=12,
-                                    selectable=True,
-                                ),
-                            ],
+                        ft.Container(
+                            content=portrait,
                         ),
 
                         ft.Container(
-                            width=290,
-                            content=sidebar,
+                            sidebar_container,
                         ),
                     ],
                 ),

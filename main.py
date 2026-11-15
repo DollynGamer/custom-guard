@@ -17,7 +17,7 @@ from views.audio_view import render_audio
 from theme import *
 
 
-def main(page: ft.Page):
+async def main(page: ft.Page):
     page.title = "Ultra Custom Guard"
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = BACKGROUND
@@ -28,7 +28,7 @@ def main(page: ft.Page):
     page.window.min_width = 900
     page.window.min_height = 600
 
-
+    await page.window.center()
     
     def notify(message, error=False):
         show_notification(page, message, error)

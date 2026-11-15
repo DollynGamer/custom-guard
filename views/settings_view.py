@@ -3,8 +3,8 @@ import flet as ft
 
 from components.common import action_button, title
 from core.backup_manager import get_backup_summary, clean_backups
-from core.export_manager import export_as_folder, export_as_zip
-from theme import (ACCENT, BUTTON, MUTED, PANEL, TEXT, DANGER, DANGER_TEXT, DISABLED_BUTTON, DISABLED_TEXT)
+from core.export_manager import export_as_folder, export_as_zip, get_custom_readme, save_custom_readme
+from theme import (ACCENT, BUTTON, MUTED, PANEL, TEXT, DANGER, DANGER_TEXT, DISABLED_BUTTON, DISABLED_TEXT, MISSING)
 
 
 def show_settings(page: ft.Page, project_path, open_project, notify):
@@ -44,6 +44,93 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
             open_project=open_project,
             notify=notify,
         )
+
+    
+    def rename_project(e):
+        new_name = project_name_field.value.strip()
+
+        if not new_name:
+            notify("Please enter a project name.", error=True)
+            return
+
+        if new_name in (".", ".."):
+            notify("Please enter a valid project name.", error=True)
+            return
+
+        if any(char in new_name for char in '<>:"/\\|?*'):
+            notify(
+                "The project name contains invalid characters.",
+                error=True,
+            )
+            return
+
+        if new_name.endswith((" ", ".")):
+            notify(
+                "The project name cannot end with a space or period.",
+                error=True,
+            )
+            return
+
+        new_path = project_path.with_name(new_name)
+
+        if new_path == project_path:
+            notify("The project already has this name.")
+            return
+
+        if new_path.exists():
+            notify(
+                "A folder with this project name already exists.",
+                error=True,
+            )
+            return
+
+        def cancel(e):
+            page.pop_dialog()
+            page.update()
+
+        def confirm(e):
+            page.pop_dialog()
+
+            try:
+                project_path.rename(new_path)
+
+            except Exception as exc:
+                notify(str(exc), error=True)
+                return
+
+            notify("Project renamed successfully.")
+
+            # open the project using its new location
+            open_project(new_path)
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text(
+                "Rename Project?",
+                color=TEXT,
+            ),
+            content=ft.Text(
+                "Are you sure you want to change the project name?\n\n"
+                "Any dialogue that uses your current project name "
+                "may not automatically follow this change.\n\n"
+                "The project folder itself will be renamed.",
+                color=TEXT,
+            ),
+            actions=[
+                ft.TextButton(
+                    "Cancel",
+                    on_click=cancel,
+                ),
+                ft.Button(
+                    content="Rename Project",
+                    bgcolor=DANGER,
+                    color=DANGER_TEXT,
+                    on_click=confirm,
+                ),
+            ],
+        )
+
+        page.show_dialog(dialog)
 
     def confirm_clean_backups(e):
         # open a confirmation dialog before deleting backups
@@ -185,7 +272,51 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
 
         is_zip = export_format == "zip"
 
+        clean_export_checkbox = ft.Checkbox(
+            label="Clean export",
+            value=False,
+            active_color=ACCENT,
+        )
+
+        remove_extra_sprites_checkbox = ft.Checkbox(
+            label="Remove \"extra\" sprites",
+            value=False,
+            active_color=ACCENT,
+        )
+
+        include_custom_readme_checkbox = ft.Checkbox(
+            label="Include Custom README",
+            value=False,
+            active_color=ACCENT,
+        )
+
         file_picker = ft.FilePicker()
+
+        selected_zip_path = None
+        export_completed = False
+        zip_existed_before_selection = False
+
+        def cleanup_empty_zip():
+            nonlocal selected_zip_path
+
+            if (
+                not is_zip
+                or export_completed
+                or not selected_zip_path
+                or zip_existed_before_selection
+            ):
+                return
+
+            zip_path = Path(selected_zip_path)
+
+            try:
+                if zip_path.exists() and zip_path.is_file() and zip_path.stat().st_size == 0:
+                    zip_path.unlink()
+
+            except Exception as exc:
+                print(f"Could not remove temporary ZIP: {exc}")
+
+            selected_zip_path = None
 
         default_name = (
             f"{project_path.name}.zip"
@@ -234,7 +365,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
         )
 
         async def browse_destination(e):
-            # open the appropriate native destination picker
+            nonlocal selected_zip_path, zip_existed_before_selection
 
             try:
                 if is_zip:
@@ -258,6 +389,10 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
                 # cancelling must not change the current selection
                 if not selected_path:
                     return
+
+                if is_zip:
+                    selected_zip_path = selected_path
+                    zip_existed_before_selection = False
 
                 destination_field.value = selected_path
 
@@ -343,10 +478,12 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
             page.update()
 
         def cancel(e):
+            cleanup_empty_zip()
             page.pop_dialog()
             page.update()
 
         def confirm(e):
+            nonlocal export_completed
             try:
                 destination = get_destination()
 
@@ -354,17 +491,25 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
                     exported_path = export_as_zip(
                         project_path,
                         destination,
-                    )
+                        clean=clean_export_checkbox.value,
+                        remove_extra_sprites=remove_extra_sprites_checkbox.value,
+                        include_custom_readme=include_custom_readme_checkbox.value,
+                    ) or destination
 
                 else:
                     exported_path = export_as_folder(
                         project_path,
                         destination,
+                        clean=clean_export_checkbox.value,
+                        remove_extra_sprites=remove_extra_sprites_checkbox.value,
+                        include_custom_readme=include_custom_readme_checkbox.value,
                     )
 
             except Exception as exc:
                 notify(str(exc), error=True)
                 return
+
+            export_completed = True
 
             page.pop_dialog()
 
@@ -397,6 +542,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
 
         dialog = ft.AlertDialog(
             modal=True,
+            on_dismiss=lambda e: cleanup_empty_zip(),
             title=ft.Text(
                 "Export as ZIP"
                 if is_zip
@@ -430,6 +576,36 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
 
                     folder_name_field,
 
+                    ft.Divider(color=BUTTON),
+
+                    include_custom_readme_checkbox,
+
+                    ft.Text(
+                        "Includes your customized README.txt in the exported Guard.",
+                        color=MUTED,
+                        size=12,
+                    ),
+
+                    clean_export_checkbox,
+
+                    ft.Text(
+                        "Removes internal editor documentation and unused "
+                        "reference files from the exported copy.",
+                        color=MUTED,
+                        size=12,
+                    ),
+
+                    remove_extra_sprites_checkbox,
+
+                    ft.Text(
+                        "Warning: Do not enable this if your Guard uses "
+                        "custom Extra Michael or Extra Vanny sprites. "
+                        "All files beginning with 'extramichael_' or "
+                        "'extravanny_' will be excluded from the export.",
+                        color=MISSING,
+                        size=12,
+                    ),
+
                     ft.Text(
                         "An existing destination will not be overwritten.",
                         color=MUTED,
@@ -449,27 +625,43 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
 
         page.show_dialog(dialog)
 
+    
+    project_name_field = ft.TextField(
+        label="Project Name",
+        value=project_path.name,
+        border=ft.OutlineInputBorder(
+            side=ft.BorderSide(
+                color=ACCENT,
+                width=1,
+            ),
+        ),
+        expand=True,
+    )
+
     project_section = settings_section(
         "Project Information",
         "Information about the currently selected Guard.",
         ft.Icons.FOLDER_OUTLINED,
         [
-            ft.Text(
-                "Project Name",
-                color=MUTED,
-                size=12,
+            ft.Row(
+                spacing=10,
+                controls=[
+                    project_name_field,
+                    ft.Button(
+                        content="Rename",
+                        on_click=rename_project,
+                        bgcolor=BUTTON,
+                        color=TEXT,
+                    ),
+                ],
             ),
-            ft.Text(
-                project_path.name,
-                color=TEXT,
-                size=16,
-                weight=ft.FontWeight.BOLD,
-            ),
+
             ft.Text(
                 "Project Location",
                 color=MUTED,
                 size=12,
             ),
+
             ft.Text(
                 str(project_path),
                 color=TEXT,
@@ -560,10 +752,65 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
         ],
     )
 
+
+
+    readme_field = ft.TextField(
+        label="README Content",
+        value=get_custom_readme(project_path),
+        multiline=True,
+        min_lines=8,
+        max_lines=16,
+        text_size=14,
+        width=float("inf"),
+        border=ft.OutlineInputBorder(
+            side=ft.BorderSide(
+                color=ACCENT,
+                width=1,
+            ),
+        ),
+    )
+
+    def save_readme(e):
+        try:
+            save_custom_readme(
+                project_path,
+                readme_field.value or "",
+            )
+
+            notify("Custom README saved successfully.")
+
+        except Exception as exc:
+            notify(str(exc), error=True)
+
+
+    readme_section = settings_section(
+        "Custom README",
+        "Customize the README included with exported Guards.",
+        ft.Icons.DESCRIPTION_OUTLINED,
+        [
+            ft.Text(
+                "This text will be included as README.txt "
+                "in your exported project.",
+                color=MUTED,
+                size=12,
+            ),
+
+            readme_field,
+
+            ft.Button(
+                content="Save README",
+                on_click=save_readme,
+                bgcolor=BUTTON,
+                color=TEXT,
+                width=float("inf"),
+            ),
+        ],
+    )
+
     
     export_section = settings_section(
         "Export Project",
-        "Create a clean copy of your Guard for distribution.",
+        "Create a distributable copy of your Guard.",
         ft.Icons.FILE_UPLOAD_OUTLINED,
         [
             ft.Row(
@@ -619,6 +866,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
                     controls=[
                         project_section,
                         backup_section,
+                        readme_section,
                         export_section,
                     ],
                 ),

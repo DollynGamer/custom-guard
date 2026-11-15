@@ -25,6 +25,7 @@ REQUIRED_FILES = (
     "silhouette.png",
     "reflection.png",
     "minigame.png",
+    "selection.png",
 )
 
 # optional resources supported by the game
@@ -119,29 +120,29 @@ def create_project(name, destination):
     name = name.strip()
 
     if not name:
-        raise ValueError("Informe o nome do Night Guard.")
+        raise ValueError("Enter the Night Guard's name.")
 
     if name in (".", "..") or re.search(r'[<>:"/\\|?*\x00-\x1f]', name):
-        raise ValueError("O nome contém caracteres inválidos.")
+        raise ValueError("The name contains invalid characters.")
 
     if name.endswith((".", " ")):
-        raise ValueError("O nome não pode terminar com ponto ou espaço.")
+        raise ValueError("The name cannot end with a period or a space.")
 
     if not TEMPLATE_PATH.is_file():
         raise FileNotFoundError(
-            "O template oficial não foi encontrado."
+            "The official template was not found."
         )
 
     destination = Path(destination).expanduser().resolve()
 
     if not destination.is_dir():
-        raise ValueError("A pasta de destino não existe.")
+        raise ValueError("The destination folder does not exist.")
 
     project_path = destination / name
 
     if project_path.exists():
         raise FileExistsError(
-            "Já existe uma pasta com esse nome no destino."
+            "A folder with this name already exists at the destination."
         )
 
     # extract to a temporary folder before creating the project
@@ -210,7 +211,7 @@ def import_project(path):
 
     if not validate_project(path):
         raise ValueError(
-            "Esta pasta não parece conter um Night Guard válido."
+            "This folder does not appear to contain a valid Night Guard."
         )
 
     # importing does not copy or modify the original files

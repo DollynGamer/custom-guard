@@ -15,7 +15,7 @@ def show_create(page: ft.Page, show_home, open_project, notify):
 
     name_field = ft.TextField(
         label="Guard Name",
-        hint_text="Example: My Custom Guard",
+        hint_text="Example: Grike",
         border=ft.OutlineInputBorder(
             side=ft.BorderSide(
                 color=ACCENT,

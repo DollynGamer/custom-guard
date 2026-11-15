@@ -25,6 +25,7 @@ IMAGE_ASSETS = (
     AssetDefinition("silhouette.png", "Silhouette", True, 96, 128),
     AssetDefinition("reflection.png", "Monitor Reflection", True, 1280, 360),
     AssetDefinition("minigame.png", "Minigame Sprites", True, 64, 16),
+    AssetDefinition("selection.png", "Selection", True, 960, 360),
     AssetDefinition("mask.png", "Mask Interior", False, 1280, 480),
 )
 

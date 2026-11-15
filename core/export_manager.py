@@ -1,3 +1,4 @@
+
 import os
 import shutil
 import tempfile
@@ -8,11 +9,18 @@ from core.backup_manager import get_registered_backups
 
 
 INTERNAL_FOLDER = ".ultraCG"
+CUSTOM_README_PATH = Path(INTERNAL_FOLDER) / "custom_readme.txt"
+
+DEFAULT_CUSTOM_README = """WHERE TO PUT THIS FOLDER:
+
+Look for "users/(your name)/AppData/Local/Frickbears3/addons".
+If there's not already a folder titled "addons" in the Frickbears3 folder,
+create one and put this character's folder inside it. The title of the custom character's
+folder is what's used for their name ingame, so, do not change the original name of this folder!
+"""
 
 
-def _prepare_export(project_path, destination):
-    # validate the project and export destination
-
+def _prepare_export(project_path, destination, allow_existing_empty_file=False):
     project_path = Path(project_path).expanduser().resolve()
     destination = Path(destination).expanduser().resolve()
 
@@ -35,9 +43,14 @@ def _prepare_export(project_path, destination):
         )
 
     if destination.exists():
-        raise FileExistsError(
-            f"The export destination already exists: {destination.name}"
-        )
+        if (
+            not allow_existing_empty_file
+            or not destination.is_file()
+            or destination.stat().st_size != 0
+        ):
+            raise FileExistsError(
+                f"The export destination already exists: {destination.name}"
+            )
 
     if not destination.parent.is_dir():
         raise FileNotFoundError(
@@ -47,19 +60,56 @@ def _prepare_export(project_path, destination):
     return project_path, destination
 
 
-def _get_excluded_backups(project_path):
-    # identify verified backups managed by the application
+def get_custom_readme(project_path):
+    path = Path(project_path) / CUSTOM_README_PATH
 
+    if path.is_file():
+        return path.read_text(encoding="utf-8")
+
+    return DEFAULT_CUSTOM_README
+
+
+def save_custom_readme(project_path, content):
+    path = Path(project_path) / CUSTOM_README_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def _get_excluded_backups(project_path):
     return {
         backup["filename"]
         for backup in get_registered_backups(project_path)
     }
 
 
-def _collect_export_files(project_path):
-    # collect project files without following symbolic links
-    # only internal editor metadata and verified managed backups are excluded
+def _is_clean_excluded(relative_path):
+    parts = relative_path.parts
 
+    if relative_path == Path("README.txt"):
+        return True
+
+    if relative_path == Path("README_ForParameters.txt"):
+        return True
+
+    if relative_path == Path("SPOILERS") / "SPOILER_README.txt":
+        return True
+
+    if (
+        len(parts) >= 2
+        and parts[0] == "SPOILERS"
+        and parts[1] == "Image Bases (NOT USED INGAME)"
+    ):
+        return True
+
+    return False
+
+
+def _collect_export_files(
+    project_path,
+    clean=False,
+    remove_extra_sprites=False,
+    include_custom_readme=False,
+):
     excluded_backups = _get_excluded_backups(project_path)
     files = []
 
@@ -69,14 +119,22 @@ def _collect_export_files(project_path):
     ):
         root = Path(root)
 
-        # skip the editor internal metadata folder
         directories[:] = [
             directory
             for directory in directories
             if directory != INTERNAL_FOLDER
         ]
 
-        # do not follow or export symbolic links
+        if clean:
+            directories[:] = [
+                directory
+                for directory in directories
+                if not (
+                    root.relative_to(project_path) == Path("SPOILERS")
+                    and directory == "Image Bases (NOT USED INGAME)"
+                )
+            ]
+
         for directory in directories:
             if (root / directory).is_symlink():
                 raise ValueError(
@@ -93,34 +151,68 @@ def _collect_export_files(project_path):
 
             relative_path = source.relative_to(project_path)
 
-            # managed image backups are stored at project root
             if (
                 root == project_path
                 and filename in excluded_backups
             ):
                 continue
 
+            if clean and _is_clean_excluded(relative_path):
+                continue
+
+            if remove_extra_sprites:
+                lowered_name = filename.lower()
+
+                if lowered_name.startswith(
+                    ("extramichael_", "extravanny_")
+                ):
+                    continue
+
             if not source.is_file():
                 raise ValueError(
                     f"Unsupported project entry: {relative_path}"
                 )
+
+            # the custom README replaces the project original README
+            if (
+                include_custom_readme
+                and relative_path == Path("README.txt")
+            ):
+                continue
 
             files.append((source, relative_path))
 
     return files
 
 
-def export_as_folder(project_path, destination):
-    # create a clean project copy in a new folder
+def _write_custom_readme_folder(project_path, destination):
+    readme = get_custom_readme(project_path)
 
+    (destination / "README.txt").write_text(
+        readme,
+        encoding="utf-8",
+    )
+
+
+def export_as_folder(
+    project_path,
+    destination,
+    clean=False,
+    remove_extra_sprites=False,
+    include_custom_readme=False,
+):
     project_path, destination = _prepare_export(
         project_path,
         destination,
     )
 
-    files = _collect_export_files(project_path)
+    files = _collect_export_files(
+        project_path,
+        clean=clean,
+        remove_extra_sprites=remove_extra_sprites,
+        include_custom_readme=include_custom_readme,
+    )
 
-    # stage the export before publishing its final directory
     with tempfile.TemporaryDirectory(
         dir=destination.parent,
         prefix=".ultraCG-export-",
@@ -138,7 +230,12 @@ def export_as_folder(project_path, destination):
 
             shutil.copy2(source, target)
 
-        # avoid overwriting an existing destination
+        if include_custom_readme:
+            _write_custom_readme_folder(
+                project_path,
+                staged_folder,
+            )
+
         if destination.exists():
             raise FileExistsError(
                 "The export destination already exists."
@@ -149,12 +246,17 @@ def export_as_folder(project_path, destination):
     return destination
 
 
-def export_as_zip(project_path, destination):
-    # create a clean ZIP archive of the project
-
+def export_as_zip(
+    project_path,
+    destination,
+    clean=False,
+    remove_extra_sprites=False,
+    include_custom_readme=False,
+):
     project_path, destination = _prepare_export(
         project_path,
         destination,
+        allow_existing_empty_file=True,
     )
 
     if destination.suffix.lower() != ".zip":
@@ -162,9 +264,13 @@ def export_as_zip(project_path, destination):
             "The ZIP export destination must end with .zip."
         )
 
-    files = _collect_export_files(project_path)
+    files = _collect_export_files(
+        project_path,
+        clean=clean,
+        remove_extra_sprites=remove_extra_sprites,
+        include_custom_readme=include_custom_readme,
+    )
 
-    # build the archive in a temporary location first
     with tempfile.TemporaryDirectory(
         dir=destination.parent,
         prefix=".ultraCG-export-",
@@ -183,24 +289,39 @@ def export_as_zip(project_path, destination):
                     arcname=relative_path.as_posix(),
                 )
 
-        if destination.exists():
-            raise FileExistsError(
-                "The export destination already exists."
-            )
+            if include_custom_readme:
+                archive.writestr(
+                    "README.txt",
+                    get_custom_readme(project_path),
+                )
 
-        # exclusive creation prevents overwriting an existing ZIP
+        # filePicker may create an empty placeholder file
+        # only that empty file is allowed as an existing destination
         created = False
+        placeholder = destination.exists()
 
         try:
-            with open(destination, "xb") as output:
-                created = True
+            if placeholder:
+                with open(destination, "r+b") as output:
+                    if output.seek(0, 2) != 0:
+                        raise FileExistsError(
+                            "The ZIP destination is not empty."
+                        )
 
-                with open(staged_zip, "rb") as staged:
-                    shutil.copyfileobj(staged, output)
+                    output.seek(0)
+                    output.truncate()
+
+                    with open(staged_zip, "rb") as staged:
+                        shutil.copyfileobj(staged, output)
+
+            else:
+                with open(destination, "xb") as output:
+                    created = True
+
+                    with open(staged_zip, "rb") as staged:
+                        shutil.copyfileobj(staged, output)
 
         except Exception:
-            if created:
+            if created or placeholder:
                 destination.unlink(missing_ok=True)
             raise
-
-    return destination

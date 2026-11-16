@@ -18,7 +18,7 @@ from core.project_manager import TEMPLATE_PATH
 from core.backup_manager import get_asset_backup
 from theme import ACCENT, AVAILABLE, BACKGROUND, BUTTON, MUTED, PANEL, TEXT, DANGER, DANGER_TEXT, MISSING, DISABLED_BUTTON, DISABLED_TEXT
 
-def show_guard_images(page: ft.Page, project_path, open_project, notify):
+def show_guard_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
     project_path = Path(project_path)
 
     page.clean()
@@ -31,6 +31,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify):
             project_path,
             open_project,
             notify,
+            show_documentation,
         )
 
 
@@ -41,6 +42,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
+            show_documentation=show_documentation,
         )
 
 
@@ -387,10 +389,26 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify):
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
-                        title("Images", 30),
-                        action_button(
-                            "Back to Images",
-                            back_to_images,
+                        title("Guard Images", 30),
+
+                        ft.Row(
+                            spacing=10,
+                            controls=[
+                                ft.IconButton(
+                                    icon=ft.Icons.MENU_BOOK,
+                                    tooltip="Documentation",
+                                    icon_color=ACCENT,
+                                    on_click=lambda e: (
+                                        show_documentation()
+                                        if show_documentation else None
+                                    ),
+                                ),
+
+                                action_button(
+                                    "Back to Images",
+                                    back_to_images,
+                                ),
+                            ],
                         ),
                     ],
                 ),
@@ -409,124 +427,13 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify):
     )
 
 
-def show_images(page: ft.Page, project_path, open_project, notify):
-    project_path = Path(project_path)
+def show_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
+    from views.images_view import show_images as render_images
 
-    page.clean()
-
-    def open_guard(e):
-        show_guard_images(
-            page,
-            project_path,
-            open_project,
-            notify,
-        )
-
-    def create_category(icon, name, description, on_click):
-        return ft.Container(
-            bgcolor=PANEL,
-            border_radius=12,
-            padding=20,
-            ink=True,
-            on_click=on_click,
-            content=ft.Row(
-                spacing=18,
-                controls=[
-                    ft.Container(
-                        width=52,
-                        height=52,
-                        alignment=ft.Alignment.CENTER,
-                        border_radius=10,
-                        bgcolor=BACKGROUND,
-                        content=ft.Icon(
-                            icon,
-                            size=28,
-                            color=ACCENT,
-                        ),
-                    ),
-
-                    ft.Column(
-                        expand=True,
-                        spacing=4,
-                        controls=[
-                            ft.Text(
-                                name,
-                                size=18,
-                                weight=ft.FontWeight.BOLD,
-                                color=TEXT,
-                            ),
-                            ft.Text(
-                                description,
-                                size=13,
-                                color=MUTED,
-                            ),
-                        ],
-                    ),
-
-                    ft.Icon(
-                        ft.Icons.CHEVRON_RIGHT,
-                        color=MUTED,
-                        size=24,
-                    ),
-                ],
-            ),
-        )
-
-    page.add(
-        ft.Column(
-            expand=True,
-            spacing=20,
-            controls=[
-                ft.Row(
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    controls=[
-                        title("Images", 30),
-                        action_button(
-                            "Back to Guard",
-                            lambda e: open_project(project_path),
-                        ),
-                    ],
-                ),
-
-                ft.Text(
-                    "Select an image category to manage.",
-                    color=MUTED,
-                    size=14,
-                ),
-
-                ft.Divider(color=BUTTON),
-
-                ft.Column(
-                    spacing=12,
-                    controls=[
-                        create_category(
-                            ft.Icons.SHIELD,
-                            "Guard",
-                            "Manage your guard's visual assets.",
-                            open_guard,
-                        ),
-
-                        create_category(
-                            ft.Icons.MONITOR,
-                            "End Screens",
-                            "Manage ending images.",
-                            lambda e: notify(
-                                "End Screens will be available soon."
-                            ),
-                        ),
-
-                        create_category(
-                            ft.Icons.MOVIE,
-                            "Cutscenes",
-                            "Manage cutscene images and add your custom images.",
-                            lambda e: notify(
-                                "Cutscenes will be available soon."
-                            ),
-                        ),
-                    ],
-                ),
-            ],
-        )
+    render_images(
+        page=page,
+        project_path=project_path,
+        open_project=open_project,
+        notify=notify,
+        show_documentation=show_documentation,
     )
-
-    page.update()

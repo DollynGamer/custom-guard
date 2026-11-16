@@ -5,10 +5,10 @@ from components.common import action_button, get_image, title
 from views.images.images_guard_view import show_guard_images
 from views.images.images_endscreen_view import show_endscreen_images
 from views.images.images_cutscenes_view import show_cutscene_images
-from theme import BACKGROUND, BUTTON, MUTED, PANEL, TEXT
+from theme import BACKGROUND, BUTTON, MUTED, PANEL, TEXT, ACCENT
 
 
-def show_images(page: ft.Page, project_path, open_project, notify):
+def show_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
     project_path = Path(project_path)
 
     page.clean()
@@ -19,7 +19,9 @@ def show_images(page: ft.Page, project_path, open_project, notify):
             project_path,
             open_project,
             notify,
+            show_documentation=show_documentation,
         )
+
 
     def open_endscreens(e):
         show_endscreen_images(
@@ -27,7 +29,9 @@ def show_images(page: ft.Page, project_path, open_project, notify):
             project_path,
             open_project,
             notify,
+            show_documentation=show_documentation,
         )
+
 
     def open_cutscenes(e):
         show_cutscene_images(
@@ -35,6 +39,7 @@ def show_images(page: ft.Page, project_path, open_project, notify):
             project_path,
             open_project,
             notify,
+            show_documentation=show_documentation,
         )
 
     def create_category(image_path, name, description, on_click, image_size=48, image_fit=ft.BoxFit.CONTAIN,):
@@ -104,9 +109,23 @@ def show_images(page: ft.Page, project_path, open_project, notify):
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         title("Images", 30),
-                        action_button(
-                            "Back to Guard",
-                            lambda e: open_project(project_path),
+                        ft.Row(
+                            spacing=10,
+                            controls=[
+                                ft.IconButton(
+                                    icon=ft.Icons.MENU_BOOK,
+                                    tooltip="Documentation",
+                                    icon_color=ACCENT,
+                                    on_click=lambda e: (
+                                        show_documentation()
+                                        if show_documentation else None
+                                    ),
+                                ),
+                                action_button(
+                                    "Back to Guard",
+                                    lambda e: open_project(project_path),
+                                ),
+                            ],
                         ),
                     ],
                 ),

@@ -19,7 +19,7 @@ from views.properties.ability_editor import make_ability_editor
 from theme import ACCENT, BUTTON, MUTED, PANEL, TEXT, DISABLED_BUTTON, DISABLED_TEXT
 
 
-def show_properties(page: ft.Page, project_path, open_project, notify):
+def show_properties(page: ft.Page, project_path, open_project, notify, show_documentation=None):
     path = Path(project_path).resolve()
 
     properties_path = path / "properties.txt"
@@ -1139,9 +1139,23 @@ def show_properties(page: ft.Page, project_path, open_project, notify):
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         controls=[
             title("Properties", 30),
-            action_button(
-                "Back to Guard",
-                back_to_guard,
+            ft.Row(
+                spacing=10,
+                controls=[
+                    ft.IconButton(
+                        icon=ft.Icons.MENU_BOOK,
+                        tooltip="Documentation",
+                        icon_color=ACCENT,
+                        on_click=lambda e: (
+                            show_documentation()
+                            if show_documentation else None
+                        ),
+                    ),
+                    action_button(
+                        "Back to Guard",
+                        back_to_guard,
+                    ),
+                ],
             ),
         ],
     )

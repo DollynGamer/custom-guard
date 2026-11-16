@@ -34,4 +34,9 @@ BORDER = "#484C5C"
 DIALOG_NAME = "#FFFFFF"
 DIALOG_TEXT = "#000000"
 
+# Markdown
+CODEBLOCK_BACKGROUND = "#263653"
+CODEBLOCK_TEXT = "#A8B9DC"
+BLOCKQUOTE_BORDER = "#8A9FCB"
+
 # if you're someone modifying this tool, custom themes should be implemented here

@@ -8,7 +8,7 @@ from components.project_card import project_card
 from theme import (ACCENT, BUTTON, MUTED)
 
 
-def show_home(page: ft.Page, show_create, show_import, open_project,):
+def show_home(page: ft.Page, show_create, show_import, open_project, show_documentation=None,):
     # render the application home screen
 
     page.clean()
@@ -68,6 +68,19 @@ def show_home(page: ft.Page, show_create, show_import, open_project,):
             lambda e: show_import(),
         )
     )
+
+    if show_documentation:
+        grid.controls.append(
+            project_card(
+                "Documentation",
+                ft.Icon(
+                    ft.Icons.MENU_BOOK,
+                    size=60,
+                    color=ACCENT,
+                ),
+                lambda e: show_documentation(),
+            )
+        )
 
     # recently opened projects
     for project in get_recent_projects():

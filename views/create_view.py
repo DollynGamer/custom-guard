@@ -6,7 +6,7 @@ from components.common import action_button, title
 from theme import (ACCENT, BUTTON, MUTED, TEXT)
 
 
-def show_create(page: ft.Page, show_home, open_project, notify):
+def show_create(page: ft.Page, show_home, open_project, notify, show_documentation=None,):
     # render the create project screen
 
     page.clean()
@@ -71,13 +71,29 @@ def show_create(page: ft.Page, show_home, open_project, notify):
         except Exception as exc:
             notify(str(exc), error=True)
 
+    
     page.add(
         ft.Column(
             spacing=20,
             controls=[
-                action_button(
-                    "Back",
-                    lambda e: show_home(),
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    controls=[
+                        action_button(
+                            "Back",
+                            lambda e: show_home(),
+                        ),
+
+                        ft.IconButton(
+                            icon=ft.Icons.MENU_BOOK,
+                            tooltip="Documentation",
+                            icon_color=ACCENT,
+                            on_click=lambda e: (
+                                show_documentation()
+                                if show_documentation else None
+                            ),
+                        ),
+                    ],
                 ),
 
                 title("Create Night Guard"),

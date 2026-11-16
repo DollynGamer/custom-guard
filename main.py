@@ -14,6 +14,7 @@ from views.dialogues_view import show_dialogues as render_dialogues
 from views.properties_view import show_properties as render_properties
 from views.project_info_view import show_project_info as render_project_info
 from views.audio_view import render_audio
+from views.documentation_view import show_documentation as render_documentation
 from theme import *
 
 
@@ -29,6 +30,8 @@ async def main(page: ft.Page):
     page.window.min_height = 600
 
     await page.window.center()
+
+    current_project = None
     
     def notify(message, error=False):
         show_notification(page, message, error)
@@ -44,6 +47,7 @@ async def main(page: ft.Page):
             show_create=show_create,
             show_import=show_import,
             open_project=open_project,
+            show_documentation=show_documentation,
         )
 
 
@@ -53,6 +57,10 @@ async def main(page: ft.Page):
             show_home=show_home,
             open_project=open_project,
             notify=notify,
+            show_documentation=lambda: show_documentation(
+                "general/create",
+                on_back=show_create,
+            ),
         )
 
 
@@ -62,6 +70,10 @@ async def main(page: ft.Page):
             show_home=show_home,
             open_project=open_project,
             notify=notify,
+            show_documentation=lambda: show_documentation(
+                "general/import",
+                on_back=show_import,
+            ),
         )
 
 
@@ -71,6 +83,10 @@ async def main(page: ft.Page):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
+            show_documentation=lambda: show_documentation(
+                "editors/images",
+                on_back=lambda: show_images(project_path),
+            ),
         )
 
 
@@ -80,6 +96,10 @@ async def main(page: ft.Page):
             project_path=project_path,
             show_guard=lambda: open_project(project_path),
             notify=notify,
+            show_documentation=lambda: show_documentation(
+                "editors/dialogues",
+                on_back=lambda: show_dialogues(project_path),
+            ),
         )
 
 
@@ -89,6 +109,10 @@ async def main(page: ft.Page):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
+            show_documentation=lambda: show_documentation(
+                "editors/properties",
+                on_back=lambda: show_properties(project_path),
+            ),
         )
 
 
@@ -98,6 +122,10 @@ async def main(page: ft.Page):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
+            show_documentation=lambda: show_documentation(
+                "editors/audio",
+                on_back=lambda: show_audio(project_path),
+            ),
         )
 
     def show_project_info(project_path):
@@ -106,11 +134,17 @@ async def main(page: ft.Page):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
+            show_documentation=lambda: show_documentation(
+                "editors/project_info",
+                on_back=lambda: show_project_info(project_path),
+            ),
         )
 
     
     def open_project(path):
         path = Path(path)
+        nonlocal current_project
+        current_project = path
 
         if not path.is_dir():
             notify(
@@ -134,6 +168,10 @@ async def main(page: ft.Page):
             show_audio=show_audio,
             show_project_info=show_project_info,
             notify=notify,
+            show_documentation=lambda: show_documentation(
+                "general/guard",
+                on_back=lambda: open_project(path),
+            ),
         )
 
     def show_settings(project_path):
@@ -142,7 +180,66 @@ async def main(page: ft.Page):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
+            show_documentation=lambda: show_documentation(
+                "general/settings",
+                on_back=lambda: show_settings(project_path),
+            ),
         )
+
+
+    def show_documentation(initial_doc=None, on_back=None):
+        page.scroll = None
+
+        render_documentation(
+            page=page,
+            on_back=on_back or show_home,
+            on_open_app=open_documentation_target,
+            initial_doc=initial_doc,
+        )
+
+
+    def open_documentation_target(destination):
+        if destination == "home":
+            show_home()
+            return
+
+        if destination == "create":
+            show_create()
+            return
+
+        if destination == "import":
+            show_import()
+            return
+
+        if destination == "audio":
+            if current_project:
+                show_audio(current_project)
+            return
+
+        if destination == "images":
+            if current_project:
+                show_images(current_project)
+            return
+
+        if destination == "dialogues":
+            if current_project:
+                show_dialogues(current_project)
+            return
+
+        if destination == "properties":
+            if current_project:
+                show_properties(current_project)
+            return
+
+        if destination == "project_info":
+            if current_project:
+                show_project_info(current_project)
+            return
+
+        if destination == "settings":
+            if current_project:
+                show_settings(current_project)
+            return
 
     show_home()
 

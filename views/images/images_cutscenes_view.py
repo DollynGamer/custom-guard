@@ -23,12 +23,7 @@ from core.project_manager import TEMPLATE_PATH
 from theme import (ACCENT, AVAILABLE, BACKGROUND, BUTTON, DANGER, DANGER_TEXT, DISABLED_BUTTON, DISABLED_TEXT, MISSING, MUTED, PANEL, TEXT)
 
 
-def show_cutscene_images(
-    page: ft.Page,
-    project_path,
-    open_project,
-    notify,
-):
+def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
     project_path = Path(project_path)
 
     page.clean()
@@ -41,14 +36,16 @@ def show_cutscene_images(
             project_path,
             open_project,
             notify,
+            show_documentation,
         )
 
     def refresh():
         show_cutscene_images(
-            page,
-            project_path,
-            open_project,
-            notify,
+            page=page,
+            project_path=project_path,
+            open_project=open_project,
+            notify=notify,
+            show_documentation=show_documentation,
         )
 
     def show_error(message):
@@ -1160,9 +1157,25 @@ def show_cutscene_images(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         title("Cutscenes", 30),
-                        action_button(
-                            "Back to Images",
-                            back_to_images,
+
+                        ft.Row(
+                            spacing=10,
+                            controls=[
+                                ft.IconButton(
+                                    icon=ft.Icons.MENU_BOOK,
+                                    tooltip="Documentation",
+                                    icon_color=ACCENT,
+                                    on_click=lambda e: (
+                                        show_documentation()
+                                        if show_documentation else None
+                                    ),
+                                ),
+
+                                action_button(
+                                    "Back to Images",
+                                    back_to_images,
+                                ),
+                            ],
                         ),
                     ],
                 ),

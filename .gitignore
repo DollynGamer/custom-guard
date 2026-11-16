@@ -6,3 +6,4 @@ __pycache__/
 .vscode/
 tests
 recent_projects.json
+documentation_state.json

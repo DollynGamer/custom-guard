@@ -7,7 +7,7 @@ from core.export_manager import export_as_folder, export_as_zip, get_custom_read
 from theme import (ACCENT, BUTTON, MUTED, PANEL, TEXT, DANGER, DANGER_TEXT, DISABLED_BUTTON, DISABLED_TEXT, MISSING)
 
 
-def show_settings(page: ft.Page, project_path, open_project, notify):
+def show_settings(page: ft.Page, project_path, open_project, notify, show_documentation=None):
     project_path = Path(project_path)
 
     page.clean()
@@ -43,6 +43,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
+            show_documentation=show_documentation,
         )
 
     
@@ -852,9 +853,25 @@ def show_settings(page: ft.Page, project_path, open_project, notify):
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         title("Project Settings", 30),
-                        action_button(
-                            "Back to Guard",
-                            lambda e: open_project(project_path),
+
+                        ft.Row(
+                            spacing=10,
+                            controls=[
+                                ft.IconButton(
+                                    icon=ft.Icons.MENU_BOOK,
+                                    tooltip="Documentation",
+                                    icon_color=ACCENT,
+                                    on_click=lambda e: (
+                                        show_documentation()
+                                        if show_documentation else None
+                                    ),
+                                ),
+
+                                action_button(
+                                    "Back to Guard",
+                                    lambda e: open_project(project_path),
+                                ),
+                            ],
                         ),
                     ],
                 ),

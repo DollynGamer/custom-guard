@@ -34,7 +34,7 @@ from views.dialogues.speakers import resolve_speaker_info
 from views.dialogues.state import EditorState
 from theme import *
 
-def show_dialogues(page: ft.Page, project_path, show_guard, notify):
+def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documentation=None):
     # unified dialogue editor layout (read-only stage)
 
     root = Path(project_path).resolve()
@@ -2556,9 +2556,25 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify):
                         size=26,
                         weight=ft.FontWeight.BOLD,
                     ),
-                    action_button(
-                        "Back to Guard",
-                        lambda e: back_to_guard(),
+
+                    ft.Row(
+                        spacing=10,
+                        controls=[
+                            ft.IconButton(
+                                icon=ft.Icons.MENU_BOOK,
+                                tooltip="Documentation",
+                                icon_color=ACCENT,
+                                on_click=lambda e: (
+                                    show_documentation()
+                                    if show_documentation else None
+                                ),
+                            ),
+
+                            action_button(
+                                "Back to Guard",
+                                lambda e: back_to_guard(),
+                            ),
+                        ],
                     ),
                 ],
             ),

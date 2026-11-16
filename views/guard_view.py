@@ -5,7 +5,19 @@ from components.common import action_button, get_image, title
 from theme import ACCENT, BUTTON, TEXT
 
 
-def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, show_settings, show_dialogues, show_properties, show_project_info, notify):
+def show_guard(
+    page: ft.Page,
+    project_path,
+    show_home,
+    show_images,
+    show_audio,
+    show_settings,
+    show_dialogues,
+    show_properties,
+    show_project_info,
+    notify,
+    show_documentation=None,
+):
     # render the selected night guard profile
 
     path = Path(project_path)
@@ -168,9 +180,25 @@ def show_guard(page: ft.Page, project_path, show_home, show_images, show_audio, 
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         header,
-                        action_button(
-                            "Back to Projects",
-                            lambda e: show_home(),
+
+                        ft.Row(
+                            spacing=10,
+                            controls=[
+                                ft.IconButton(
+                                    icon=ft.Icons.MENU_BOOK,
+                                    tooltip="Documentation",
+                                    icon_color=ACCENT,
+                                    on_click=lambda e: (
+                                        show_documentation()
+                                        if show_documentation else None
+                                    ),
+                                ),
+
+                                action_button(
+                                    "Back to Projects",
+                                    lambda e: show_home(),
+                                ),
+                            ],
                         ),
                     ],
                 ),

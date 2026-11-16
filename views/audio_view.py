@@ -26,7 +26,7 @@ AUDIO_EXTENSIONS = {
 }
 
 
-def render_audio(page: ft.Page, project_path, open_project, notify):
+def render_audio(page: ft.Page, project_path, open_project, notify, show_documentation=None):
     project_path = Path(project_path).resolve()
 
     audio_cache_dir = Path(
@@ -1292,9 +1292,25 @@ def render_audio(page: ft.Page, project_path, open_project, notify):
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         controls=[
             title("Audio Editor", 30),
-            action_button(
-                "Back to Guard",
-                lambda e: open_project(project_path),
+
+            ft.Row(
+                spacing=10,
+                controls=[
+                    ft.IconButton(
+                        icon=ft.Icons.MENU_BOOK,
+                        tooltip="Documentation",
+                        icon_color=ACCENT,
+                        on_click=lambda e: (
+                            show_documentation()
+                            if show_documentation else None
+                        ),
+                    ),
+
+                    action_button(
+                        "Back to Guard",
+                        lambda e: open_project(project_path),
+                    ),
+                ],
             ),
         ],
     )

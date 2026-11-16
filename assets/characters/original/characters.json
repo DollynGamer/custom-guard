@@ -101,5 +101,9 @@
         "aliases": [
             "Old Man"
         ]
+    },
+    "cassidy": {
+        "name": "Cassidy",
+        "icon": "cassidy"
     }
 }

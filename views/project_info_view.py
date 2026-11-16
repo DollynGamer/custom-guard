@@ -174,7 +174,7 @@ def _save_info_file(
             temporary_path.unlink()
 
 
-def show_project_info(page: ft.Page, project_path, open_project, notify):
+def show_project_info(page: ft.Page, project_path, open_project, notify, show_documentation=None):
     path = Path(project_path).resolve()
     info_path = path / "extras_info.txt"
     portrait_path = path / "portrait.png"
@@ -514,9 +514,25 @@ def show_project_info(page: ft.Page, project_path, open_project, notify):
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         controls=[
             title("Project Informations", 30),
-            action_button(
-                "Back to Guard",
-                lambda e: open_project(path),
+
+            ft.Row(
+                spacing=10,
+                controls=[
+                    ft.IconButton(
+                        icon=ft.Icons.MENU_BOOK,
+                        tooltip="Documentation",
+                        icon_color=ACCENT,
+                        on_click=lambda e: (
+                            show_documentation()
+                            if show_documentation else None
+                        ),
+                    ),
+
+                    action_button(
+                        "Back to Guard",
+                        lambda e: open_project(path),
+                    ),
+                ],
             ),
         ],
     )

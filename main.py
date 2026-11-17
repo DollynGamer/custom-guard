@@ -5,6 +5,8 @@ from core.project_manager import save_recent_project
 from core.app_settings_manager import load_app_settings
 from core.theme_manager import apply_theme_file, THEME_FILES, list_custom_themes
 from core.localization_manager import load_language, translate
+from core.audio_manager import AudioManager
+from core.playlist_manager import PlaylistManager
 from components.common import notify as show_notification
 
 from views.home_view import show_home as render_home
@@ -20,6 +22,7 @@ from views.audio_view import render_audio
 from views.documentation_view import show_documentation as render_documentation
 from views.app_settings_view import show_app_settings as render_app_settings
 from views.theme_editor_view import show_theme_editor as render_theme_editor
+from views.playlist_view import render_playlist
 import theme
 
 
@@ -54,6 +57,55 @@ async def main(page: ft.Page):
         await page.window.center()
 
     current_project = None
+    audio_manager = AudioManager(page)
+    playlist_manager = PlaylistManager()
+    playlist_cover_picker = ft.FilePicker()
+    playlist_disc_picker = ft.FilePicker()
+    playlist_tracks_picker = ft.FilePicker()
+
+    page.services.extend([
+        playlist_cover_picker,
+        playlist_disc_picker,
+        playlist_tracks_picker,
+    ])
+
+    audio_screen_state = {
+    "restricted": False,
+    "should_resume": False,
+}
+
+
+    async def change_audio_screen_state(restricted):
+        if restricted:
+            if audio_screen_state["restricted"]:
+                return
+
+            audio_screen_state["restricted"] = True
+
+            audio_screen_state["should_resume"] = audio_manager.is_playing
+
+            if audio_screen_state["should_resume"]:
+                await audio_manager.fade_volume(0.0)
+                await audio_manager.pause()
+
+        else:
+            if not audio_screen_state["restricted"]:
+                return
+
+            audio_screen_state["restricted"] = False
+
+            should_resume = audio_screen_state["should_resume"]
+            audio_screen_state["should_resume"] = False
+
+            if should_resume:
+                if not audio_manager.is_playing:
+                    await audio_manager.play()
+
+                await audio_manager.fade_volume(audio_manager.volume)
+
+
+    def set_audio_screen_state(restricted):
+        page.run_task(change_audio_screen_state, restricted)
     
     def notify(message, error=False):
         show_notification(page, message, error)
@@ -64,17 +116,22 @@ async def main(page: ft.Page):
 
 
     def show_home():
+        set_audio_screen_state(False)
+
         render_home(
             page=page,
             show_create=show_create,
             show_import=show_import,
             open_project=open_project,
             show_documentation=show_documentation,
-            show_app_settings=show_app_settings
+            show_app_settings=show_app_settings,
+            show_playlist=show_playlist,
         )
 
 
     def show_create():
+        set_audio_screen_state(False)
+
         render_create(
             page=page,
             show_home=show_home,
@@ -88,6 +145,8 @@ async def main(page: ft.Page):
 
 
     def show_import():
+        set_audio_screen_state(False)
+
         render_import(
             page=page,
             show_home=show_home,
@@ -101,6 +160,8 @@ async def main(page: ft.Page):
 
 
     def show_images(project_path):
+        set_audio_screen_state(False)
+
         render_images(
             page=page,
             project_path=project_path,
@@ -114,6 +175,8 @@ async def main(page: ft.Page):
 
 
     def show_dialogues(project_path):
+        set_audio_screen_state(False)
+
         render_dialogues(
             page=page,
             project_path=project_path,
@@ -127,6 +190,8 @@ async def main(page: ft.Page):
 
 
     def show_properties(project_path):
+        set_audio_screen_state(True)
+
         render_properties(
             page=page,
             project_path=project_path,
@@ -140,6 +205,8 @@ async def main(page: ft.Page):
 
 
     def show_audio(project_path):
+        set_audio_screen_state(True)
+
         render_audio(
             page=page,
             project_path=project_path,
@@ -152,6 +219,8 @@ async def main(page: ft.Page):
         )
 
     def show_project_info(project_path):
+        set_audio_screen_state(False)
+
         render_project_info(
             page=page,
             project_path=project_path,
@@ -164,6 +233,8 @@ async def main(page: ft.Page):
         )
 
     def open_theme_editor(theme_name=None):
+        set_audio_screen_state(False)
+
         render_theme_editor(
             page=page,
             show_app_settings=show_app_settings,
@@ -172,13 +243,31 @@ async def main(page: ft.Page):
 
 
     def show_app_settings():
+        set_audio_screen_state(False)
+
         render_app_settings(
             page=page,
             show_home=show_home,
             open_theme_editor=open_theme_editor,
         )
+
+    def show_playlist():
+        set_audio_screen_state(False)
+
+        render_playlist(
+            page=page,
+            audio_manager=audio_manager,
+            playlist_manager=playlist_manager,
+            cover_picker=playlist_cover_picker,
+            disc_picker=playlist_disc_picker,
+            tracks_picker=playlist_tracks_picker,
+            notify=notify,
+            on_back=show_home,
+        )
     
     def open_project(path):
+        set_audio_screen_state(False)
+        
         path = Path(path)
         nonlocal current_project
         current_project = path
@@ -212,6 +301,8 @@ async def main(page: ft.Page):
         )
 
     def show_settings(project_path):
+        set_audio_screen_state(False)
+
         render_settings(
             page=page,
             project_path=project_path,
@@ -225,6 +316,7 @@ async def main(page: ft.Page):
 
 
     def show_documentation(initial_doc=None, on_back=None):
+        set_audio_screen_state(False)
         page.scroll = None
 
         render_documentation(

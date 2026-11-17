@@ -9,7 +9,15 @@ from components.project_card import project_card
 import theme
 
 
-def show_home(page: ft.Page, show_create, show_import, open_project, show_documentation=None, show_app_settings=None):
+def show_home(
+    page: ft.Page,
+    show_create,
+    show_import,
+    open_project,
+    show_documentation=None,
+    show_app_settings=None,
+    show_playlist=None,
+):
     # render the application home screen
 
     page.clean()
@@ -86,6 +94,19 @@ def show_home(page: ft.Page, show_create, show_import, open_project, show_docume
             lambda e: show_import(),
         )
     )
+
+    if show_playlist:
+        grid.controls.append(
+            project_card(
+                "Playlist",
+                ft.Icon(
+                    ft.Icons.MUSIC_NOTE,
+                    size=60,
+                    color=theme.ACCENT,
+                ),
+                lambda e: show_playlist(),
+            )
+        )
 
     if show_documentation:
         grid.controls.append(

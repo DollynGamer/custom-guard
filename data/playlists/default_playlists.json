@@ -1,0 +1,68 @@
+{
+    "version": 1,
+    "playlists": [
+        {
+            "id": "frickbears",
+            "name": "Frickbear's 3 Original SoundTrack",
+            "album": "frickbears.png",
+            "disc": "frickbears.png",
+            "tracks": [
+                {
+                    "title": "Title Theme",
+                    "composer": "Jackbox Party Pack 8",
+                    "file": "Mus Title Theme.mp3"
+                },
+                {
+                    "title": "Night 1",
+                    "composer": "Revelations: Persona",
+                    "file": "Mus Night 1.mp3"
+                },
+                {
+                    "title": "Fredbear Battle",
+                    "composer": "RedTV53",
+                    "file": "Mus Fredbear Battle.mp3"
+                },
+                {
+                    "title": "End Credits",
+                    "composer": "Jackbox Party Pack 8",
+                    "file": "Mus End Credits.mp3"
+                },
+                {
+                    "title": "Custom Night Menu",
+                    "composer": "Candies n' Curses",
+                    "file": "Mus Custom Night Menu.mp3"
+                },
+                {
+                    "title": "Custom Night A",
+                    "composer": "Revelations: Persona",
+                    "file": "Mus Custom Night A.mp3"
+                },
+                {
+                    "title": "Extras Menu",
+                    "composer": "Mario Artist: Paint Studio",
+                    "file": "Mus Extras Menu.mp3"
+                },
+                {
+                    "title": "FLD Title",
+                    "composer": "Jackbox Party Pack 8",
+                    "file": "Mus FLD Title.mp3"
+                },
+                {
+                    "title": "FLD Opening",
+                    "composer": "Jackbox Party Pack 8",
+                    "file": "Mus FLD Opening.mp3"
+                },
+                {
+                    "title": "FLD Guard Select",
+                    "composer": "RedTV53",
+                    "file": "Mus FLD Guard Select.mp3"
+                },
+                {
+                    "title": "Angels Sanctum",
+                    "composer": "Revelations: Persona",
+                    "file": "Mus Angels Sanctum.mp3"
+                }
+            ]
+        }
+    ]
+}

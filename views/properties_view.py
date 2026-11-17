@@ -16,7 +16,7 @@ from views.properties.dialogue_editors import make_dialogue_single_editor, make_
 from views.properties.audio_editors import make_audio_editor, make_music_list_editor
 from views.properties.fld_editor import make_fld_editor
 from views.properties.ability_editor import make_ability_editor
-from theme import ACCENT, BUTTON, MUTED, PANEL, TEXT, DISABLED_BUTTON, DISABLED_TEXT
+import theme
 
 
 def show_properties(page: ft.Page, project_path, open_project, notify, show_documentation=None):
@@ -161,31 +161,31 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
     status_text = ft.Text(
         "Unsaved changes" if dirty else "All changes saved",
-        color=ACCENT if dirty else MUTED,
+        color=theme.ACCENT if dirty else theme.MUTED,
         size=12,
     )
 
     save_button = ft.Button(
         content="Save Changes",
         icon=ft.Icons.SAVE,
-        bgcolor=DISABLED_BUTTON,
-        color=DISABLED_TEXT,
+        bgcolor=theme.DISABLED_BUTTON,
+        color=theme.DISABLED_TEXT,
         disabled=True,
     )
 
     discard_button = ft.Button(
         content="Discard Changes",
         icon=ft.Icons.UNDO,
-        bgcolor=DISABLED_BUTTON,
-        color=DISABLED_TEXT,
+        bgcolor=theme.DISABLED_BUTTON,
+        color=theme.DISABLED_TEXT,
         disabled=True,
     )
 
     restore_button = ft.Button(
         content="Restore Previous",
         icon=ft.Icons.RESTORE,
-        bgcolor=DISABLED_BUTTON,
-        color=DISABLED_TEXT,
+        bgcolor=theme.DISABLED_BUTTON,
+        color=theme.DISABLED_TEXT,
         disabled=True,
     )
 
@@ -272,15 +272,15 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
             restore_button,
         ):
             button.bgcolor = (
-                DISABLED_BUTTON
+                theme.DISABLED_BUTTON
                 if button.disabled
-                else BUTTON
+                else theme.BUTTON
             )
 
             button.color = (
-                DISABLED_TEXT
+                theme.DISABLED_TEXT
                 if button.disabled
-                else TEXT
+                else theme.TEXT
             )
 
             button.update()
@@ -366,9 +366,9 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         )
 
         status_text.color = (
-            ACCENT
+            theme.ACCENT
             if dirty
-            else MUTED
+            else theme.MUTED
         )
 
         if any(
@@ -685,7 +685,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
             return ft.Switch(
                 value=switch_value,
                 disabled=disabled,
-                active_color=ACCENT,
+                active_color=theme.ACCENT,
                 on_change=lambda e: update_property_value(
                     name,
                     e.control.value,
@@ -704,9 +704,9 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                 disabled=disabled,
                 dense=True,
                 text_size=14,
-                border_color=BUTTON,
-                focused_border_color=ACCENT,
-                color=TEXT,
+                border_color=theme.BUTTON,
+                focused_border_color=theme.ACCENT,
+                color=theme.TEXT,
                 expand=True,
             )
 
@@ -769,9 +769,9 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                 min_lines=3,
                 max_lines=10,
                 text_size=13,
-                border_color=BUTTON,
-                focused_border_color=ACCENT,
-                color=TEXT,
+                border_color=theme.BUTTON,
+                focused_border_color=theme.ACCENT,
+                color=theme.TEXT,
                 expand=True,
             )
 
@@ -797,7 +797,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
         return ft.Text(
             repr(value),
-            color=MUTED,
+            color=theme.MUTED,
             size=13,
         )
 
@@ -825,12 +825,12 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                 controls=[
                     ft.Icon(
                         ft.Icons.WARNING_AMBER,
-                        color=ACCENT,
+                        color=theme.ACCENT,
                         size=17,
                     ),
                     ft.Text(
                         "Unrecognized",
-                        color=ACCENT,
+                        color=theme.ACCENT,
                         size=11,
                     ),
                 ],
@@ -841,7 +841,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         if known:
             activation = ft.Switch(
                 value=enabled,
-                active_color=ACCENT,
+                active_color=theme.ACCENT,
                 on_change=lambda e, n=name: toggle_property(
                     n,
                     e.control.value,
@@ -873,7 +873,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                                     "label",
                                     name.replace("_", " ").title(),
                                 ) if definition else name,
-                                color=TEXT,
+                                color=theme.TEXT,
                                 size=15,
                                 weight=ft.FontWeight.BOLD,
                             ),
@@ -888,7 +888,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                                             )
                                             if definition.get(key) is not None
                                         ),
-                                        color=MUTED,
+                                        color=theme.MUTED,
                                         size=11,
                                     )
                                 ]
@@ -902,7 +902,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                     ),
                     ft.Text(
                         description or definition["type"],
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
                 ],
@@ -917,11 +917,11 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
         return ft.Container(
             padding=16,
-            bgcolor=PANEL,
+            bgcolor=theme.PANEL,
             border_radius=10,
             border=ft.Border.all(
                 1,
-                BUTTON,
+                theme.BUTTON,
             ),
             content=ft.Column(
                 spacing=12,
@@ -983,11 +983,11 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
             content_column.controls.append(
                 ft.Container(
                     padding=25,
-                    bgcolor=PANEL,
+                    bgcolor=theme.PANEL,
                     border_radius=10,
                     content=ft.Text(
                         "No properties in this category.",
-                        color=MUTED,
+                        color=theme.MUTED,
                     ),
                 )
             )
@@ -1009,15 +1009,15 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
             ),
             border_radius=8,
             bgcolor=(
-                ACCENT
+                theme.ACCENT
                 if selected_category == key
-                else BUTTON
+                else theme.BUTTON
             ),
             ink=True,
             on_click=lambda e, k=key: render_category(k),
             content=ft.Text(
                 label,
-                color=TEXT,
+                color=theme.TEXT,
                 size=13,
                 weight=ft.FontWeight.BOLD,
             ),
@@ -1115,9 +1115,9 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         )
 
         status_text.color = (
-            ACCENT
+            theme.ACCENT
             if dirty
-            else MUTED
+            else theme.MUTED
         )
 
         update_save_controls()
@@ -1145,7 +1145,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                     ft.IconButton(
                         icon=ft.Icons.MENU_BOOK,
                         tooltip="Documentation",
-                        icon_color=ACCENT,
+                        icon_color=theme.ACCENT,
                         on_click=lambda e: (
                             show_documentation()
                             if show_documentation else None
@@ -1191,9 +1191,9 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
             spacing=18,
             controls=[
                 header,
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
                 category_navigation,
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
                 content_column,
                 footer,
             ],

@@ -16,7 +16,7 @@ from core.asset_manager import (
 
 from core.project_manager import TEMPLATE_PATH
 from core.backup_manager import get_asset_backup
-from theme import ACCENT, AVAILABLE, BACKGROUND, BUTTON, MUTED, PANEL, TEXT, DANGER, DANGER_TEXT, MISSING, DISABLED_BUTTON, DISABLED_TEXT
+import theme
 
 def show_guard_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
     project_path = Path(project_path)
@@ -58,7 +58,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
 
         selected_file = ft.Text(
             "No image selected.",
-            color=MUTED,
+            color=theme.MUTED,
             size=13,
             selectable=True,
         )
@@ -95,9 +95,9 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                 )
 
                 import_button.disabled = False
-                import_button.bgcolor = BUTTON
-                import_button.color = TEXT
-                import_button.content.color = TEXT
+                import_button.bgcolor = theme.BUTTON
+                import_button.color = theme.TEXT
+                import_button.content.color = theme.TEXT
 
                 page.update()
 
@@ -131,20 +131,20 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
         import_button = ft.Button(
             content=ft.Text(
                 "Import Image",
-                color=DISABLED_TEXT,
+                color=theme.DISABLED_TEXT,
                 weight=ft.FontWeight.W_500,
             ),
             on_click=confirm,
             disabled=True,
-            bgcolor=DISABLED_BUTTON,
-            color=DISABLED_TEXT,
+            bgcolor=theme.DISABLED_BUTTON,
+            color=theme.DISABLED_TEXT,
         )
 
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
                 f"Import {definition.label}",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Column(
                 tight=True,
@@ -153,15 +153,15 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                     ft.Text(
                         "Select a PNG image to replace "
                         "the current asset.",
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
 
                     ft.Button(
                         content="Browse...",
                         icon=ft.Icons.FOLDER_OPEN,
                         on_click=browse_image,
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                     ),
 
                     selected_file,
@@ -222,14 +222,14 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
             modal=True,
             title=ft.Text(
                 "Restore Default Image?",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Text(
                 f"This will replace {definition.label} with "
                 "the original template image.\n\n"
                 "The current image will be preserved as "
                 "the previous version when possible.",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             actions=[
                 ft.TextButton(
@@ -238,8 +238,8 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                 ),
                 ft.Button(
                     content="Restore Default",
-                    bgcolor=DANGER,
-                    color=DANGER_TEXT,
+                    bgcolor=theme.DANGER,
+                    color=theme.DANGER_TEXT,
                     on_click=confirm,
                 ),
             ],
@@ -270,7 +270,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
             preview = ft.Icon(
                 ft.Icons.IMAGE_NOT_SUPPORTED,
                 size=55,
-                color=MUTED,
+                color=theme.MUTED,
             )
 
         if definition.width is None:
@@ -281,7 +281,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
             )
 
         return ft.Container(
-            bgcolor=PANEL,
+            bgcolor=theme.PANEL,
             border_radius=12,
             padding=16,
             content=ft.Column(
@@ -290,7 +290,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                     ft.Container(
                         height=165,
                         alignment=ft.Alignment(0, 0),
-                        bgcolor=BACKGROUND,
+                        bgcolor=theme.BACKGROUND,
                         border_radius=8,
                         content=preview,
                     ),
@@ -299,28 +299,28 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                         definition.label,
                         size=17,
                         weight=ft.FontWeight.BOLD,
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
 
                     ft.Text(
                         "Required"
                         if definition.required
                         else "Optional",
-                        color=ACCENT
+                        color=theme.ACCENT
                         if definition.required
-                        else MUTED,
+                        else theme.MUTED,
                         size=12,
                     ),
 
                     ft.Text(
                         "Available" if exists else "Missing",
-                        color=AVAILABLE if exists else MISSING,
+                        color=theme.AVAILABLE if exists else theme.MISSING,
                         size=12,
                     ),
 
                     ft.Text(
                         resolution,
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
 
@@ -332,22 +332,22 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                                 content="Import Image",
                                 on_click=lambda e, d=definition:
                                     open_import_dialog(d),
-                                bgcolor=BUTTON,
-                                color=TEXT,
+                                bgcolor=theme.BUTTON,
+                                color=theme.TEXT,
                                 width=float("inf"),
                             ),
 
                             ft.Button(
                                 content=ft.Text(
                                     "Restore Previous",
-                                    color=TEXT if has_backup else DISABLED_TEXT,
+                                    color=theme.TEXT if has_backup else theme.DISABLED_TEXT,
                                     weight=ft.FontWeight.W_500,
                                 ),
                                 on_click=lambda e, d=definition:
                                     restore_previous_asset(d),
                                 disabled=not has_backup,
-                                bgcolor=BUTTON if has_backup else DISABLED_BUTTON,
-                                color=TEXT if has_backup else DISABLED_TEXT,
+                                bgcolor=theme.BUTTON if has_backup else theme.DISABLED_BUTTON,
+                                color=theme.TEXT if has_backup else theme.DISABLED_TEXT,
                                 width=float("inf"),
                             ),
 
@@ -355,8 +355,8 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                                 content="Restore Default",
                                 on_click=lambda e, d=definition:
                                     restore_asset(d),
-                                bgcolor=DANGER,
-                                color=DANGER_TEXT,
+                                bgcolor=theme.DANGER,
+                                color=theme.DANGER_TEXT,
                                 width=float("inf"),
                             ),
                         ],
@@ -397,7 +397,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
                                     tooltip="Documentation",
-                                    icon_color=ACCENT,
+                                    icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
                                         if show_documentation else None
@@ -415,11 +415,11 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
 
                 ft.Text(
                     "Manage your guard's visual assets.",
-                    color=MUTED,
+                    color=theme.MUTED,
                     size=14,
                 ),
 
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
 
                 grid,
             ],

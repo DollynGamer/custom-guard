@@ -20,7 +20,7 @@ from core.cutscene_manager import (
     remove_extra_cutscene,
 )
 from core.project_manager import TEMPLATE_PATH
-from theme import (ACCENT, AVAILABLE, BACKGROUND, BUTTON, DANGER, DANGER_TEXT, DISABLED_BUTTON, DISABLED_TEXT, MISSING, MUTED, PANEL, TEXT)
+import theme
 
 
 def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
@@ -166,8 +166,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             left_button = ft.IconButton(
                 icon=ft.Icons.CHEVRON_LEFT,
                 icon_size=36,
-                icon_color=TEXT,
-                bgcolor=PANEL,
+                icon_color=theme.TEXT,
+                bgcolor=theme.PANEL,
                 tooltip="Previous pose",
                 on_click=lambda e: change_frame(-1),
             )
@@ -175,8 +175,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             right_button = ft.IconButton(
                 icon=ft.Icons.CHEVRON_RIGHT,
                 icon_size=36,
-                icon_color=TEXT,
-                bgcolor=PANEL,
+                icon_color=theme.TEXT,
+                bgcolor=theme.PANEL,
                 tooltip="Next pose",
                 on_click=lambda e: change_frame(1),
             )
@@ -233,7 +233,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             modal=True,
             title=ft.Text(
                 f"{asset['label']} - Preview",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Container(
                 width=850,
@@ -260,7 +260,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         selected_file = ft.Text(
             "No image selected.",
-            color=MUTED,
+            color=theme.MUTED,
             size=13,
             selectable=True,
         )
@@ -268,15 +268,15 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         def update_import_button(enabled):
             import_button.disabled = not enabled
             import_button.bgcolor = (
-                BUTTON if enabled else DISABLED_BUTTON
+                theme.BUTTON if enabled else theme.DISABLED_BUTTON
             )
             import_button.color = (
-                TEXT if enabled else DISABLED_TEXT
+                theme.TEXT if enabled else theme.DISABLED_TEXT
             )
 
             if isinstance(import_button.content, ft.Text):
                 import_button.content.color = (
-                    TEXT if enabled else DISABLED_TEXT
+                    theme.TEXT if enabled else theme.DISABLED_TEXT
                 )
 
             page.update()
@@ -343,20 +343,20 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         import_button = ft.Button(
             content=ft.Text(
                 "Import Image",
-                color=DISABLED_TEXT,
+                color=theme.DISABLED_TEXT,
                 weight=ft.FontWeight.W_500,
             ),
             on_click=confirm,
             disabled=True,
-            bgcolor=DISABLED_BUTTON,
-            color=DISABLED_TEXT,
+            bgcolor=theme.DISABLED_BUTTON,
+            color=theme.DISABLED_TEXT,
         )
 
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
                 f"Import {asset['label']}",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Column(
                 tight=True,
@@ -367,14 +367,14 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                         f"the current image.\n\n"
                         f"Required resolution: "
                         f"{asset['width']} x {asset['height']}px.",
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
                     ft.Button(
                         content="Browse...",
                         icon=ft.Icons.FOLDER_OPEN,
                         on_click=browse_image,
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                     ),
                     selected_file,
                 ],
@@ -429,14 +429,14 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             modal=True,
             title=ft.Text(
                 "Restore Default Cutscene?",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Text(
                 f"This will replace {asset['label']} with "
                 "the original template image.\n\n"
                 "The current image will be preserved as "
                 "the previous version when possible.",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             actions=[
                 ft.TextButton(
@@ -445,8 +445,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 ),
                 ft.Button(
                     content="Restore Default",
-                    bgcolor=DANGER,
-                    color=DANGER_TEXT,
+                    bgcolor=theme.DANGER,
+                    color=theme.DANGER_TEXT,
                     on_click=confirm,
                 ),
             ],
@@ -466,7 +466,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         selected_file = ft.Text(
             "No image selected.",
-            color=MUTED,
+            color=theme.MUTED,
             size=13,
             selectable=True,
         )
@@ -474,15 +474,15 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         def update_add_button(enabled):
             add_button.disabled = not enabled
             add_button.bgcolor = (
-                BUTTON if enabled else DISABLED_BUTTON
+                theme.BUTTON if enabled else theme.DISABLED_BUTTON
             )
             add_button.color = (
-                TEXT if enabled else DISABLED_TEXT
+                theme.TEXT if enabled else theme.DISABLED_TEXT
             )
 
             if isinstance(add_button.content, ft.Text):
                 add_button.content.color = (
-                    TEXT if enabled else DISABLED_TEXT
+                    theme.TEXT if enabled else theme.DISABLED_TEXT
                 )
 
             page.update()
@@ -549,20 +549,20 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         add_button = ft.Button(
             content=ft.Text(
                 "Add Image",
-                color=DISABLED_TEXT,
+                color=theme.DISABLED_TEXT,
                 weight=ft.FontWeight.W_500,
             ),
             on_click=confirm,
             disabled=True,
-            bgcolor=DISABLED_BUTTON,
-            color=DISABLED_TEXT,
+            bgcolor=theme.DISABLED_BUTTON,
+            color=theme.DISABLED_TEXT,
         )
 
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
                 f"Add {label}",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Column(
                 tight=True,
@@ -571,14 +571,14 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                     ft.Text(
                         "Select a PNG image to add to your project.\n\n"
                         "Required resolution: 640 x 256px.",
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
                     ft.Button(
                         content="Browse...",
                         icon=ft.Icons.FOLDER_OPEN,
                         on_click=browse_image,
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                     ),
                     selected_file,
                 ],
@@ -600,7 +600,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         selected_file = ft.Text(
             "No image selected.",
-            color=MUTED,
+            color=theme.MUTED,
             size=13,
             selectable=True,
         )
@@ -608,15 +608,15 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         def update_import_button(enabled):
             import_button.disabled = not enabled
             import_button.bgcolor = (
-                BUTTON if enabled else DISABLED_BUTTON
+                theme.BUTTON if enabled else theme.DISABLED_BUTTON
             )
             import_button.color = (
-                TEXT if enabled else DISABLED_TEXT
+                theme.TEXT if enabled else theme.DISABLED_TEXT
             )
 
             if isinstance(import_button.content, ft.Text):
                 import_button.content.color = (
-                    TEXT if enabled else DISABLED_TEXT
+                    theme.TEXT if enabled else theme.DISABLED_TEXT
                 )
 
             page.update()
@@ -683,20 +683,20 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         import_button = ft.Button(
             content=ft.Text(
                 "Replace Image",
-                color=DISABLED_TEXT,
+                color=theme.DISABLED_TEXT,
                 weight=ft.FontWeight.W_500,
             ),
             on_click=confirm,
             disabled=True,
-            bgcolor=DISABLED_BUTTON,
-            color=DISABLED_TEXT,
+            bgcolor=theme.DISABLED_BUTTON,
+            color=theme.DISABLED_TEXT,
         )
 
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
                 f"Replace {asset['label']}",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Column(
                 tight=True,
@@ -707,14 +707,14 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                         "Required resolution: 640 x 256px.\n"
                         "The current image will be saved as "
                         "the previous version.",
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
                     ft.Button(
                         content="Browse...",
                         icon=ft.Icons.FOLDER_OPEN,
                         on_click=browse_image,
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                     ),
                     selected_file,
                 ],
@@ -768,14 +768,14 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             modal=True,
             title=ft.Text(
                 "Remove Extra?",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Text(
                 f"Are you sure you want to remove "
                 f"{asset['filename']}?\n\n"
                 "This will permanently remove the image "
                 "and its previous-version backup.",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             actions=[
                 ft.TextButton(
@@ -784,8 +784,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 ),
                 ft.Button(
                     content="Remove Image",
-                    bgcolor=DANGER,
-                    color=DANGER_TEXT,
+                    bgcolor=theme.DANGER,
+                    color=theme.DANGER_TEXT,
                     on_click=confirm,
                 ),
             ],
@@ -813,7 +813,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             preview = ft.Icon(
                 ft.Icons.IMAGE_NOT_SUPPORTED,
                 size=55,
-                color=MUTED,
+                color=theme.MUTED,
             )
 
         background_text = (
@@ -823,7 +823,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         )
 
         return ft.Container(
-            bgcolor=PANEL,
+            bgcolor=theme.PANEL,
             border_radius=12,
             padding=16,
             content=ft.Column(
@@ -833,7 +833,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                     ft.Container(
                         height=165,
                         alignment=ft.Alignment(0, 0),
-                        bgcolor=BACKGROUND,
+                        bgcolor=theme.BACKGROUND,
                         border_radius=8,
                         content=preview,
                     ),
@@ -842,25 +842,25 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                         asset["label"],
                         size=17,
                         weight=ft.FontWeight.BOLD,
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
 
                     ft.Text(
                         "Available" if exists else "Missing",
-                        color=AVAILABLE if exists else MISSING,
+                        color=theme.AVAILABLE if exists else theme.MISSING,
                         size=12,
                     ),
 
                     ft.Text(
                         f"Resolution: {asset['width']} x "
                         f"{asset['height']}px",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
 
                     ft.Text(
                         background_text,
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=11,
                     ),
 
@@ -878,8 +878,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                             content="Preview",
                                             on_click=lambda e, a=asset: preview_cutscene(a),
                                             disabled=not exists,
-                                            bgcolor=BUTTON if exists else DISABLED_BUTTON,
-                                            color=TEXT if exists else DISABLED_TEXT,
+                                            bgcolor=theme.BUTTON if exists else theme.DISABLED_BUTTON,
+                                            color=theme.TEXT if exists else theme.DISABLED_TEXT,
                                             width=float("inf"),
                                         )
                                     ]
@@ -890,8 +890,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                 ft.Button(
                                     content="Import Image",
                                     on_click=lambda e, a=asset: open_import_dialog(a),
-                                    bgcolor=BUTTON,
-                                    color=TEXT,
+                                    bgcolor=theme.BUTTON,
+                                    color=theme.TEXT,
                                     width=(
                                         250
                                         if asset["filename"] in ("endphoto.png", "heldfiles.png")
@@ -902,13 +902,13 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                 ft.Button(
                                     content=ft.Text(
                                         "Restore Previous",
-                                        color=TEXT if has_backup else DISABLED_TEXT,
+                                        color=theme.TEXT if has_backup else theme.DISABLED_TEXT,
                                         weight=ft.FontWeight.W_500,
                                     ),
                                     on_click=lambda e, a=asset: restore_previous_asset(a),
                                     disabled=not has_backup,
-                                    bgcolor=BUTTON if has_backup else DISABLED_BUTTON,
-                                    color=TEXT if has_backup else DISABLED_TEXT,
+                                    bgcolor=theme.BUTTON if has_backup else theme.DISABLED_BUTTON,
+                                    color=theme.TEXT if has_backup else theme.DISABLED_TEXT,
                                     width=(
                                         250
                                         if asset["filename"] in ("endphoto.png", "heldfiles.png")
@@ -919,8 +919,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                 ft.Button(
                                     content="Restore Default",
                                     on_click=lambda e, a=asset: restore_asset(a),
-                                    bgcolor=DANGER,
-                                    color=DANGER_TEXT,
+                                    bgcolor=theme.DANGER,
+                                    color=theme.DANGER_TEXT,
                                     width=(
                                         250
                                         if asset["filename"] in ("endphoto.png", "heldfiles.png")
@@ -950,7 +950,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         )
 
         return ft.Container(
-            bgcolor=PANEL,
+            bgcolor=theme.PANEL,
             border_radius=12,
             padding=16,
             content=ft.Column(
@@ -961,7 +961,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                     ft.Container(
                         height=165,
                         alignment=ft.Alignment(0, 0),
-                        bgcolor=BACKGROUND,
+                        bgcolor=theme.BACKGROUND,
                         border_radius=8,
                         content=preview,
                     ),
@@ -971,20 +971,20 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                         asset["filename"],
                         size=16,
                         weight=ft.FontWeight.BOLD,
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
 
                     # extra type
                     ft.Text(
                         asset["label"],
-                        color=ACCENT,
+                        color=theme.ACCENT,
                         size=12,
                     ),
 
                     # resolution
                     ft.Text(
                         "Resolution: 640 x 256px",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
 
@@ -1001,8 +1001,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                     content="Replace Image",
                                     on_click=lambda e, a=asset:
                                         open_import_extra_dialog(a),
-                                    bgcolor=BUTTON,
-                                    color=TEXT,
+                                    bgcolor=theme.BUTTON,
+                                    color=theme.TEXT,
                                     width=250,
                                 ),
 
@@ -1010,8 +1010,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                     content=ft.Text(
                                         "Restore Previous",
                                         color=(
-                                            TEXT if has_backup
-                                            else DISABLED_TEXT
+                                            theme.TEXT if has_backup
+                                            else theme.DISABLED_TEXT
                                         ),
                                         weight=ft.FontWeight.W_500,
                                     ),
@@ -1019,12 +1019,12 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                         restore_previous_extra(a),
                                     disabled=not has_backup,
                                     bgcolor=(
-                                        BUTTON if has_backup
-                                        else DISABLED_BUTTON
+                                        theme.BUTTON if has_backup
+                                        else theme.DISABLED_BUTTON
                                     ),
                                     color=(
-                                        TEXT if has_backup
-                                        else DISABLED_TEXT
+                                        theme.TEXT if has_backup
+                                        else theme.DISABLED_TEXT
                                     ),
                                     width=250,
                                 ),
@@ -1033,8 +1033,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                     content="Remove Image",
                                     on_click=lambda e, a=asset:
                                         remove_extra(a),
-                                    bgcolor=DANGER,
-                                    color=DANGER_TEXT,
+                                    bgcolor=theme.DANGER,
+                                    color=theme.DANGER_TEXT,
                                     width=250,
                                 ),
                             ],
@@ -1082,7 +1082,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                         "Extra",
                         size=22,
                         weight=ft.FontWeight.BOLD,
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
                 ],
             ),
@@ -1090,7 +1090,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             ft.Text(
                 "Manage custom Michael and Vanny images. "
                 "You can add as many as you want.",
-                color=MUTED,
+                color=theme.MUTED,
                 size=14,
             ),
 
@@ -1103,8 +1103,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                         icon=ft.Icons.ADD,
                         on_click=lambda e:
                             open_add_extra_dialog("extramichael"),
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                     ),
 
                     ft.Button(
@@ -1112,8 +1112,8 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                         icon=ft.Icons.ADD,
                         on_click=lambda e:
                             open_add_extra_dialog("extravanny"),
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                     ),
                 ],
             ),
@@ -1125,7 +1125,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
     else:
         extra_section.controls.append(
             ft.Container(
-                bgcolor=PANEL,
+                bgcolor=theme.PANEL,
                 border_radius=12,
                 padding=24,
                 content=ft.Column(
@@ -1135,11 +1135,11 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                         ft.Icon(
                             ft.Icons.IMAGE_NOT_SUPPORTED,
                             size=40,
-                            color=MUTED,
+                            color=theme.MUTED,
                         ),
                         ft.Text(
                             "No extra images yet.",
-                            color=MUTED,
+                            color=theme.MUTED,
                             size=14,
                         ),
                     ],
@@ -1164,7 +1164,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
                                     tooltip="Documentation",
-                                    icon_color=ACCENT,
+                                    icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
                                         if show_documentation else None
@@ -1182,22 +1182,22 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
                 ft.Text(
                     "Manage your guard's cutscene images.",
-                    color=MUTED,
+                    color=theme.MUTED,
                     size=14,
                 ),
 
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
 
                 ft.Text(
                     "Cutscenes",
                     size=22,
                     weight=ft.FontWeight.BOLD,
-                    color=TEXT,
+                    color=theme.TEXT,
                 ),
 
                 standard_grid,
 
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
 
                 extra_section,
             ],

@@ -2,7 +2,7 @@ import flet as ft
 
 from core.documentation_manager import DocumentationManager
 from components.documentation_viewer import DocumentationViewer
-from theme import ACCENT, DISABLED_BUTTON
+import theme
 
 
 CATEGORY_NAMES = {
@@ -29,7 +29,7 @@ def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
         prefix_icon=ft.Icons.SEARCH,
         dense=True,
         border_radius=8,
-        border_color=ACCENT,
+        border_color=theme.ACCENT,
         on_change=lambda e: update_document_list(e.control.value),
     )
 
@@ -88,7 +88,7 @@ def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
                         category_title,
                         size=12,
                         weight=ft.FontWeight.BOLD,
-                        color=ACCENT,
+                        color=theme.ACCENT,
                     ),
                     padding=ft.Padding.only(
                         left=12,
@@ -139,7 +139,7 @@ def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
     sidebar = ft.Container(
         width=260,
         padding=16,
-        bgcolor=DISABLED_BUTTON,
+        bgcolor=theme.DISABLED_BUTTON,
         border_radius=10,
         content=ft.Column(
             expand=True,
@@ -154,7 +154,7 @@ def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
     main_content = ft.Container(
         expand=True,
         padding=20,
-        bgcolor=DISABLED_BUTTON,
+        bgcolor=theme.DISABLED_BUTTON,
         border_radius=10,
         content=viewer.build(),
     )

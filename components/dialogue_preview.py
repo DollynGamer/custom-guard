@@ -3,7 +3,7 @@ from pathlib import Path
 import flet as ft
 from PIL import Image, ImageFont
 
-from theme import BACKGROUND, DIALOG_NAME, DIALOG_TEXT
+import theme
 
 ASSETS_ROOT = Path(__file__).resolve().parent.parent / "assets"
 DIALOG_PATH = ASSETS_ROOT / "dialog"
@@ -185,7 +185,7 @@ def make_character_controls(text):
             ft.Text(
                 character,
                 font_family=FONT_FAMILY,
-                color=DIALOG_TEXT,
+                color=theme.DIALOG_TEXT,
                 size=18,
                 no_wrap=True,
             )
@@ -243,7 +243,7 @@ def make_dialogue_preview(speaker, dialogue_text, project_path=None, width=PREVI
                 content=ft.Text(
                     speaker,
                     font_family=FONT_FAMILY,
-                    color=DIALOG_NAME,
+                    color=theme.DIALOG_NAME,
                     size=18,
                     no_wrap=True,
                     overflow=ft.TextOverflow.ELLIPSIS,

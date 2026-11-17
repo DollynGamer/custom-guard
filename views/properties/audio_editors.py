@@ -1,6 +1,6 @@
 import flet as ft
 
-from theme import ACCENT, BUTTON, MUTED, TEXT, BORDER
+import theme
 
 
 def make_audio_editor(value, disabled=False, on_change=None, on_play=None, on_pause=None, on_stop=None, on_volume_change=None):
@@ -27,15 +27,15 @@ def make_audio_editor(value, disabled=False, on_change=None, on_play=None, on_pa
         disabled=disabled,
         dense=True,
         text_size=14,
-        border_color=BUTTON,
-        focused_border_color=ACCENT,
-        color=TEXT,
+        border_color=theme.BUTTON,
+        focused_border_color=theme.ACCENT,
+        color=theme.TEXT,
         expand=True,
     )
 
     volume_label = ft.Text(
         f"{volume * 100:g}%",
-        color=ACCENT,
+        color=theme.ACCENT,
         size=13,
         weight=ft.FontWeight.BOLD,
     )
@@ -88,8 +88,8 @@ def make_audio_editor(value, disabled=False, on_change=None, on_play=None, on_pa
         max=1,
         divisions=100,
         value=volume,
-        active_color=ACCENT,
-        inactive_color=BUTTON,
+        active_color=theme.ACCENT,
+        inactive_color=theme.BUTTON,
         disabled=disabled,
         on_change=handle_volume_change,
     )
@@ -129,7 +129,7 @@ def make_audio_editor(value, disabled=False, on_change=None, on_play=None, on_pa
                 controls=[
                     ft.Text(
                         "Volume",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
                     volume_label,
@@ -280,7 +280,7 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
 
         card_title = ft.Text(
             f"{name or 'New Music'} - {original_name or 'Untitled'}",
-            color=TEXT,
+            color=theme.TEXT,
             size=15,
             weight=ft.FontWeight.BOLD,
             expand=True,
@@ -371,7 +371,7 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
 
         loop_switch = ft.Switch(
             value=loop_enabled,
-            active_color=ACCENT,
+            active_color=theme.ACCENT,
             disabled=disabled,
         )
 
@@ -467,13 +467,13 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
                     controls=[
                         ft.IconButton(
                             icon=ft.Icons.ARROW_UPWARD,
-                            icon_color=MUTED,
+                            icon_color=theme.MUTED,
                             disabled=disabled or index == 0,
                             on_click=lambda e: move_music(-1),
                         ),
                         ft.IconButton(
                             icon=ft.Icons.ARROW_DOWNWARD,
-                            icon_color=MUTED,
+                            icon_color=theme.MUTED,
                             disabled=disabled or index == len(music_items) - 1,
                             on_click=lambda e: move_music(1),
                         ),
@@ -532,7 +532,7 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
                     controls=[
                         ft.Text(
                             "Loop",
-                            color=TEXT,
+                            color=theme.TEXT,
                             weight=ft.FontWeight.BOLD,
                         ),
                         loop_switch,
@@ -550,15 +550,15 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
 
         return ft.Container(
             padding=16,
-            bgcolor=BORDER,
+            bgcolor=theme.BORDER,
             border_radius=10,
-            border=ft.Border.all(1, BUTTON),
+            border=ft.Border.all(1, theme.BUTTON),
             content=ft.Column(
                 spacing=14,
                 controls=[
                     header,
                     fields_grid,
-                    ft.Divider(color=BUTTON, height=1),
+                    ft.Divider(color=theme.BUTTON, height=1),
                     loop_section,
                     playback_buttons,
                 ],

@@ -14,7 +14,7 @@ from core.endscreen_manager import (
     restore_previous_endscreen,
 )
 from core.project_manager import TEMPLATE_PATH
-from theme import AVAILABLE, BACKGROUND, BUTTON, DANGER, DANGER_TEXT, DISABLED_BUTTON, DISABLED_TEXT, MISSING, MUTED, PANEL, TEXT, ACCENT
+import theme
 
 
 def show_endscreen_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
@@ -51,7 +51,7 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
 
         selected_file = ft.Text(
             "No image selected.",
-            color=MUTED,
+            color=theme.MUTED,
             size=13,
             selectable=True,
         )
@@ -87,9 +87,9 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                 )
 
                 import_button.disabled = False
-                import_button.bgcolor = BUTTON
-                import_button.color = TEXT
-                import_button.content.color = TEXT
+                import_button.bgcolor = theme.BUTTON
+                import_button.color = theme.TEXT
+                import_button.content.color = theme.EXT
 
                 page.update()
 
@@ -123,20 +123,20 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
         import_button = ft.Button(
             content=ft.Text(
                 "Import Image",
-                color=DISABLED_TEXT,
+                color=theme.DISABLED_TEXT,
                 weight=ft.FontWeight.W_500,
             ),
             on_click=confirm,
             disabled=True,
-            bgcolor=DISABLED_BUTTON,
-            color=DISABLED_TEXT,
+            bgcolor=theme.DISABLED_BUTTON,
+            color=theme.DISABLED_TEXT,
         )
 
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
                 f"Import {asset['label']}",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Column(
                 tight=True,
@@ -145,14 +145,14 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                     ft.Text(
                         "Select a PNG image to replace "
                         "the current End Screen.",
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
                     ft.Button(
                         content="Browse...",
                         icon=ft.Icons.FOLDER_OPEN,
                         on_click=browse_image,
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                     ),
                     selected_file,
                 ],
@@ -284,8 +284,8 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                             ft.IconButton(
                                 icon=ft.Icons.CHEVRON_LEFT,
                                 icon_size=36,
-                                icon_color=TEXT,
-                                bgcolor=PANEL,
+                                icon_color=theme.TEXT,
+                                bgcolor=theme.PANEL,
                                 on_click=lambda e: change_background(-1),
                                 tooltip="Previous background",
                             ),
@@ -293,8 +293,8 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                             ft.IconButton(
                                 icon=ft.Icons.CHEVRON_RIGHT,
                                 icon_size=36,
-                                icon_color=TEXT,
-                                bgcolor=PANEL,
+                                icon_color=theme.TEXT,
+                                bgcolor=theme.PANEL,
                                 on_click=lambda e: change_background(1),
                                 tooltip="Next background",
                             ),
@@ -311,7 +311,7 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
             modal=True,
             title=ft.Text(
                 f"{asset['label']} - Preview",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Container(
                 width=850,
@@ -371,14 +371,14 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
             modal=True,
             title=ft.Text(
                 "Restore Default End Screen?",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Text(
                 f"This will replace {asset['label']} with "
                 "the original template image.\n\n"
                 "The current image will be preserved as "
                 "the previous version when possible.",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             actions=[
                 ft.TextButton(
@@ -387,8 +387,8 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                 ),
                 ft.Button(
                     content="Restore Default",
-                    bgcolor=DANGER,
-                    color=DANGER_TEXT,
+                    bgcolor=theme.DANGER,
+                    color=theme.DANGER_TEXT,
                     on_click=confirm,
                 ),
             ],
@@ -416,11 +416,11 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
             preview = ft.Icon(
                 ft.Icons.IMAGE_NOT_SUPPORTED,
                 size=55,
-                color=MUTED,
+                color=theme.MUTED,
             )
 
         return ft.Container(
-            bgcolor=PANEL,
+            bgcolor=theme.PANEL,
             border_radius=12,
             padding=16,
             content=ft.Column(
@@ -429,7 +429,7 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                     ft.Container(
                         height=165,
                         alignment=ft.Alignment(0, 0),
-                        bgcolor=BACKGROUND,
+                        bgcolor=theme.BACKGROUND,
                         border_radius=8,
                         content=preview,
                     ),
@@ -438,24 +438,24 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                         asset["label"],
                         size=17,
                         weight=ft.FontWeight.BOLD,
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
 
                     ft.Text(
                         "Available" if exists else "Missing",
-                        color=AVAILABLE if exists else MISSING,
+                        color=theme.AVAILABLE if exists else theme.MISSING,
                         size=12,
                     ),
 
                     ft.Text(
                         "Resolution: 640 x 360px",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
 
                     ft.Text(
                         f"Background: {asset['background']}",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=11,
                     ),
 
@@ -467,8 +467,8 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                                 on_click=lambda e, a=asset:
                                     preview_endscreen(a),
                                 disabled=not exists,
-                                bgcolor=BUTTON if exists else DISABLED_BUTTON,
-                                color=TEXT if exists else DISABLED_TEXT,
+                                bgcolor=theme.BUTTON if exists else theme.DISABLED_BUTTON,
+                                color=theme.TEXT if exists else theme.DISABLED_TEXT,
                                 width=float("inf"),
                             ),
 
@@ -476,22 +476,22 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                                 content="Import Image",
                                 on_click=lambda e, a=asset:
                                     open_import_dialog(a),
-                                bgcolor=BUTTON,
-                                color=TEXT,
+                                bgcolor=theme.BUTTON,
+                                color=theme.TEXT,
                                 width=float("inf"),
                             ),
 
                             ft.Button(
                                 content=ft.Text(
                                     "Restore Previous",
-                                    color=TEXT if has_backup else DISABLED_TEXT,
+                                    color=theme.TEXT if has_backup else theme.DISABLED_TEXT,
                                     weight=ft.FontWeight.W_500,
                                 ),
                                 on_click=lambda e, a=asset:
                                     restore_previous_asset(a),
                                 disabled=not has_backup,
-                                bgcolor=BUTTON if has_backup else DISABLED_BUTTON,
-                                color=TEXT if has_backup else DISABLED_TEXT,
+                                bgcolor=theme.BUTTON if has_backup else theme.DISABLED_BUTTON,
+                                color=theme.TEXT if has_backup else theme.DISABLED_TEXT,
                                 width=float("inf"),
                             ),
 
@@ -499,8 +499,8 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                                 content="Restore Default",
                                 on_click=lambda e, a=asset:
                                     restore_asset(a),
-                                bgcolor=DANGER,
-                                color=DANGER_TEXT,
+                                bgcolor=theme.DANGER,
+                                color=theme.DANGER_TEXT,
                                 width=float("inf"),
                             ),
                         ],
@@ -539,7 +539,7 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
                                     tooltip="Documentation",
-                                    icon_color=ACCENT,
+                                    icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
                                         if show_documentation else None
@@ -557,11 +557,11 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
 
                 ft.Text(
                     "Manage your guard's ending images.",
-                    color=MUTED,
+                    color=theme.MUTED,
                     size=14,
                 ),
 
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
 
                 grid,
             ],

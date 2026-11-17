@@ -2,15 +2,10 @@ import flet as ft
 
 from core.properties_enums import get_enum_catalog
 from views.properties.dialogue_editors import get_speaker_icon
-from theme import ACCENT, BACKGROUND, BORDER
+import theme
 
 
-def make_ability_editor(
-    value,
-    project_path,
-    disabled=False,
-    on_change=None,
-):
+def make_ability_editor(value, project_path, disabled=False, on_change=None):
     catalog = get_enum_catalog("guard_abilities")
 
     try:
@@ -81,9 +76,9 @@ def make_ability_editor(
         menu_width=320,
         menu_height=300,
         text_size=13,
-        border_color=BORDER,
-        bgcolor=BACKGROUND,
-        focused_border_color=ACCENT,
+        border_color=theme.BORDER,
+        bgcolor=theme.BACKGROUND,
+        focused_border_color=theme.ACCENT,
         disabled=disabled,
         on_select=handle_selection,
     )

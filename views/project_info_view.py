@@ -9,7 +9,7 @@ from pathlib import Path
 
 from components.common import action_button, get_image, title
 from core.backup_manager import register_backup, get_registered_backup_for_source, restore_registered_backup
-from theme import ACCENT, BUTTON, MUTED, TEXT, DISABLED_BUTTON, DISABLED_TEXT
+import theme
 
 
 def _create_info_backup(project_path, source_path, source_bytes):
@@ -228,9 +228,9 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
         label="Character Name",
         value=str(info_data.get("FULL_NAME") or ""),
         width=float("inf"),
-        border_color=BUTTON,
-        focused_border_color=ACCENT,
-        color=TEXT,
+        border_color=theme.BUTTON,
+        focused_border_color=theme.ACCENT,
+        color=theme.TEXT,
         text_size=16,
     )
 
@@ -241,9 +241,9 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
         multiline=True,
         min_lines=6,
         max_lines=12,
-        border_color=BUTTON,
-        focused_border_color=ACCENT,
-        color=TEXT,
+        border_color=theme.BUTTON,
+        focused_border_color=theme.ACCENT,
+        color=theme.TEXT,
         text_size=16,
     )
 
@@ -254,9 +254,9 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
         multiline=True,
         min_lines=6,
         max_lines=12,
-        border_color=BUTTON,
-        focused_border_color=ACCENT,
-        color=TEXT,
+        border_color=theme.BUTTON,
+        focused_border_color=theme.ACCENT,
+        color=theme.TEXT,
         text_size=16,
     )
 
@@ -264,39 +264,39 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
         label="Voice Acting Credits (optional)",
         value=str(info_data.get("VACredit") or ""),
         width=float("inf"),
-        border_color=BUTTON,
-        focused_border_color=ACCENT,
-        color=TEXT,
+        border_color=theme.BUTTON,
+        focused_border_color=theme.ACCENT,
+        color=theme.TEXT,
         text_size=16,
     )
 
     status_text = ft.Text(
         "All changes saved",
-        color=MUTED,
+        color=theme.MUTED,
         size=12,
     )
 
     save_button = ft.Button(
         content="Save Changes",
         icon=ft.Icons.SAVE,
-        bgcolor=DISABLED_BUTTON,
-        color=DISABLED_TEXT,
+        bgcolor=theme.DISABLED_BUTTON,
+        color=theme.DISABLED_TEXT,
         disabled=True,
     )
 
     discard_button = ft.Button(
         content="Discard Changes",
         icon=ft.Icons.UNDO,
-        bgcolor=DISABLED_BUTTON,
-        color=DISABLED_TEXT,
+        bgcolor=theme.DISABLED_BUTTON,
+        color=theme.DISABLED_TEXT,
         disabled=True,
     )
 
     restore_button = ft.Button(
         content="Restore Previous",
         icon=ft.Icons.RESTORE,
-        bgcolor=DISABLED_BUTTON,
-        color=DISABLED_TEXT,
+        bgcolor=theme.DISABLED_BUTTON,
+        color=theme.DISABLED_TEXT,
         disabled=True,
     )
 
@@ -351,7 +351,7 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
             else "All changes saved"
         )
 
-        status_text.color = ACCENT if dirty else MUTED
+        status_text.color = theme.ACCENT if dirty else theme.MUTED
 
         for button in (
             save_button,
@@ -359,15 +359,15 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
             restore_button,
         ):
             button.bgcolor = (
-                DISABLED_BUTTON
+                theme.DISABLED_BUTTON
                 if button.disabled
-                else BUTTON
+                else theme.BUTTON
             )
 
             button.color = (
-                DISABLED_TEXT
+                theme.DISABLED_TEXT
                 if button.disabled
-                else TEXT
+                else theme.TEXT
             )
 
             button.update()
@@ -521,7 +521,7 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
                     ft.IconButton(
                         icon=ft.Icons.MENU_BOOK,
                         tooltip="Documentation",
-                        icon_color=ACCENT,
+                        icon_color=theme.ACCENT,
                         on_click=lambda e: (
                             show_documentation()
                             if show_documentation else None
@@ -581,7 +581,7 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
             spacing=18,
             controls=[
                 header,
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
                 ft.Row(
                     expand=True,
                     spacing=24,

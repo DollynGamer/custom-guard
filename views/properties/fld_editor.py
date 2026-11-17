@@ -4,7 +4,7 @@ import flet as ft
 from core.properties_definitions import FLD_PARAMETER_DEFINITIONS
 from core.properties_enums import get_enum_catalog
 from views.properties.list_editors import make_id_list_editor
-from theme import ACCENT, BUTTON, MUTED, TEXT, PANEL, BORDER, BACKGROUND
+import theme
 
 
 # initial values used when enabling absent parameters
@@ -246,9 +246,9 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
             options=options,
             expand=True,
             dense=True,
-            border_color=ACCENT,
-            bgcolor=BACKGROUND,
-            focused_border_color=ACCENT,
+            border_color=theme.ACCENT,
+            bgcolor=theme.BACKGROUND,
+            focused_border_color=theme.ACCENT,
             text_size=13,
             disabled=disabled,
             on_select=lambda e, p=parameter: update_parameter(
@@ -267,10 +267,10 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
             value=str(value),
             dense=True,
             text_size=14,
-            bgcolor=PANEL,
-            border_color=BORDER,
-            focused_border_color=ACCENT,
-            color=TEXT,
+            bgcolor=theme.PANEL,
+            border_color=theme.BORDER,
+            focused_border_color=theme.ACCENT,
+            color=theme.TEXT,
             disabled=disabled,
             keyboard_type=ft.KeyboardType.NUMBER,
             expand=True,
@@ -332,7 +332,7 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
     def make_boolean_editor(parameter, value, disabled=False):
         return ft.Switch(
             value=value,
-            active_color=ACCENT,
+            active_color=theme.ACCENT,
             disabled=disabled,
             on_change=lambda e: update_parameter(
                 parameter,
@@ -383,7 +383,7 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
 
         return ft.Text(
             f"Unsupported parameter type: {data_type}",
-            color=MUTED,
+            color=theme.MUTED,
             size=12,
         )
 
@@ -419,9 +419,9 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
 
         return ft.Container(
             padding=14,
-            bgcolor=BORDER,
+            bgcolor=theme.BORDER,
             border_radius=9,
-            border=ft.Border.all(1, BUTTON),
+            border=ft.Border.all(1, theme.BUTTON),
             content=ft.Column(
                 spacing=10,
                 controls=[
@@ -434,20 +434,20 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
                                 controls=[
                                     ft.Text(
                                         label,
-                                        color=TEXT,
+                                        color=theme.TEXT,
                                         size=14,
                                         weight=ft.FontWeight.BOLD,
                                     ),
                                     ft.Text(
                                         description,
-                                        color=MUTED,
+                                        color=theme.MUTED,
                                         size=11,
                                     ),
                                 ],
                             ),
                             ft.Switch(
                                 value=enabled,
-                                active_color=ACCENT,
+                                active_color=theme.ACCENT,
                                 disabled=disabled,
                                 on_change=lambda e, p=parameter: toggle_parameter(
                                     p,
@@ -479,7 +479,7 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
                     controls=[
                         ft.Text(
                             group_name,
-                            color=ACCENT,
+                            color=theme.ACCENT,
                             size=15,
                             weight=ft.FontWeight.BOLD,
                         ),

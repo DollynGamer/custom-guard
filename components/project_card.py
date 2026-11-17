@@ -1,6 +1,6 @@
 import flet as ft
 
-from theme import (BACKGROUND, MUTED, PANEL, TEXT)
+import theme
 
 
 def project_card(name: str, image, callback):
@@ -10,7 +10,7 @@ def project_card(name: str, image, callback):
         width=190,
         height=230,
         padding=12,
-        bgcolor=PANEL,
+        bgcolor=theme.PANEL,
         border_radius=12,
         ink=True,
         on_click=callback,
@@ -23,7 +23,7 @@ def project_card(name: str, image, callback):
                     width=150,
                     height=155,
                     alignment=ft.Alignment(0, 0),
-                    bgcolor=BACKGROUND,
+                    bgcolor=theme.BACKGROUND,
                     border_radius=8,
                     content=image,
                 ),
@@ -31,7 +31,7 @@ def project_card(name: str, image, callback):
                     name,
                     size=15,
                     weight=ft.FontWeight.BOLD,
-                    color=TEXT,
+                    color=theme.TEXT,
                     max_lines=1,
                     overflow=ft.TextOverflow.ELLIPSIS,
                 ),

@@ -2,7 +2,7 @@ from pathlib import Path
 import flet as ft
 
 from components.common import action_button, get_image, title
-from theme import ACCENT, BUTTON, TEXT
+import theme
 
 
 def show_guard(
@@ -98,7 +98,7 @@ def show_guard(
                 notify(f"{name}: editor under development.")
 
         button = ft.Container(
-            bgcolor=BUTTON,
+            bgcolor=theme.BUTTON,
             border_radius=14,
             padding=20,
             width=sidebar_width,
@@ -106,10 +106,10 @@ def show_guard(
             content=ft.Row(
                 spacing=16,
                 controls=[
-                    ft.Icon(icon, color=ACCENT, size=24),
+                    ft.Icon(icon, color=theme.ACCENT, size=24),
                     ft.Text(
                         name,
-                        color=TEXT,
+                        color=theme.TEXT,
                         size=18,
                         weight=ft.FontWeight.BOLD,
                     ),
@@ -187,7 +187,7 @@ def show_guard(
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
                                     tooltip="Documentation",
-                                    icon_color=ACCENT,
+                                    icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
                                         if show_documentation else None
@@ -203,7 +203,7 @@ def show_guard(
                     ],
                 ),
 
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
 
                 ft.Row(
                     expand=True,

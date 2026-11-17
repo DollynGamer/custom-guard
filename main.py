@@ -2,7 +2,10 @@ import flet as ft
 from pathlib import Path
 
 from core.project_manager import save_recent_project
-from components.common import notify as show_notification, action_button, title
+from core.app_settings_manager import load_app_settings
+from core.theme_manager import apply_theme_file, THEME_FILES, list_custom_themes
+from core.localization_manager import load_language, translate
+from components.common import notify as show_notification
 
 from views.home_view import show_home as render_home
 from views.create_view import show_create as render_create
@@ -15,21 +18,40 @@ from views.properties_view import show_properties as render_properties
 from views.project_info_view import show_project_info as render_project_info
 from views.audio_view import render_audio
 from views.documentation_view import show_documentation as render_documentation
-from theme import *
+from views.app_settings_view import show_app_settings as render_app_settings
+from views.theme_editor_view import show_theme_editor as render_theme_editor
+import theme
 
 
 async def main(page: ft.Page):
-    page.title = "Ultra Custom Guard"
+    app_settings = load_app_settings()
+    load_language(app_settings["language"])
+
+    # load the selected theme
+    selected_theme = app_settings["theme"]
+
+    if selected_theme in THEME_FILES:
+        apply_theme_file(THEME_FILES[selected_theme])
+    else:
+        for custom_theme in list_custom_themes():
+            if custom_theme["name"] == selected_theme:
+                apply_theme_file(custom_theme["path"])
+                break
+
+    page.title = translate("home.title")
     page.theme_mode = ft.ThemeMode.DARK
-    page.bgcolor = BACKGROUND
+    page.bgcolor = theme.BACKGROUND
     page.padding = 24
 
-    page.window.width = 1280
-    page.window.height = 720
     page.window.min_width = 900
     page.window.min_height = 600
 
-    await page.window.center()
+    if app_settings["fullscreen"]:
+        page.window.maximized = True
+    else:
+        page.window.width = 1280
+        page.window.height = 720
+        await page.window.center()
 
     current_project = None
     
@@ -48,6 +70,7 @@ async def main(page: ft.Page):
             show_import=show_import,
             open_project=open_project,
             show_documentation=show_documentation,
+            show_app_settings=show_app_settings
         )
 
 
@@ -140,6 +163,20 @@ async def main(page: ft.Page):
             ),
         )
 
+    def open_theme_editor(theme_name=None):
+        render_theme_editor(
+            page=page,
+            show_app_settings=show_app_settings,
+            theme_name=theme_name,
+        )
+
+
+    def show_app_settings():
+        render_app_settings(
+            page=page,
+            show_home=show_home,
+            open_theme_editor=open_theme_editor,
+        )
     
     def open_project(path):
         path = Path(path)

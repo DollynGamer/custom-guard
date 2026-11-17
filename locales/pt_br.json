@@ -1,0 +1,19 @@
+{
+    "home": {
+        "title": "Ultra Custom Guard",
+        "subtitle": "Seus Custom Night Guards",
+        "projects": "Projetos",
+        "create": "Criar Novo",
+        "import": "Importar",
+        "documentation": "Documentação",
+        "settings": "Configurações do Aplicativo"
+    },
+    "app_settings": {
+        "title": "Configurações do Aplicativo",
+        "subtitle": "Preferências globais do aplicativo",
+        "back": "Voltar aos projetos",
+        "language": "Idioma",
+        "theme": "Tema",
+        "fullscreen": "Tela cheia ao iniciar"
+    }
+}

@@ -7,3 +7,5 @@ __pycache__/
 tests
 recent_projects.json
 documentation_state.json
+app_settings.json
+custom

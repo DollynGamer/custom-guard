@@ -2,13 +2,14 @@ from pathlib import Path
 import flet as ft
 
 from core.project_manager import get_recent_projects
+from core.localization_manager import translate
 from components.common import get_image, title
 from components.project_card import project_card
 
-from theme import (ACCENT, BUTTON, MUTED)
+import theme
 
 
-def show_home(page: ft.Page, show_create, show_import, open_project, show_documentation=None,):
+def show_home(page: ft.Page, show_create, show_import, open_project, show_documentation=None, show_app_settings=None):
     # render the application home screen
 
     page.clean()
@@ -19,18 +20,35 @@ def show_home(page: ft.Page, show_create, show_import, open_project, show_docume
             ft.Column(
                 spacing=2,
                 controls=[
-                    title("Ultra Custom Guard", 32),
+                    title(translate("home.title"), 32),
                     ft.Text(
-                        "Your Custom Night Guards",
-                        color=MUTED,
+                        translate("home.subtitle"),
+                        color=theme.MUTED,
                         size=14,
                     ),
                 ],
             ),
-            ft.Icon(
-                ft.Icons.SHIELD,
-                size=35,
-                color=ACCENT,
+
+            ft.Row(
+                spacing=15,
+                controls=[
+                    ft.IconButton(
+                        icon=ft.Icons.SETTINGS_OUTLINED,
+                        tooltip=translate("home.settings"),
+                        icon_color=theme.ACCENT,
+                        icon_size=25,
+                        on_click=lambda e: (
+                            show_app_settings()
+                            if show_app_settings else None
+                        ),
+                    ),
+
+                    ft.Icon(
+                        ft.Icons.SHIELD,
+                        size=35,
+                        color=theme.ACCENT,
+                    ),
+                ],
             ),
         ],
     )
@@ -47,11 +65,11 @@ def show_home(page: ft.Page, show_create, show_import, open_project, show_docume
     # main actions
     grid.controls.append(
         project_card(
-            "Create New",
+            translate("home.create"),
             ft.Icon(
                 ft.Icons.ADD,
                 size=60,
-                color=ACCENT,
+                color=theme.ACCENT,
             ),
             lambda e: show_create(),
         )
@@ -59,11 +77,11 @@ def show_home(page: ft.Page, show_create, show_import, open_project, show_docume
 
     grid.controls.append(
         project_card(
-            "Import",
+            translate("home.import"),
             ft.Icon(
                 ft.Icons.FOLDER_OPEN,
                 size=60,
-                color=ACCENT,
+                color=theme.ACCENT,
             ),
             lambda e: show_import(),
         )
@@ -72,11 +90,11 @@ def show_home(page: ft.Page, show_create, show_import, open_project, show_docume
     if show_documentation:
         grid.controls.append(
             project_card(
-                "Documentation",
+                translate("home.documentation"),
                 ft.Icon(
                     ft.Icons.MENU_BOOK,
                     size=60,
-                    color=ACCENT,
+                    color=theme.ACCENT,
                 ),
                 lambda e: show_documentation(),
             )
@@ -100,8 +118,8 @@ def show_home(page: ft.Page, show_create, show_import, open_project, show_docume
             spacing=25,
             controls=[
                 header,
-                ft.Divider(color=BUTTON),
-                title("Projects", 21),
+                ft.Divider(color=theme.BUTTON),
+                title(translate("home.projects"), 21),
                 grid,
             ],
         )

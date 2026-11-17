@@ -1,0 +1,30 @@
+{
+    "name": "White",
+    "colors": {
+        "BACKGROUND": "#F3F4F8",
+        "PANEL": "#FFFFFF",
+        "BUTTON": "#E2E5ED",
+        "TEXTFIELD_BACKGROUND": "#FFFFFF",
+        "TEXT": "#252735",
+        "MUTED": "#686D7D",
+        "ACCENT": "#526FA8",
+        "AVAILABLE": "#398653",
+        "ERROR": "#B84040",
+        "ERROR_TEXT": "#FFFFFF",
+        "SUCCESS": "#E0EFE4",
+        "SUCCESS_TEXT": "#245C35",
+        "WARNING": "#E8B64F",
+        "WARNING_TEXT": "#292B36",
+        "DANGER": "#B84040",
+        "DANGER_TEXT": "#FFFFFF",
+        "MISSING": "#D65C55",
+        "DISABLED_BUTTON": "#E5E6EB",
+        "DISABLED_TEXT": "#999BA5",
+        "BORDER": "#D0D3DD",
+        "DIALOG_NAME": "#252735",
+        "DIALOG_TEXT": "#FFFFFF",
+        "CODEBLOCK_BACKGROUND": "#E8EDF7",
+        "CODEBLOCK_TEXT": "#344B75",
+        "BLOCKQUOTE_BORDER": "#526FA8"
+    }
+}

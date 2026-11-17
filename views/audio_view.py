@@ -14,7 +14,7 @@ from pathlib import Path
 from core.backup_manager import register_backup, get_registered_backup_for_source, restore_registered_backup
 from components.common import action_button, title
 from views.audio.audio_player import make_audio_player
-from theme import ACCENT, BUTTON, MUTED, PANEL, TEXT, DISABLED_BUTTON, DISABLED_TEXT, BACKGROUND
+import theme
 
 
 AUDIO_EXTENSIONS = {
@@ -71,9 +71,9 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
         ],
         dense=True,
         width=200,
-        border_color=ACCENT,
-        bgcolor=BACKGROUND,
-        focused_border_color=ACCENT,
+        border_color=theme.ACCENT,
+        bgcolor=theme.BACKGROUND,
+        focused_border_color=theme.ACCENT,
     )
 
     selected_category = "voicelines"
@@ -84,16 +84,16 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     audio_replace_button = ft.Button(
         content="Replace Audio",
         icon=ft.Icons.UPLOAD_FILE,
-        bgcolor=BUTTON,
-        color=TEXT,
+        bgcolor=theme.BUTTON,
+        color=theme.TEXT,
         disabled=True,
     )
 
     audio_restore_button = ft.Button(
         content="Restore Previous",
         icon=ft.Icons.HISTORY,
-        bgcolor=BUTTON,
-        color=TEXT,
+        bgcolor=theme.BUTTON,
+        color=theme.TEXT,
         disabled=True,
     )
 
@@ -113,7 +113,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     )
 
     player_container = ft.Container(
-        bgcolor=PANEL,
+        bgcolor=theme.PANEL,
         border_radius=10,
         padding=20,
         expand=True,
@@ -130,7 +130,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
     subtitle_status = ft.Text(
         "Select a voiceline to edit its subtitles.",
-        color=MUTED,
+        color=theme.MUTED,
         size=12,
     )
 
@@ -197,7 +197,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
         if not subtitle_file.is_file():
             subtitle_status.value = "Subtitle file not found."
             subtitle_original_entries = []
-            subtitle_status.color = MUTED
+            subtitle_status.color = theme.MUTED
             return
 
         try:
@@ -226,7 +226,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                 })
 
             subtitle_status.value = "Subtitles loaded."
-            subtitle_status.color = ACCENT
+            subtitle_status.color = theme.ACCENT
             subtitle_original_entries = copy.deepcopy(subtitle_entries)
 
         except (json.JSONDecodeError, ValueError, TypeError) as exc:
@@ -242,7 +242,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             subtitle_column.controls.append(
                 ft.Text(
                     "No subtitles added yet.",
-                    color=MUTED,
+                    color=theme.MUTED,
                     size=13,
                 )
             )
@@ -282,7 +282,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
             remove_button = ft.IconButton(
                 icon=ft.Icons.DELETE_OUTLINE,
-                icon_color=MUTED if index == 0 else ft.Colors.RED,
+                icon_color=theme.MUTED if index == 0 else ft.Colors.RED,
                 tooltip=(
                     "The first subtitle cannot be removed"
                     if index == 0
@@ -294,7 +294,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
             subtitle_column.controls.append(
                 ft.Container(
-                    bgcolor=BUTTON,
+                    bgcolor=theme.BUTTON,
                     border_radius=8,
                     padding=12,
                     content=ft.Column(
@@ -302,7 +302,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                         controls=[
                             ft.Text(
                                 f"Subtitle {index + 1}",
-                                color=TEXT,
+                                color=theme.TEXT,
                                 weight=ft.FontWeight.BOLD,
                                 size=13,
                             ),
@@ -388,11 +388,11 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             button.disabled = not enabled
 
             button.bgcolor = (
-                BUTTON if enabled else DISABLED_BUTTON
+                theme.BUTTON if enabled else theme.DISABLED_BUTTON
             )
 
             button.color = (
-                TEXT if enabled else DISABLED_TEXT
+                theme.TEXT if enabled else theme.DISABLED_TEXT
             )
 
 
@@ -495,7 +495,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             subtitle_original_entries = copy.deepcopy(subtitle_entries)
 
             subtitle_status.value = "Subtitles saved."
-            subtitle_status.color = ACCENT
+            subtitle_status.color = theme.ACCENT
 
             update_subtitle_buttons()
             page.update()
@@ -518,7 +518,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
         render_subtitle_entries(refresh=True)
 
         subtitle_status.value = "Changes discarded."
-        subtitle_status.color = MUTED
+        subtitle_status.color = theme.MUTED
 
         update_subtitle_buttons()
         page.update()
@@ -547,7 +547,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             render_subtitle_entries(refresh=True)
 
             subtitle_status.value = "Previous subtitles restored."
-            subtitle_status.color = ACCENT
+            subtitle_status.color = theme.ACCENT
 
             update_subtitle_buttons()
             page.update()
@@ -579,8 +579,8 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     subtitle_save_button = ft.Button(
         content="Save",
         icon=ft.Icons.SAVE,
-        bgcolor=BUTTON,
-        color=TEXT,
+        bgcolor=theme.BUTTON,
+        color=theme.TEXT,
         disabled=True,
         on_click=save_subtitles,
     )
@@ -588,8 +588,8 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     subtitle_discard_button = ft.Button(
         content="Discard",
         icon=ft.Icons.UNDO,
-        bgcolor=BUTTON,
-        color=TEXT,
+        bgcolor=theme.BUTTON,
+        color=theme.TEXT,
         disabled=True,
         on_click=discard_subtitle_changes,
     )
@@ -597,14 +597,14 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     subtitle_restore_button = ft.Button(
         content="Restore Previous",
         icon=ft.Icons.HISTORY,
-        bgcolor=BUTTON,
-        color=TEXT,
+        bgcolor=theme.BUTTON,
+        color=theme.TEXT,
         disabled=True,
         on_click=restore_previous_subtitles,
     )
 
     subtitle_editor = ft.Container(
-        bgcolor=PANEL,
+        bgcolor=theme.PANEL,
         border_radius=10,
         padding=16,
         content=ft.Column(
@@ -615,15 +615,15 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                     controls=[
                         ft.Text(
                             "Subtitle Editor",
-                            color=TEXT,
+                            color=theme.TEXT,
                             size=16,
                             weight=ft.FontWeight.BOLD,
                         ),
                         ft.Button(
                             content="Add Subtitle",
                             icon=ft.Icons.ADD,
-                            bgcolor=BUTTON,
-                            color=TEXT,
+                            bgcolor=theme.BUTTON,
+                            color=theme.TEXT,
                             on_click=add_subtitle,
                         ),
                     ],
@@ -640,7 +640,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                     ],
                 ),
 
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
                 subtitle_column,
             ],
         ),
@@ -836,11 +836,11 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             button.disabled = not enabled
 
             button.bgcolor = (
-                BUTTON if enabled else DISABLED_BUTTON
+                theme.BUTTON if enabled else theme.DISABLED_BUTTON
             )
 
             button.color = (
-                TEXT if enabled else DISABLED_TEXT
+                theme.TEXT if enabled else theme.DISABLED_TEXT
             )
 
 
@@ -1088,7 +1088,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                     padding=15,
                     content=ft.Text(
                         "No audio files found.",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=13,
                     ),
                 )
@@ -1113,7 +1113,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                         vertical=10,
                     ),
                     border_radius=8,
-                    bgcolor=ACCENT if is_selected else BUTTON,
+                    bgcolor=theme.ACCENT if is_selected else theme.BUTTON,
                     ink=True,
                     on_click=lambda e, path=audio_file: select_audio(path),
                     content=ft.Column(
@@ -1121,7 +1121,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                         controls=[
                             ft.Text(
                                 audio_file.name,
-                                color=TEXT,
+                                color=theme.TEXT,
                                 size=13,
                                 weight=ft.FontWeight.BOLD,
                                 max_lines=1,
@@ -1131,7 +1131,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                                 str(relative_path.parent)
                                 if str(relative_path.parent) != "."
                                 else " ",
-                                color=MUTED,
+                                color=theme.MUTED,
                                 size=11,
                             ),
                         ],
@@ -1147,15 +1147,15 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             ),
             border_radius=8,
             bgcolor=(
-                ACCENT
+                theme.ACCENT
                 if selected_category == key
-                else BUTTON
+                else theme.BUTTON
             ),
             ink=True,
             on_click=lambda e, k=key: render_category(k),
             content=ft.Text(
                 label,
-                color=TEXT,
+                color=theme.TEXT,
                 size=13,
                 weight=ft.FontWeight.BOLD,
             ),
@@ -1207,15 +1207,15 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                         ft.Button(
                             content="Add Voiceline",
                             icon=ft.Icons.ADD,
-                            bgcolor=BUTTON,
-                            color=TEXT,
+                            bgcolor=theme.BUTTON,
+                            color=theme.TEXT,
                             on_click=add_voiceline,
                         ),
 
                         ft.Button(
                             content="Remove Voiceline",
                             icon=ft.Icons.DELETE_OUTLINE,
-                            bgcolor=BUTTON,
+                            bgcolor=theme.BUTTON,
                             color=ft.Colors.RED,
                             disabled=(selected_audio is None),
                             on_click=confirm_remove_voiceline,
@@ -1247,7 +1247,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             controls=[
                 ft.Container(
                     width=300,
-                    bgcolor=PANEL,
+                    bgcolor=theme.PANEL,
                     border_radius=10,
                     padding=12,
                     content=ft.Column(
@@ -1256,11 +1256,11 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                         controls=[
                             ft.Text(
                                 f"{categories[category]} ({len(audio_files)})",
-                                color=TEXT,
+                                color=theme.TEXT,
                                 size=15,
                                 weight=ft.FontWeight.BOLD,
                             ),
-                            ft.Divider(color=BUTTON),
+                            ft.Divider(color=theme.BUTTON),
                             audio_list,
                         ],
                     ),
@@ -1299,7 +1299,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                     ft.IconButton(
                         icon=ft.Icons.MENU_BOOK,
                         tooltip="Documentation",
-                        icon_color=ACCENT,
+                        icon_color=theme.ACCENT,
                         on_click=lambda e: (
                             show_documentation()
                             if show_documentation else None
@@ -1320,9 +1320,9 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
         spacing=18,
         controls=[
             header,
-            ft.Divider(color=BUTTON),
+            ft.Divider(color=theme.BUTTON),
             category_navigation,
-            ft.Divider(color=BUTTON),
+            ft.Divider(color=theme.BUTTON),
             content_column,
         ],
     )

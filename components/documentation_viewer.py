@@ -1,7 +1,7 @@
 import flet as ft
 
 from core.documentation_manager import DocumentationManager
-from theme import ACCENT, MUTED, TEXT, PANEL, CODEBLOCK_BACKGROUND, CODEBLOCK_TEXT, BLOCKQUOTE_BORDER
+import theme
 
 class DocumentationViewer:
     def __init__(self, page, manager=None, on_open_app=None, on_document_change=None):
@@ -33,7 +33,7 @@ class DocumentationViewer:
                 spacing=16,
                 controls=[
                     self.title,
-                    ft.Divider(color=PANEL),
+                    ft.Divider(color=theme.PANEL),
                     self.content,
                 ],
             ),
@@ -75,39 +75,39 @@ class DocumentationViewer:
                     border=ft.Border(
                         top=ft.BorderSide(
                             width=1,
-                            color=ACCENT,
+                            color=theme.ACCENT,
                         )
                     )
                 ),
 
                 # text
                 p_text_style=ft.TextStyle(
-                    color=TEXT,
+                    color=theme.TEXT,
                     height=1.7,
                 ),
 
                 # bold
                 strong_text_style=ft.TextStyle(
-                    color=TEXT,
+                    color=theme.TEXT,
                     weight=ft.FontWeight.BOLD,
                 ),
 
                 # italic
                 em_text_style=ft.TextStyle(
-                    color=MUTED,
+                    color=theme.MUTED,
                     italic=True,
                 ),
 
                 # inline code
                 code_text_style=ft.TextStyle(
-                    color=CODEBLOCK_TEXT,
-                    bgcolor=CODEBLOCK_BACKGROUND,
+                    color=theme.CODEBLOCK_TEXT,
+                    bgcolor=theme.CODEBLOCK_BACKGROUND,
                     font_family="Consolas",
                 ),
 
                 # code blocks
                 codeblock_decoration=ft.BoxDecoration(
-                    bgcolor=CODEBLOCK_BACKGROUND,
+                    bgcolor=theme.CODEBLOCK_BACKGROUND,
                     border_radius=ft.BorderRadius.all(8),
                 ),
 
@@ -115,11 +115,11 @@ class DocumentationViewer:
 
                 # blockquote
                 blockquote_decoration=ft.BoxDecoration(
-                    bgcolor=CODEBLOCK_BACKGROUND,
+                    bgcolor=theme.CODEBLOCK_BACKGROUND,
                     border=ft.Border(
                         left=ft.BorderSide(
                             width=4,
-                            color=BLOCKQUOTE_BORDER,
+                            color=theme.BLOCKQUOTE_BORDER,
                         )
                     ),
                     border_radius=ft.BorderRadius.all(6),
@@ -128,7 +128,7 @@ class DocumentationViewer:
                 blockquote_padding=12,
 
                 blockquote_text_style=ft.TextStyle(
-                    color=CODEBLOCK_TEXT,
+                    color=theme.CODEBLOCK_TEXT,
                     italic=True,
                 ),
             ),

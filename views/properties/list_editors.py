@@ -1,7 +1,7 @@
 import flet as ft
 
 from core.properties_enums import get_enum_catalog
-from theme import ACCENT, MUTED, TEXT, PANEL, BACKGROUND
+import theme
 
 
 def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, menu_height=300, dropdown_width=280, menu_width=320):
@@ -84,11 +84,11 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
             list_column.controls.append(
                 ft.Container(
                     padding=12,
-                    bgcolor=PANEL,
+                    bgcolor=theme.PANEL,
                     border_radius=8,
                     content=ft.Text(
                         "No items added.",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
                 )
@@ -110,18 +110,18 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
                             horizontal=12,
                             vertical=10,
                         ),
-                        bgcolor=PANEL,
+                        bgcolor=theme.PANEL,
                         border_radius=8,
                         content=ft.Text(
                             f"{item_id}. {item_name}",
-                            color=TEXT,
+                            color=theme.TEXT,
                             size=13,
                         ),
                     ),
                     ft.IconButton(
                         icon=ft.Icons.KEYBOARD_ARROW_UP,
                         icon_color=(
-                            MUTED if index == 0 else TEXT
+                            theme.MUTED if index == 0 else theme.TEXT
                         ),
                         disabled=disabled or index == 0,
                         tooltip="Move up",
@@ -132,9 +132,9 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
                     ft.IconButton(
                         icon=ft.Icons.KEYBOARD_ARROW_DOWN,
                         icon_color=(
-                            MUTED
+                            theme.MUTED
                             if index == len(items) - 1
-                            else TEXT
+                            else theme.TEXT
                         ),
                         disabled=(
                             disabled
@@ -168,9 +168,9 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
         menu_width=menu_width,
         menu_height=menu_height,
         dense=True,
-        border_color=ACCENT,
-        bgcolor=BACKGROUND,
-        focused_border_color=ACCENT,
+        border_color=theme.ACCENT,
+        bgcolor=theme.BACKGROUND,
+        focused_border_color=theme.ACCENT,
         text_size=13,
         on_select=add_item,
     )

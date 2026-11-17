@@ -3,7 +3,7 @@ import flet as ft
 
 from core.project_manager import create_project
 from components.common import action_button, title
-from theme import (ACCENT, BUTTON, MUTED, TEXT)
+import theme
 
 
 def show_create(page: ft.Page, show_home, open_project, notify, show_documentation=None,):
@@ -18,7 +18,7 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
         hint_text="Example: Grike",
         border=ft.OutlineInputBorder(
             side=ft.BorderSide(
-                color=ACCENT,
+                color=theme.ACCENT,
                 width=1,
             ),
         ),
@@ -31,7 +31,7 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
         value=str(Path.home() / "Documents"),
         border=ft.OutlineInputBorder(
             side=ft.BorderSide(
-                color=ACCENT,
+                color=theme.ACCENT,
                 width=1,
             ),
         ),
@@ -87,7 +87,7 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
                         ft.IconButton(
                             icon=ft.Icons.MENU_BOOK,
                             tooltip="Documentation",
-                            icon_color=ACCENT,
+                            icon_color=theme.ACCENT,
                             on_click=lambda e: (
                                 show_documentation()
                                 if show_documentation else None
@@ -101,7 +101,7 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
                 ft.Text(
                     "A new project will be created using "
                     "the official template.",
-                    color=MUTED,
+                    color=theme.MUTED,
                 ),
 
                 name_field,
@@ -115,8 +115,8 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
                             content="Browse...",
                             icon=ft.Icons.FOLDER_OPEN,
                             on_click=browse_destination,
-                            bgcolor=BUTTON,
-                            color=TEXT,
+                            bgcolor=theme.BUTTON,
+                            color=theme.TEXT,
                             height=48,
                         ),
                     ],

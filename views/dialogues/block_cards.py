@@ -13,20 +13,7 @@ from views.dialogues.restrictions import (
 )
 from views.dialogues.speakers import resolve_speaker_info
 from views.dialogues.values import parse_numeric_value, short_value
-from theme import (
-    ACCENT,
-    AVAILABLE,
-    BACKGROUND,
-    BORDER,
-    BUTTON,
-    DANGER,
-    DANGER_TEXT,
-    ERROR,
-    MUTED,
-    PANEL,
-    TEXT,
-    TEXTFIELD_BACKGROUND,
-)
+import theme
 
 
 def make_parameter_field(ctx, block, index, parameter):
@@ -61,12 +48,12 @@ def make_parameter_field(ctx, block, index, parameter):
             ],
             on_select=lambda e, item=block, i=index:
                 ctx.update_edit_argument(item, i, e.control.value),
-            border_color=BORDER,
+            border_color=theme.BORDER,
             filled=True,
-            bgcolor=TEXTFIELD_BACKGROUND,
-            fill_color=TEXTFIELD_BACKGROUND,
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
+            fill_color=theme.TEXTFIELD_BACKGROUND,
             menu_style=ft.MenuStyle(
-                bgcolor=TEXTFIELD_BACKGROUND,
+                bgcolor=theme.TEXTFIELD_BACKGROUND,
             ),
         )
 
@@ -84,9 +71,9 @@ def make_parameter_field(ctx, block, index, parameter):
                 else str(current_value)
             ),
             keyboard_type=keyboard_type,
-            border_color=BORDER,
-            bgcolor=TEXTFIELD_BACKGROUND,
-            focused_border_color=ACCENT,
+            border_color=theme.BORDER,
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
+            focused_border_color=theme.ACCENT,
             on_change=lambda e, item=block, i=index, kind=parameter_type:
                 ctx.update_edit_argument(
                     item,
@@ -102,7 +89,7 @@ def make_parameter_field(ctx, block, index, parameter):
     else:
         return ft.Text(
             f"Unsupported parameter type: {parameter_type}",
-            color=ERROR,
+            color=theme.ERROR,
             size=11,
         )
 
@@ -111,7 +98,7 @@ def make_parameter_field(ctx, block, index, parameter):
         controls=[
             ft.Text(
                 parameter_name,
-                color=TEXT,
+                color=theme.TEXT,
             ),
             field,
         ],
@@ -127,7 +114,7 @@ def make_command_editor(ctx, block):
     controls = [
         ft.Text(
             "Command Parameters",
-            color=ACCENT,
+            color=theme.ACCENT,
             size=12,
             weight=ft.FontWeight.BOLD,
         )
@@ -192,20 +179,20 @@ def make_split_editor(ctx, block):
                 0,
                 e.control.value == "true",
             ),
-        border_color=BORDER,
+        border_color=theme.BORDER,
         filled=True,
-        bgcolor=TEXTFIELD_BACKGROUND,
-        fill_color=TEXTFIELD_BACKGROUND,
+        bgcolor=theme.TEXTFIELD_BACKGROUND,
+        fill_color=theme.TEXTFIELD_BACKGROUND,
         menu_style=ft.MenuStyle(
-            bgcolor=TEXTFIELD_BACKGROUND,
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
         ),
     )
 
     name_field = ft.TextField(
         value=str(data_name),
-        border_color=BORDER,
-        bgcolor=TEXTFIELD_BACKGROUND,
-        focused_border_color=ACCENT,
+        border_color=theme.BORDER,
+        bgcolor=theme.TEXTFIELD_BACKGROUND,
+        focused_border_color=theme.ACCENT,
         on_change=lambda e, item=block:
             ctx.update_edit_speaker(
                 item,
@@ -222,9 +209,9 @@ def make_split_editor(ctx, block):
         multiline=True,
         min_lines=1,
         max_lines=4,
-        border_color=BORDER,
-        bgcolor=TEXTFIELD_BACKGROUND,
-        focused_border_color=ACCENT,
+        border_color=theme.BORDER,
+        bgcolor=theme.TEXTFIELD_BACKGROUND,
+        focused_border_color=theme.ACCENT,
         on_change=lambda e, item=block:
             ctx.update_split_value_argument(
                 item,
@@ -234,32 +221,32 @@ def make_split_editor(ctx, block):
     )
 
     return [
-        ft.Divider(color=BORDER),
+        ft.Divider(color=theme.BORDER),
 
         ft.Text(
             "Split Condition",
-            color=ACCENT,
+            color=theme.ACCENT,
             size=12,
             weight=ft.FontWeight.BOLD,
         ),
 
         ft.Text(
             "Global Scope",
-            color=TEXT,
+            color=theme.TEXT,
             size=12,
         ),
         global_field,
 
         ft.Text(
             "Data Name",
-            color=TEXT,
+            color=theme.TEXT,
             size=12,
         ),
         name_field,
 
         ft.Text(
             "Value To Compare (JSON)",
-            color=TEXT,
+            color=theme.TEXT,
             size=12,
         ),
         value_field,
@@ -348,12 +335,12 @@ def make_function_parameter_field(ctx, function, index, parameter):
                                 else e.control.value
                             ),
                         ),
-                    border_color=BORDER,
+                    border_color=theme.BORDER,
                     filled=True,
-                    bgcolor=TEXTFIELD_BACKGROUND,
-                    fill_color=TEXTFIELD_BACKGROUND,
+                    bgcolor=theme.TEXTFIELD_BACKGROUND,
+                    fill_color=theme.TEXTFIELD_BACKGROUND,
                     menu_style=ft.MenuStyle(
-                        bgcolor=TEXTFIELD_BACKGROUND,
+                        bgcolor=theme.TEXTFIELD_BACKGROUND,
                     ),
                 )
 
@@ -369,9 +356,9 @@ def make_function_parameter_field(ctx, function, index, parameter):
                         if item_type in ("integer", "number")
                         else ft.KeyboardType.TEXT
                     ),
-                    border_color=BORDER,
-                    bgcolor=TEXTFIELD_BACKGROUND,
-                    focused_border_color=ACCENT,
+                    border_color=theme.BORDER,
+                    bgcolor=theme.TEXTFIELD_BACKGROUND,
+                    focused_border_color=theme.ACCENT,
                     on_change=lambda e, item=function,
                         parameter_i=index, item_i=item_index,
                         kind=item_type:
@@ -394,7 +381,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
                 list_controls.append(
                     ft.Text(
                         f"Unsupported list item type: {item_type}",
-                        color=ERROR,
+                        color=theme.ERROR,
                         size=11,
                     )
                 )
@@ -406,7 +393,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
                     controls=[
                         ft.Text(
                             item_name,
-                            color=TEXT,
+                            color=theme.TEXT,
                             size=12,
                         ),
                         field,
@@ -419,7 +406,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
             controls=[
                 ft.Text(
                     parameter_name,
-                    color=TEXT,
+                    color=theme.TEXT,
                 ),
                 *list_controls,
             ],
@@ -444,12 +431,12 @@ def make_function_parameter_field(ctx, function, index, parameter):
                     i,
                     e.control.value,
                 ),
-            border_color=BORDER,
+            border_color=theme.BORDER,
             filled=True,
-            bgcolor=TEXTFIELD_BACKGROUND,
-            fill_color=TEXTFIELD_BACKGROUND,
+            bgcolor=theme.EXTFIELD_BACKGROUND,
+            fill_color=theme.TEXTFIELD_BACKGROUND,
             menu_style=ft.MenuStyle(
-                bgcolor=TEXTFIELD_BACKGROUND,
+                bgcolor=theme.TEXTFIELD_BACKGROUND,
             ),
         )
 
@@ -468,12 +455,12 @@ def make_function_parameter_field(ctx, function, index, parameter):
                     i,
                     e.control.value == "true",
                 ),
-            border_color=BORDER,
+            border_color=theme.BORDER,
             filled=True,
-            bgcolor=TEXTFIELD_BACKGROUND,
-            fill_color=TEXTFIELD_BACKGROUND,
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
+            fill_color=theme.TEXTFIELD_BACKGROUND,
             menu_style=ft.MenuStyle(
-                bgcolor=TEXTFIELD_BACKGROUND,
+                bgcolor=theme.TEXTFIELD_BACKGROUND,
             ),
         )
 
@@ -490,9 +477,9 @@ def make_function_parameter_field(ctx, function, index, parameter):
                 else str(current_value)
             ),
             keyboard_type=keyboard_type,
-            border_color=BORDER,
-            bgcolor=TEXTFIELD_BACKGROUND,
-            focused_border_color=ACCENT,
+            border_color=theme.BORDER,
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
+            focused_border_color=theme.ACCENT,
             on_change=lambda e, item=function, i=index, kind=parameter_type:
                 ctx.update_function_argument(
                     item,
@@ -508,7 +495,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
     else:
         return ft.Text(
             f"Unsupported parameter type: {parameter_type}",
-            color=ERROR,
+            color=theme.ERROR,
             size=11,
         )
 
@@ -517,7 +504,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
         controls=[
             ft.Text(
                 parameter_name,
-                color=TEXT,
+                color=theme.TEXT,
             ),
             field,
         ],
@@ -591,7 +578,7 @@ def make_function_editor(ctx, function):
     controls = [
         ft.Text(
             "Function Parameters",
-            color=ACCENT,
+            color=theme.ACCENT,
             size=12,
             weight=ft.FontWeight.BOLD,
         )
@@ -631,7 +618,7 @@ def make_observed_drag_handle(size=20):
         content=ft.ReorderableDragHandle(
             content=ft.Icon(
                 ft.Icons.DRAG_INDICATOR,
-                color=MUTED,
+                color=theme.MUTED,
                 size=size,
             ),
             mouse_cursor=ft.MouseCursor.GRAB,
@@ -691,7 +678,7 @@ def make_block_card(ctx, block, index, depth=0):
         ft.ReorderableDragHandle(
             content=ft.Icon(
                 ft.Icons.DRAG_INDICATOR,
-                color=MUTED,
+                color=theme.MUTED,
                 size=20,
             ),
             mouse_cursor=ft.MouseCursor.GRAB,
@@ -701,7 +688,7 @@ def make_block_card(ctx, block, index, depth=0):
     header_controls.append(
         ft.Text(
             heading,
-            color=ACCENT,
+            color=theme.ACCENT,
             weight=ft.FontWeight.BOLD,
             size=13,
         )
@@ -737,8 +724,8 @@ def make_block_card(ctx, block, index, depth=0):
                     width=48,
                     height=48,
                     alignment=ft.Alignment.CENTER,
-                    bgcolor=BUTTON,
-                    content=ft.Text("?", color=MUTED, size=20),
+                    bgcolor=theme.BUTTON,
+                    content=ft.Text("?", color=theme.MUTED, size=20),
                 )
 
             icon_container = ft.Container(
@@ -753,14 +740,14 @@ def make_block_card(ctx, block, index, depth=0):
 
             info_label = ft.Text(
                 info["description"],
-                color=MUTED,
+                color=theme.MUTED,
                 size=11,
             )
 
             children.extend([
                 ft.Text(
                     "Speaker",
-                    color=TEXT,
+                    color=theme.TEXT,
                     size=12,
                     weight=ft.FontWeight.BOLD,
                 ),
@@ -783,9 +770,9 @@ def make_block_card(ctx, block, index, depth=0):
                                             icon,
                                             label,
                                         ),
-                                    border_color=BORDER,
-                                    bgcolor=TEXTFIELD_BACKGROUND,
-                                    focused_border_color=ACCENT,
+                                    border_color=theme.BORDER,
+                                    bgcolor=theme.TEXTFIELD_BACKGROUND,
+                                    focused_border_color=theme.ACCENT,
                                 ),
                                 info_label,
                             ],
@@ -804,7 +791,7 @@ def make_block_card(ctx, block, index, depth=0):
             children.extend([
                 ft.Text(
                     "Dialogue Text",
-                    color=TEXT,
+                    color=theme.TEXT,
                     size=12,
                     weight=ft.FontWeight.BOLD,
                 ),
@@ -816,9 +803,9 @@ def make_block_card(ctx, block, index, depth=0):
                     max_lines=8,
                     on_change=lambda e, item=block:
                         ctx.update_edit_text(item, e.control.value),
-                    border_color=BORDER,
-                    bgcolor=TEXTFIELD_BACKGROUND,
-                    focused_border_color=ACCENT,
+                    border_color=theme.BORDER,
+                    bgcolor=theme.TEXTFIELD_BACKGROUND,
+                    focused_border_color=theme.ACCENT,
                 ),
                 ft.Row(
                     alignment=ft.MainAxisAlignment.END,
@@ -839,7 +826,7 @@ def make_block_card(ctx, block, index, depth=0):
         children.append(
             ft.Text(
                 description,
-                color=TEXT,
+                color=theme.TEXT,
                 size=12,
                 selectable=True,
             )
@@ -899,8 +886,8 @@ def make_block_card(ctx, block, index, depth=0):
                             ft.Text("Remove"),
                         ],
                     ),
-                    bgcolor=DANGER,
-                    color=DANGER_TEXT,
+                    bgcolor=theme.DANGER,
+                    color=theme.DANGER_TEXT,
                     disabled=state.editing_block is not None,
                     on_click=lambda e, item=block:
                         ctx.remove_block(
@@ -932,8 +919,8 @@ def make_block_card(ctx, block, index, depth=0):
                             ft.Text("Remove"),
                         ],
                     ),
-                    bgcolor=DANGER,
-                    color=DANGER_TEXT,
+                    bgcolor=theme.DANGER,
+                    color=theme.DANGER_TEXT,
                     on_click=lambda e, item=block:
                         ctx.remove_dialogue(item),
                 )
@@ -962,7 +949,7 @@ def make_block_card(ctx, block, index, depth=0):
                     vertical=6,
                 ),
                 border_radius=6,
-                bgcolor=BUTTON,
+                bgcolor=theme.BUTTON,
                 on_click=lambda e, item=block:
                     ctx.toggle_function(item),
                 content=ft.Row(
@@ -973,21 +960,21 @@ def make_block_card(ctx, block, index, depth=0):
                             ft.Icons.EXPAND_LESS
                             if is_expanded
                             else ft.Icons.EXPAND_MORE,
-                            color=ACCENT,
+                            color=theme.ACCENT,
                             size=20,
                         ),
                         ft.Text(
                             "Collapse Function"
                             if is_expanded
                             else "Expand Function",
-                            color=ACCENT,
+                            color=theme.ACCENT,
                             weight=ft.FontWeight.BOLD,
                             size=12,
                         ),
                         ft.Container(expand=True),
                         ft.Text(
                             f"Functions: {function_count}",
-                            color=MUTED,
+                            color=theme.MUTED,
                             size=11,
                         ),
                     ],
@@ -1023,8 +1010,8 @@ def make_block_card(ctx, block, index, depth=0):
                     function_description = short_value(
                         function.arguments
                     )
-                    function_color = TEXT
-                    warning_color = AVAILABLE
+                    function_color = theme.TEXT
+                    warning_color = theme.AVAILABLE
                 else:
                     function_title = (
                         function.name or "Unknown Function"
@@ -1032,8 +1019,8 @@ def make_block_card(ctx, block, index, depth=0):
                     function_description = short_value(
                         function.source
                     )
-                    function_color = ERROR
-                    warning_color = ERROR
+                    function_color = theme.ERROR
+                    warning_color = theme.ERROR
 
                 function_info = ft.Column(
                     spacing=2,
@@ -1047,7 +1034,7 @@ def make_block_card(ctx, block, index, depth=0):
                         ),
                         ft.Text(
                             function_description,
-                            color=MUTED,
+                            color=theme.MUTED,
                             size=11,
                             selectable=True,
                         ),
@@ -1057,7 +1044,7 @@ def make_block_card(ctx, block, index, depth=0):
                 if function_can_be_edited:
                     function_action = ft.IconButton(
                         icon=ft.Icons.EDIT,
-                        icon_color=ACCENT,
+                        icon_color=theme.ACCENT,
                         icon_size=18,
                         tooltip="Edit Function",
                         disabled=(
@@ -1096,7 +1083,7 @@ def make_block_card(ctx, block, index, depth=0):
 
                 remove_function_button = ft.IconButton(
                     icon=ft.Icons.DELETE_OUTLINE,
-                    icon_color=DANGER,
+                    icon_color=theme.DANGER,
                     icon_size=18,
                     tooltip="Remove Function",
                     disabled=(
@@ -1117,14 +1104,14 @@ def make_block_card(ctx, block, index, depth=0):
                         ft.ReorderableDragHandle(
                             content=ft.Icon(
                                 ft.Icons.DRAG_INDICATOR,
-                                color=MUTED,
+                                color=theme.MUTED,
                                 size=18,
                             ),
                             mouse_cursor=ft.MouseCursor.GRAB,
                         ),
                         ft.Text(
                             f"{function_index}.",
-                            color=MUTED,
+                            color=theme.MUTED,
                             size=11,
                         ),
                         function_info,
@@ -1143,8 +1130,8 @@ def make_block_card(ctx, block, index, depth=0):
                 function_controls.append(
                     ft.Container(
                         padding=10,
-                        bgcolor=BACKGROUND,
-                        border=ft.Border.all(1, BORDER),
+                        bgcolor=theme.BACKGROUND,
+                        border=ft.Border.all(1, theme.BORDER),
                         border_radius=7,
                         content=ft.Column(
                             spacing=4,
@@ -1154,13 +1141,13 @@ def make_block_card(ctx, block, index, depth=0):
                 )
 
             children.append(
-                ft.Divider(color=BORDER)
+                ft.Divider(color=theme.BORDER)
             )
 
             children.append(
                 ft.Text(
                     "Functions",
-                    color=ACCENT,
+                    color=theme.ACCENT,
                     size=12,
                     weight=ft.FontWeight.BOLD,
                 )
@@ -1195,7 +1182,7 @@ def make_block_card(ctx, block, index, depth=0):
                 children.append(
                     ft.Text(
                         "No functions added yet.",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=11,
                     )
                 )
@@ -1234,8 +1221,8 @@ def make_block_card(ctx, block, index, depth=0):
                                 ft.Text("Remove"),
                             ],
                         ),
-                        bgcolor=DANGER,
-                        color=DANGER_TEXT,
+                        bgcolor=theme.DANGER,
+                        color=theme.DANGER_TEXT,
                         disabled=(
                             state.editing_block is not None
                             or state.editing_function is not None
@@ -1266,7 +1253,7 @@ def make_block_card(ctx, block, index, depth=0):
                     vertical=6,
                 ),
                 border_radius=6,
-                bgcolor=BUTTON,
+                bgcolor=theme.BUTTON,
                 on_click=lambda e, item=block: ctx.toggle_split(item),
                 content=ft.Row(
                     spacing=8,
@@ -1276,19 +1263,19 @@ def make_block_card(ctx, block, index, depth=0):
                             ft.Icons.EXPAND_LESS
                             if is_expanded
                             else ft.Icons.EXPAND_MORE,
-                            color=ACCENT,
+                            color=theme.ACCENT,
                             size=20,
                         ),
                         ft.Text(
                             "Collapse Split" if is_expanded else "Expand Split",
-                            color=ACCENT,
+                            color=theme.ACCENT,
                             weight=ft.FontWeight.BOLD,
                             size=12,
                         ),
                         ft.Container(expand=True),
                         ft.Text(
                             f"Equal: {equal_count} · Different: {different_count}",
-                            color=MUTED,
+                            color=theme.MUTED,
                             size=11,
                         ),
                     ],
@@ -1304,7 +1291,7 @@ def make_block_card(ctx, block, index, depth=0):
                 children.append(
                     ft.Text(
                         branch_name,
-                        color=MUTED,
+                        color=theme.MUTED,
                         weight=ft.FontWeight.BOLD,
                         size=12,
                     )
@@ -1352,7 +1339,7 @@ def make_block_card(ctx, block, index, depth=0):
                                 controls=[
                                     ft.Text(
                                         "Empty branch",
-                                        color=MUTED,
+                                        color=theme.MUTED,
                                         size=11,
                                     ),
                                     ft.Button(
@@ -1406,8 +1393,8 @@ def make_block_card(ctx, block, index, depth=0):
                         ft.Text("Remove"),
                     ],
                 ),
-                bgcolor=DANGER,
-                color=DANGER_TEXT,
+                bgcolor=theme.DANGER,
+                color=theme.DANGER_TEXT,
                 disabled=state.editing_block is not None,
                 on_click=lambda e, item=block:
                     ctx.remove_block(
@@ -1461,9 +1448,9 @@ def make_block_card(ctx, block, index, depth=0):
                 )
             )
             warning_color = (
-                AVAILABLE
+                theme.AVAILABLE
                 if command_is_known and not command_has_parameters
-                else ERROR
+                else theme.ERROR
             )
 
             warning_tooltip = (
@@ -1526,8 +1513,8 @@ def make_block_card(ctx, block, index, depth=0):
                         ft.Text("Remove"),
                     ],
                 ),
-                bgcolor=DANGER,
-                color=DANGER_TEXT,
+                bgcolor=theme.DANGER,
+                color=theme.DANGER_TEXT,
                 on_click=remove_action,
             )
         )
@@ -1545,10 +1532,10 @@ def make_block_card(ctx, block, index, depth=0):
             300,
             int((page.width or PREVIEW_WIDTH) * 0.94) - (depth * 18),
         ),
-        bgcolor=BUTTON if is_selected else PANEL,
+        bgcolor=theme.BUTTON if is_selected else theme.PANEL,
         border=ft.Border.all(
             1,
-            ACCENT if is_selected else BORDER,
+            theme.ACCENT if is_selected else theme.BORDER,
         ),
         border_radius=9,
         padding=12,

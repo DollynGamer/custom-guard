@@ -2,7 +2,7 @@ from __future__ import annotations
 import flet as ft
 
 from core.dialogue_scene import SceneActor
-from theme import MISSING
+import theme
 
 ACTOR_WIDTH = 320
 ACTOR_HEIGHT = 250
@@ -23,7 +23,7 @@ def make_actor_image(actor: SceneActor, is_focused: bool = True) -> ft.Control:
             content=ft.Text(
                 f"Missing pose:\n{image_path.name}",
                 text_align=ft.TextAlign.CENTER,
-                color=MISSING,
+                color=theme.MISSING,
             ),
         )
 

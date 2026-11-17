@@ -5,7 +5,7 @@ from components.common import action_button, get_image, title
 from views.images.images_guard_view import show_guard_images
 from views.images.images_endscreen_view import show_endscreen_images
 from views.images.images_cutscenes_view import show_cutscene_images
-from theme import BACKGROUND, BUTTON, MUTED, PANEL, TEXT, ACCENT
+import theme
 
 
 def show_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
@@ -54,11 +54,11 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
             category_image = ft.Icon(
                 ft.Icons.IMAGE_NOT_SUPPORTED,
                 size=28,
-                color=MUTED,
+                color=theme.MUTED,
             )
 
         return ft.Container(
-            bgcolor=PANEL,
+            bgcolor=theme.PANEL,
             border_radius=12,
             padding=20,
             ink=True,
@@ -71,7 +71,7 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
                         height=52,
                         alignment=ft.Alignment.CENTER,
                         border_radius=10,
-                        bgcolor=BACKGROUND,
+                        bgcolor=theme.BACKGROUND,
                         content=category_image,
                     ),
                     ft.Column(
@@ -82,18 +82,18 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
                                 name,
                                 size=18,
                                 weight=ft.FontWeight.BOLD,
-                                color=TEXT,
+                                color=theme.TEXT,
                             ),
                             ft.Text(
                                 description,
                                 size=13,
-                                color=MUTED,
+                                color=theme.MUTED,
                             ),
                         ],
                     ),
                     ft.Icon(
                         ft.Icons.CHEVRON_RIGHT,
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=24,
                     ),
                 ],
@@ -115,7 +115,7 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
                                     tooltip="Documentation",
-                                    icon_color=ACCENT,
+                                    icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
                                         if show_documentation else None
@@ -132,11 +132,11 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
 
                 ft.Text(
                     "Select an image category to manage.",
-                    color=MUTED,
+                    color=theme.MUTED,
                     size=14,
                 ),
 
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
 
                 ft.Column(
                     spacing=12,

@@ -1,0 +1,30 @@
+{
+    "name": "Dark",
+    "colors": {
+        "BACKGROUND": "#292B36",
+        "PANEL": "#393C49",
+        "BUTTON": "#484C5C",
+        "TEXTFIELD_BACKGROUND": "#353845",
+        "TEXT": "#E8EAF0",
+        "MUTED": "#BFC2CF",
+        "ACCENT": "#8A9FCB",
+        "AVAILABLE": "#81C995",
+        "ERROR": "#914747",
+        "ERROR_TEXT": "#FFFFFF",
+        "SUCCESS": "#393C49",
+        "SUCCESS_TEXT": "#FFFFFF",
+        "WARNING": "#D9A441",
+        "WARNING_TEXT": "#292B36",
+        "DANGER": "#914747",
+        "DANGER_TEXT": "#FFFFFF",
+        "MISSING": "#F28B82",
+        "DISABLED_BUTTON": "#30323D",
+        "DISABLED_TEXT": "#777B8D",
+        "BORDER": "#484C5C",
+        "DIALOG_NAME": "#FFFFFF",
+        "DIALOG_TEXT": "#000000",
+        "CODEBLOCK_BACKGROUND": "#263653",
+        "CODEBLOCK_TEXT": "#A8B9DC",
+        "BLOCKQUOTE_BORDER": "#8A9FCB"
+    }
+}

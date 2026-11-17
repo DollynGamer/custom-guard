@@ -2,7 +2,7 @@ from pathlib import Path
 
 import flet as ft
 
-from theme import BORDER, TEXT
+import theme
 from core.character_manager import get_character_icon as get_guard_icon, UNKNOWN_ICON, ASSETS_ROOT
 
 ANIMATRONICS_ICONS = {
@@ -161,10 +161,10 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
                 ft.Container(
                     padding=16,
                     border_radius=8,
-                    bgcolor=BORDER,
+                    bgcolor=theme.BORDER,
                     content=ft.Text(
                         "No dialogue lines yet.",
-                        color=TEXT,
+                        color=theme.TEXT,
                         size=12,
                     ),
                 )
@@ -281,7 +281,7 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
                 ft.Container(
                     padding=10,
                     border_radius=8,
-                    bgcolor=BORDER,
+                    bgcolor=theme.BORDER,
                     content=ft.Row(
                         spacing=10,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,

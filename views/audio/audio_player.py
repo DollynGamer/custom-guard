@@ -3,7 +3,7 @@ import flet_video as ftv
 import asyncio
 import time
 
-from theme import ACCENT, BUTTON, MUTED, TEXT
+import theme
 
 
 def format_time(seconds):
@@ -31,27 +31,27 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
 
     current_time = ft.Text(
         "00:00.0",
-        color=ACCENT,
+        color=theme.ACCENT,
         size=20,
         weight=ft.FontWeight.BOLD,
     )
 
     duration_text = ft.Text(
         "00:00.0",
-        color=MUTED,
+        color=theme.MUTED,
         size=13,
     )
 
     status_text = ft.Text(
         "No audio loaded.",
-        color=MUTED,
+        color=theme.MUTED,
         size=12,
     )
 
     play_button = ft.IconButton(
         icon=ft.Icons.PLAY_ARROW,
         icon_size=30,
-        icon_color=ACCENT,
+        icon_color=theme.ACCENT,
         tooltip="Play",
         disabled=True,
     )
@@ -60,14 +60,14 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
         min=0,
         max=1,
         value=0,
-        active_color=ACCENT,
-        inactive_color=BUTTON,
+        active_color=theme.ACCENT,
+        inactive_color=theme.BUTTON,
         disabled=True,
     )
 
     volume_label = ft.Text(
         f"{volume:g}%",
-        color=ACCENT,
+        color=theme.ACCENT,
         size=12,
         weight=ft.FontWeight.BOLD,
     )
@@ -77,8 +77,8 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
         max=100,
         value=volume,
         divisions=100,
-        active_color=ACCENT,
-        inactive_color=BUTTON,
+        active_color=theme.ACCENT,
+        inactive_color=theme.BUTTON,
         disabled=disabled,
     )
 
@@ -214,7 +214,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
         duration_text.value = format_time(duration)
 
         status_text.value = "Ready to play."
-        status_text.color = ACCENT
+        status_text.color = theme.ACCENT
 
         play_button.disabled = disabled or not loaded
         position_slider.disabled = disabled or not loaded
@@ -378,7 +378,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
         controls=[
             ft.IconButton(
                 icon=ft.Icons.STOP,
-                icon_color=MUTED,
+                icon_color=theme.MUTED,
                 tooltip="Stop",
                 disabled=disabled or not audio_source,
                 on_click=handle_stop,
@@ -398,7 +398,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
                 controls=[
                     ft.Text(
                         filename or "No audio selected",
-                        color=TEXT,
+                        color=theme.TEXT,
                         size=14,
                         weight=ft.FontWeight.BOLD,
                         expand=True,
@@ -408,7 +408,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
                         spacing=8,
                         controls=[
                             current_time,
-                            ft.Text("/", color=MUTED, size=13),
+                            ft.Text("/", color=theme.MUTED, size=13),
                             duration_text,
                         ],
                     ),
@@ -424,7 +424,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
                 controls=[
                     ft.Text(
                         "Volume",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
                     volume_label,

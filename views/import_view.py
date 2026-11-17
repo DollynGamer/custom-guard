@@ -3,7 +3,7 @@ import flet as ft
 from core.project_manager import import_project
 from components.common import action_button, title
 
-from theme import (ACCENT, BUTTON, MUTED, TEXT)
+import theme
 
 
 def show_import(page: ft.Page, show_home, open_project, notify, show_documentation=None,):
@@ -18,7 +18,7 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
         hint_text="Select the Guard's main folder",
         border=ft.OutlineInputBorder(
             side=ft.BorderSide(
-                color=ACCENT,
+                color=theme.ACCENT,
                 width=1,
             ),
         ),
@@ -80,7 +80,7 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
                         ft.IconButton(
                             icon=ft.Icons.MENU_BOOK,
                             tooltip="Documentation",
-                            icon_color=ACCENT,
+                            icon_color=theme.ACCENT,
                             on_click=lambda e: (
                                 show_documentation()
                                 if show_documentation else None
@@ -94,7 +94,7 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
                 ft.Text(
                     "Importing a project does not modify or copy "
                     "its original files.",
-                    color=MUTED,
+                    color=theme.MUTED,
                 ),
 
                 ft.Row(
@@ -106,8 +106,8 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
                             content="Browse...",
                             icon=ft.Icons.FOLDER_OPEN,
                             on_click=browse_folder,
-                            bgcolor=BUTTON,
-                            color=TEXT,
+                            bgcolor=theme.BUTTON,
+                            color=theme.TEXT,
                             height=48,
                         ),
                     ],

@@ -32,7 +32,7 @@ from views.dialogues.constants import DIALOGUE_CATEGORIES, LEGACY_CATEGORIES
 from views.dialogues.context import EditorContext
 from views.dialogues.speakers import resolve_speaker_info
 from views.dialogues.state import EditorState
-from theme import *
+import theme
 
 def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documentation=None):
     # unified dialogue editor layout (read-only stage)
@@ -180,20 +180,20 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
     document_label = ft.Text(
         "No file selected",
-        color=MUTED,
+        color=theme.MUTED,
         size=12,
         selectable=True,
     )
 
     status_label = ft.Text(
         "Read-only layout",
-        color=MUTED,
+        color=theme.MUTED,
         size=12,
     )
 
     blocks_title = ft.Text(
         "Dialogue Blocks",
-        color=TEXT,
+        color=theme.TEXT,
         size=18,
         weight=ft.FontWeight.BOLD,
     )
@@ -284,15 +284,15 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         if has_changes:
             status_label.value = "Unsaved changes"
-            status_label.color = ACCENT
+            status_label.color = theme.ACCENT
 
         elif state.selected_document is not None:
             status_label.value = "All changes saved"
-            status_label.color = MUTED
+            status_label.color = theme.MUTED
 
         else:
             status_label.value = "Read-only layout"
-            status_label.color = MUTED
+            status_label.color = theme.MUTED
         conversation = get_active_conversation()
 
         add_dialogue_button.disabled = (
@@ -301,9 +301,9 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         )
 
         add_dialogue_button.bgcolor = (
-            DISABLED_BUTTON
+            theme.DISABLED_BUTTON
             if add_dialogue_button.disabled
-            else ACCENT
+            else theme.ACCENT
         )
 
         for button in (
@@ -312,15 +312,15 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             restore_previous_button,
         ):
             button.bgcolor = (
-                DISABLED_BUTTON
+                theme.DISABLED_BUTTON
                 if button.disabled
-                else BUTTON
+                else theme.BUTTON
             )
 
             button.color = (
-                DISABLED_TEXT
+                theme.DISABLED_TEXT
                 if button.disabled
-                else TEXT
+                else theme.TEXT
             )
 
             button.update()
@@ -353,14 +353,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         actions = [
             ft.TextButton(
                 "Cancel",
-                style=ft.ButtonStyle(color=MUTED),
+                style=ft.ButtonStyle(color=theme.MUTED),
                 on_click=close_dialog,
             ),
             ft.Button(
                 content="Add Dialogue",
                 on_click=choose_dialogue,
-                bgcolor=BUTTON,
-                color=TEXT,
+                bgcolor=theme.BUTTON,
+                color=theme.TEXT,
             ),
         ]
 
@@ -375,19 +375,19 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 ft.Button(
                     content="Add Command",
                     on_click=choose_command,
-                    bgcolor=BUTTON,
-                    color=TEXT,
+                    bgcolor=theme.BUTTON,
+                    color=theme.TEXT,
                 )
             )
 
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                bgcolor=PANEL,
-                title=ft.Text("Add to Conversation", color=TEXT),
+                bgcolor=theme.PANEL,
+                title=ft.Text("Add to Conversation", color=theme.TEXT),
                 content=ft.Text(
                     "What would you like to add?",
-                    color=MUTED,
+                    color=theme.MUTED,
                 ),
                 actions=actions,
             )
@@ -406,9 +406,9 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             label="Character / Conversation Name",
             hint_text="e.g., Vannabelle, Old Man",
             autofocus=True,
-            color=TEXT,
-            bgcolor=BUTTON,
-            border_color=BORDER,
+            color=theme.TEXT,
+            bgcolor=theme.BUTTON,
+            border_color=theme.BORDER,
         )
 
         def close_dialog(e=None):
@@ -463,8 +463,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                bgcolor=PANEL,
-                title=ft.Text("Add New Conversation", color=TEXT),
+                bgcolor=theme.PANEL,
+                title=ft.Text("Add New Conversation", color=theme.TEXT),
                 content=ft.Container(
                     width=320,
                     height=90,
@@ -473,13 +473,13 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 actions=[
                     ft.TextButton(
                         "Cancel",
-                        style=ft.ButtonStyle(color=MUTED),
+                        style=ft.ButtonStyle(color=theme.MUTED),
                         on_click=close_dialog,
                     ),
                     ft.Button(
                         content="Add",
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                         on_click=confirm_add,
                     ),
                 ],
@@ -492,7 +492,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         command_description = ft.Text(
             "Select a command to see its description.",
-            color=MUTED,
+            color=theme.MUTED,
             size=12,
         )
 
@@ -508,8 +508,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             command = e.control.data
             selected_command["value"] = command
             select_button.disabled = False
-            select_button.bgcolor = BUTTON
-            select_button.color = TEXT
+            select_button.bgcolor = theme.BUTTON
+            select_button.color = theme.TEXT
 
             command_definition = COMMAND_DEFINITIONS.get(command, {})
 
@@ -520,11 +520,11 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
             for control in command_list.controls:
                 if getattr(control, "data", None) == command:
-                    control.bgcolor = ACCENT
-                    control.border = ft.Border.all(1, ACCENT)
+                    control.bgcolor = theme.ACCENT
+                    control.border = ft.Border.all(1, theme.ACCENT)
                 elif getattr(control, "data", None) is not None:
-                    control.bgcolor = BUTTON
-                    control.border = ft.Border.all(1, BORDER)
+                    control.bgcolor = theme.BUTTON
+                    control.border = ft.Border.all(1, theme.BORDER)
 
             page.update()
 
@@ -532,7 +532,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             command_list.controls.append(
                 ft.Text(
                     category,
-                    color=ACCENT,
+                    color=theme.ACCENT,
                     weight=ft.FontWeight.BOLD,
                     size=13,
                 )
@@ -543,11 +543,11 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                     ft.Container(
                         data=command,
                         padding=10,
-                        bgcolor=BUTTON,
-                        border=ft.Border.all(1, BORDER),
+                        bgcolor=theme.BUTTON,
+                        border=ft.Border.all(1, theme.BORDER),
                         border_radius=8,
                         on_click=select_command,
-                        content=ft.Text(command, color=TEXT),
+                        content=ft.Text(command, color=theme.TEXT),
                     )
                 )
 
@@ -567,18 +567,18 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         select_button = ft.Button(
             content="Select",
             disabled=True,
-            bgcolor=DISABLED_BUTTON,
-            color=DISABLED_TEXT,
+            bgcolor=theme.DISABLED_BUTTON,
+            color=theme.DISABLED_TEXT,
             on_click=confirm_selection,
         )
 
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                bgcolor=PANEL,
+                bgcolor=theme.PANEL,
                 title=ft.Text(
                     "Select Command",
-                    color=TEXT,
+                    color=theme.TEXT,
                     weight=ft.FontWeight.BOLD,
                 ),
                 content=ft.Container(
@@ -590,7 +590,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                         width=float("inf"),
                         controls=[
                             command_list,
-                            ft.Divider(color=BORDER),
+                            ft.Divider(color=theme.BORDER),
                             command_description,
                         ],
                     ),
@@ -598,7 +598,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 actions=[
                     ft.TextButton(
                         "Cancel",
-                        style=ft.ButtonStyle(color=MUTED),
+                        style=ft.ButtonStyle(color=theme.MUTED),
                         on_click=lambda e: page.pop_dialog(),
                     ),
                     select_button,
@@ -686,14 +686,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                bgcolor=PANEL,
+                bgcolor=theme.PANEL,
                 title=ft.Text(
                     "Remove Function",
-                    color=TEXT,
+                    color=theme.TEXT,
                 ),
                 content=ft.Text(
                     f"Are you sure you want to remove '{function.name}'?",
-                    color=MUTED,
+                    color=theme.MUTED,
                 ),
                 actions=[
                     ft.TextButton(
@@ -702,8 +702,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                     ),
                     ft.Button(
                         content="Remove",
-                        bgcolor=DANGER,
-                        color=DANGER_TEXT,
+                        bgcolor=theme.DANGER,
+                        color=theme.DANGER_TEXT,
                         on_click=confirm_remove,
                     ),
                 ],
@@ -716,7 +716,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         function_description = ft.Text(
             "Select a function to see its description.",
-            color=MUTED,
+            color=theme.MUTED,
             size=12,
         )
 
@@ -731,8 +731,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         select_button = ft.Button(
             content="Add Function",
             disabled=True,
-            bgcolor=DISABLED_BUTTON,
-            color=DISABLED_TEXT,
+            bgcolor=theme.DISABLED_BUTTON,
+            color=theme.DISABLED_TEXT,
         )
 
         def select_function(e):
@@ -748,17 +748,17 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             )
 
             select_button.disabled = False
-            select_button.bgcolor = BUTTON
-            select_button.color = TEXT
+            select_button.bgcolor = theme.BUTTON
+            select_button.color = theme.TEXT
 
             for control in function_list.controls:
                 if getattr(control, "data", None) == function_name:
-                    control.bgcolor = ACCENT
-                    control.border = ft.Border.all(1, ACCENT)
+                    control.bgcolor = theme.ACCENT
+                    control.border = ft.Border.all(1, theme.ACCENT)
 
                 elif getattr(control, "data", None) is not None:
-                    control.bgcolor = BUTTON
-                    control.border = ft.Border.all(1, BORDER)
+                    control.bgcolor = theme.BUTTON
+                    control.border = ft.Border.all(1, theme.BORDER)
 
             page.update()
 
@@ -775,7 +775,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             function_list.controls.append(
                 ft.Text(
                     category,
-                    color=ACCENT,
+                    color=theme.ACCENT,
                     weight=ft.FontWeight.BOLD,
                     size=13,
                 )
@@ -786,13 +786,13 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                     ft.Container(
                         data=function_name,
                         padding=10,
-                        bgcolor=BUTTON,
-                        border=ft.Border.all(1, BORDER),
+                        bgcolor=theme.BUTTON,
+                        border=ft.Border.all(1, theme.BORDER),
                         border_radius=8,
                         on_click=select_function,
                         content=ft.Text(
                             function_name,
-                            color=TEXT,
+                            color=theme.TEXT,
                         ),
                     )
                 )
@@ -815,10 +815,10 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                bgcolor=PANEL,
+                bgcolor=theme.PANEL,
                 title=ft.Text(
                     "Select Function",
-                    color=TEXT,
+                    color=theme.TEXT,
                     weight=ft.FontWeight.BOLD,
                 ),
                 content=ft.Container(
@@ -830,7 +830,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                         width=float("inf"),
                         controls=[
                             function_list,
-                            ft.Divider(color=BORDER),
+                            ft.Divider(color=theme.BORDER),
                             function_description,
                         ],
                     ),
@@ -838,7 +838,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 actions=[
                     ft.TextButton(
                         "Cancel",
-                        style=ft.ButtonStyle(color=MUTED),
+                        style=ft.ButtonStyle(color=theme.MUTED),
                         on_click=lambda e: page.pop_dialog(),
                     ),
                     select_button,
@@ -883,7 +883,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             state.selected_model = draft_manager.get_model(state.selected_document)
 
             status_label.value = "All changes saved"
-            status_label.color = MUTED
+            status_label.color = theme.MUTED
 
             render_files()
             render_conversations()
@@ -1348,7 +1348,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             navigation_row.controls.append(
                 ft.Text(
                     "No dialogue lines",
-                    color=MUTED,
+                    color=theme.MUTED,
                     size=12,
                 )
             )
@@ -1368,7 +1368,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             nav_elements.append(
                 ft.Text(
                     current_entry.split_label,
-                    color=ACCENT,
+                    color=theme.ACCENT,
                     size=12,
                     weight=ft.FontWeight.BOLD,
                     text_align=ft.TextAlign.CENTER,
@@ -1379,7 +1379,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             nav_elements.append(
                 ft.Text(
                     current_entry.branch_label,
-                    color=MUTED,
+                    color=theme.MUTED,
                     size=11,
                     weight=ft.FontWeight.W_500,
                     text_align=ft.TextAlign.CENTER,
@@ -1399,7 +1399,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                     ),
                     ft.Text(
                         f"Dialogue {index + 1} / {len(entries)}",
-                        color=TEXT,
+                        color=theme.TEXT,
                         size=13,
                         weight=ft.FontWeight.BOLD,
                     ),
@@ -1440,7 +1440,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             preview_content.controls.append(
                 ft.Text(
                     "Select a conversation to preview its dialogue.",
-                    color=MUTED,
+                    color=theme.MUTED,
                     size=13,
                 )
             )
@@ -1490,7 +1490,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 content=ft.Text(
                     "",
                     font_family="Frickbears",
-                    color=DIALOG_TEXT,
+                    color=theme.DIALOG_TEXT,
                     size=18,
                     no_wrap=True,
                 ),
@@ -2068,14 +2068,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                bgcolor=PANEL,
+                bgcolor=theme.PANEL,
                 title=ft.Text(
                     title,
-                    color=TEXT,
+                    color=theme.TEXT,
                 ),
                 content=ft.Text(
                     message,
-                    color=MUTED,
+                    color=theme.MUTED,
                 ),
                 actions=[
                     ft.TextButton(
@@ -2149,14 +2149,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                bgcolor=PANEL,
+                bgcolor=theme.PANEL,
                 title=ft.Text(
                     title,
-                    color=TEXT,
+                    color=theme.TEXT,
                 ),
                 content=ft.Text(
                     question,
-                    color=MUTED,
+                    color=theme.MUTED,
                 ),
                 actions=[
                     ft.TextButton(
@@ -2166,8 +2166,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                     ft.Button(
                         content="Remove",
                         on_click=confirm_remove,
-                        bgcolor=DANGER,
-                        color=DANGER_TEXT,
+                        bgcolor=theme.DANGER,
+                        color=theme.DANGER_TEXT,
                     ),
                 ],
             )
@@ -2229,7 +2229,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             blocks_column.controls.append(
                 ft.Text(
                     "No conversation selected.",
-                    color=MUTED,
+                    color=theme.MUTED,
                 )
             )
             return
@@ -2242,7 +2242,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             blocks_column.controls.append(
                 ft.Text(
                     "This conversation contains no blocks.",
-                    color=MUTED,
+                    color=theme.MUTED,
                 )
             )
             return
@@ -2288,9 +2288,9 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             min_lines=3,
             max_lines=8,
             autofocus=True,
-            color=TEXT,
-            bgcolor=BUTTON,
-            border_color=BORDER,
+            color=theme.TEXT,
+            bgcolor=theme.BUTTON,
+            border_color=theme.BORDER,
         )
 
         def save_caption(e):
@@ -2311,10 +2311,10 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                bgcolor=PANEL,
+                bgcolor=theme.PANEL,
                 title=ft.Text(
                     "Edit Photo Caption",
-                    color=TEXT,
+                    color=theme.TEXT,
                 ),
                 content=ft.Container(
                     width=420,
@@ -2323,13 +2323,13 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 actions=[
                     ft.TextButton(
                         "Cancel",
-                        style=ft.ButtonStyle(color=MUTED),
+                        style=ft.ButtonStyle(color=theme.MUTED),
                         on_click=cancel_caption,
                     ),
                     ft.Button(
                         content="Save",
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                         on_click=save_caption,
                     ),
                 ],
@@ -2345,7 +2345,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             conversation_row.controls.append(
                 ft.Text(
                     "No conversations available.",
-                    color=MUTED,
+                    color=theme.MUTED,
                     size=12,
                 )
             )
@@ -2371,8 +2371,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             conversation_row.controls.append(
                 ft.Button(
                     content="Photo Caption",
-                    bgcolor=BUTTON,
-                    color=TEXT,
+                    bgcolor=theme.BUTTON,
+                    color=theme.TEXT,
                     on_click=lambda e: open_photo_caption_dialog(),
                 )
             )
@@ -2385,9 +2385,9 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             conversation_row.controls.append(
                 ft.IconButton(
                     icon=ft.Icons.ADD_ROUNDED,
-                    icon_color=ACCENT,
+                    icon_color=theme.ACCENT,
                     tooltip="Add Character Conversation",
-                    bgcolor=BUTTON,
+                    bgcolor=theme.BUTTON,
                     on_click=lambda e: open_add_conversation_dialog(),
                 )
             )
@@ -2415,7 +2415,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         else:
             status_label.value = "Parsing errors"
-            status_label.color = ERROR
+            status_label.color = theme.ERROR
             save_changes_button.disabled = True
             restore_previous_button.disabled = True
             discard_changes_button.disabled = True
@@ -2437,7 +2437,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             file_row.controls.append(
                 ft.Text(
                     "No dialogue files found.",
-                    color=MUTED,
+                    color=theme.MUTED,
                     size=12,
                 )
             )
@@ -2482,7 +2482,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         document_label.value = "No file selected"
         status_label.value = "Read-only layout"
-        status_label.color = MUTED
+        status_label.color = theme.MUTED
 
         render_files()
         render_conversations()
@@ -2552,7 +2552,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 controls=[
                     ft.Text(
                         "Dialogue Editor",
-                        color=TEXT,
+                        color=theme.TEXT,
                         size=26,
                         weight=ft.FontWeight.BOLD,
                     ),
@@ -2563,7 +2563,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                             ft.IconButton(
                                 icon=ft.Icons.MENU_BOOK,
                                 tooltip="Documentation",
-                                icon_color=ACCENT,
+                                icon_color=theme.ACCENT,
                                 on_click=lambda e: (
                                     show_documentation()
                                     if show_documentation else None
@@ -2588,7 +2588,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             # file selector
             ft.Text(
                 "Dialogue Files",
-                color=ACCENT,
+                color=theme.ACCENT,
                 size=12,
                 weight=ft.FontWeight.BOLD,
             ),
@@ -2600,7 +2600,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             # conversation selector
             ft.Text(
                 "Conversations",
-                color=ACCENT,
+                color=theme.ACCENT,
                 size=12,
                 weight=ft.FontWeight.BOLD,
             ),
@@ -2630,13 +2630,13 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             # preview remains above the editor
             ft.Container(
                 height=400,
-                bgcolor=BACKGROUND,
-                border=ft.Border.all(1, BORDER),
+                bgcolor=theme.BACKGROUND,
+                border=ft.Border.all(1, theme.BORDER),
                 border_radius=12,
                 content=preview_content,
             ),
 
-            ft.Divider(color=BORDER),
+            ft.Divider(color=theme.BORDER),
 
             ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,

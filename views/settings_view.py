@@ -4,7 +4,7 @@ import flet as ft
 from components.common import action_button, title
 from core.backup_manager import get_backup_summary, clean_backups
 from core.export_manager import export_as_folder, export_as_zip, get_custom_readme, save_custom_readme
-from theme import (ACCENT, BUTTON, MUTED, PANEL, TEXT, DANGER, DANGER_TEXT, DISABLED_BUTTON, DISABLED_TEXT, MISSING)
+import theme
 
 
 def show_settings(page: ft.Page, project_path, open_project, notify, show_documentation=None):
@@ -108,14 +108,14 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             modal=True,
             title=ft.Text(
                 "Rename Project?",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Text(
                 "Are you sure you want to change the project name?\n\n"
                 "Any dialogue that uses your current project name "
                 "may not automatically follow this change.\n\n"
                 "The project folder itself will be renamed.",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             actions=[
                 ft.TextButton(
@@ -124,8 +124,8 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 ),
                 ft.Button(
                     content="Rename Project",
-                    bgcolor=DANGER,
-                    color=DANGER_TEXT,
+                    bgcolor=theme.DANGER,
+                    color=theme.DANGER_TEXT,
                     on_click=confirm,
                 ),
             ],
@@ -184,7 +184,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             modal=True,
             title=ft.Text(
                 "Clean Project Backups?",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Column(
                 tight=True,
@@ -192,18 +192,18 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 controls=[
                     ft.Text(
                         f"{count} managed backup(s) will be removed.",
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
                     ft.Text(
                         f"Total size: {total_size}",
-                        color=MUTED,
+                        color=theme.MUTED,
                     ),
                     ft.Text(
                         "You will no longer be able to use "
                         "Restore Previous for these backups.\n\n"
                         "Current images and original template "
                         "files will not be deleted.",
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
                 ],
             ),
@@ -214,8 +214,8 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 ),
                 ft.Button(
                     content="Clean Backups",
-                    bgcolor=DANGER,
-                    color=DANGER_TEXT,
+                    bgcolor=theme.DANGER,
+                    color=theme.DANGER_TEXT,
                     on_click=confirm,
                 ),
             ],
@@ -228,7 +228,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         # create a reusable settings section
 
         return ft.Container(
-            bgcolor=PANEL,
+            bgcolor=theme.PANEL,
             border_radius=12,
             padding=20,
             content=ft.Column(
@@ -239,7 +239,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                         controls=[
                             ft.Icon(
                                 icon,
-                                color=ACCENT,
+                                color=theme.ACCENT,
                                 size=24,
                             ),
                             ft.Column(
@@ -248,20 +248,20 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                                 controls=[
                                     ft.Text(
                                         section_title,
-                                        color=TEXT,
+                                        color=theme.TEXT,
                                         size=18,
                                         weight=ft.FontWeight.BOLD,
                                     ),
                                     ft.Text(
                                         description,
-                                        color=MUTED,
+                                        color=theme.MUTED,
                                         size=13,
                                     ),
                                 ],
                             ),
                         ],
                     ),
-                    ft.Divider(color=BUTTON),
+                    ft.Divider(color=theme.BUTTON),
                     *controls,
                 ],
             ),
@@ -276,19 +276,19 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         clean_export_checkbox = ft.Checkbox(
             label="Clean export",
             value=False,
-            active_color=ACCENT,
+            active_color=theme.ACCENT,
         )
 
         remove_extra_sprites_checkbox = ft.Checkbox(
             label="Remove \"extra\" sprites",
             value=False,
-            active_color=ACCENT,
+            active_color=theme.ACCENT,
         )
 
         include_custom_readme_checkbox = ft.Checkbox(
             label="Include Custom README",
             value=False,
-            active_color=ACCENT,
+            active_color=theme.ACCENT,
         )
 
         file_picker = ft.FilePicker()
@@ -345,7 +345,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             ),
             border=ft.OutlineInputBorder(
                 side=ft.BorderSide(
-                    color=ACCENT,
+                    color=theme.ACCENT,
                     width=1,
                 ),
             ),
@@ -358,7 +358,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             value=default_name,
             border=ft.OutlineInputBorder(
                 side=ft.BorderSide(
-                    color=ACCENT,
+                    color=theme.ACCENT,
                     width=1,
                 ),
             ),
@@ -465,15 +465,15 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             export_button.disabled = not enabled
 
             export_button.bgcolor = (
-                BUTTON if enabled else DISABLED_BUTTON
+                theme.BUTTON if enabled else theme.DISABLED_BUTTON
             )
 
             export_button.color = (
-                TEXT if enabled else DISABLED_TEXT
+                theme.TEXT if enabled else theme.DISABLED_TEXT
             )
 
             export_button.content.color = (
-                TEXT if enabled else DISABLED_TEXT
+                theme.TEXT if enabled else theme.DISABLED_TEXT
             )
 
             page.update()
@@ -525,17 +525,17 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             content=ft.Text(
                 "Export",
                 color=(
-                    DISABLED_TEXT if is_zip else TEXT
+                    theme.DISABLED_TEXT if is_zip else theme.TEXT
                 ),
                 weight=ft.FontWeight.W_500,
             ),
             on_click=confirm,
             disabled=is_zip,
             bgcolor=(
-                DISABLED_BUTTON if is_zip else BUTTON
+                theme.DISABLED_BUTTON if is_zip else theme.BUTTON
             ),
             color=(
-                DISABLED_TEXT if is_zip else TEXT
+                theme.DISABLED_TEXT if is_zip else theme.TEXT
             ),
         )
 
@@ -548,7 +548,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 "Export as ZIP"
                 if is_zip
                 else "Export as Folder",
-                color=TEXT,
+                color=theme.TEXT,
             ),
             content=ft.Column(
                 tight=True,
@@ -557,7 +557,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                     ft.Text(
                         "Create a clean copy of your Guard. "
                         "The original project will not be modified.",
-                        color=TEXT,
+                        color=theme.TEXT,
                     ),
 
                     ft.Row(
@@ -569,21 +569,21 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                                 content="Browse...",
                                 icon=ft.Icons.FOLDER_OPEN,
                                 on_click=browse_destination,
-                                bgcolor=BUTTON,
-                                color=TEXT,
+                                bgcolor=theme.BUTTON,
+                                color=theme.TEXT,
                             ),
                         ],
                     ),
 
                     folder_name_field,
 
-                    ft.Divider(color=BUTTON),
+                    ft.Divider(color=theme.BUTTON),
 
                     include_custom_readme_checkbox,
 
                     ft.Text(
                         "Includes your customized README.txt in the exported Guard.",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
 
@@ -592,7 +592,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                     ft.Text(
                         "Removes internal editor documentation and unused "
                         "reference files from the exported copy.",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
 
@@ -603,13 +603,13 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                         "custom Extra Michael or Extra Vanny sprites. "
                         "All files beginning with 'extramichael_' or "
                         "'extravanny_' will be excluded from the export.",
-                        color=MISSING,
+                        color=theme.MISSING,
                         size=12,
                     ),
 
                     ft.Text(
                         "An existing destination will not be overwritten.",
-                        color=MUTED,
+                        color=theme.MUTED,
                         size=12,
                     ),
                 ],
@@ -632,7 +632,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         value=project_path.name,
         border=ft.OutlineInputBorder(
             side=ft.BorderSide(
-                color=ACCENT,
+                color=theme.ACCENT,
                 width=1,
             ),
         ),
@@ -651,21 +651,21 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                     ft.Button(
                         content="Rename",
                         on_click=rename_project,
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                     ),
                 ],
             ),
 
             ft.Text(
                 "Project Location",
-                color=MUTED,
+                color=theme.MUTED,
                 size=12,
             ),
 
             ft.Text(
                 str(project_path),
-                color=TEXT,
+                color=theme.TEXT,
                 size=13,
                 selectable=True,
             ),
@@ -685,12 +685,12 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                         controls=[
                             ft.Text(
                                 "Managed Backups",
-                                color=MUTED,
+                                color=theme.MUTED,
                                 size=12,
                             ),
                             ft.Text(
                                 str(backup_count),
-                                color=TEXT,
+                                color=theme.TEXT,
                                 size=22,
                                 weight=ft.FontWeight.BOLD,
                             ),
@@ -705,12 +705,12 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                         controls=[
                             ft.Text(
                                 "Total Size",
-                                color=MUTED,
+                                color=theme.MUTED,
                                 size=12,
                             ),
                             ft.Text(
                                 format_size(backup_bytes),
-                                color=TEXT,
+                                color=theme.TEXT,
                                 size=22,
                                 weight=ft.FontWeight.BOLD,
                             ),
@@ -722,7 +722,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             ft.Text(
                 "Only backups registered and verified by "
                 "Ultra Custom Guard can be cleaned.",
-                color=MUTED,
+                color=theme.MUTED,
                 size=12,
             ),
 
@@ -730,23 +730,23 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 content=ft.Text(
                     "Clean Backups",
                     color=(
-                        DANGER_TEXT
+                        theme.DANGER_TEXT
                         if backup_count > 0
-                        else DISABLED_TEXT
+                        else theme.DISABLED_TEXT
                     ),
                     weight=ft.FontWeight.W_500,
                 ),
                 on_click=confirm_clean_backups,
                 disabled=backup_count == 0,
                 bgcolor=(
-                    DANGER
+                    theme.DANGER
                     if backup_count > 0
-                    else DISABLED_BUTTON
+                    else theme.DISABLED_BUTTON
                 ),
                 color=(
-                    DANGER_TEXT
+                    theme.DANGER_TEXT
                     if backup_count > 0
-                    else DISABLED_TEXT
+                    else theme.DISABLED_TEXT
                 ),
                 width=float("inf"),
             ),
@@ -765,7 +765,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         width=float("inf"),
         border=ft.OutlineInputBorder(
             side=ft.BorderSide(
-                color=ACCENT,
+                color=theme.ACCENT,
                 width=1,
             ),
         ),
@@ -792,7 +792,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             ft.Text(
                 "This text will be included as README.txt "
                 "in your exported project.",
-                color=MUTED,
+                color=theme.MUTED,
                 size=12,
             ),
 
@@ -801,8 +801,8 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             ft.Button(
                 content="Save README",
                 on_click=save_readme,
-                bgcolor=BUTTON,
-                color=TEXT,
+                bgcolor=theme.BUTTON,
+                color=theme.TEXT,
                 width=float("inf"),
             ),
         ],
@@ -822,15 +822,15 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                         content="Export as Folder",
                         on_click=lambda e:
                             open_export_dialog("folder"),
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                     ),
                     ft.Button(
                         content="Export as ZIP",
                         on_click=lambda e:
                             open_export_dialog("zip"),
-                        bgcolor=BUTTON,
-                        color=TEXT,
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
                     ),
                 ],
             ),
@@ -838,7 +838,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             ft.Text(
                 "Internal editor metadata and managed backups "
                 "will not be included in the export.",
-                color=MUTED,
+                color=theme.MUTED,
                 size=12,
             ),
         ],
@@ -860,7 +860,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
                                     tooltip="Documentation",
-                                    icon_color=ACCENT,
+                                    icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
                                         if show_documentation else None
@@ -875,7 +875,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                         ),
                     ],
                 ),
-                ft.Divider(color=BUTTON),
+                ft.Divider(color=theme.BUTTON),
                 ft.Column(
                     expand=True,
                     scroll=ft.ScrollMode.AUTO,

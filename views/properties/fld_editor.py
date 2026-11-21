@@ -102,7 +102,7 @@ FLD_DESCRIPTIONS = {
     "starting_power": "Amount of power available at the start of each night.",
     "starting_tokens": "Amount of tokens available at the start of each night. Can be negative.",
     "minigame_token_multiplier": "Multiplier applied to token earnings from minigames.",
-    "blocked_token_multiplier": "Multiplier applied to token earnings from minigames.",
+    "blocked_token_multiplier": "Multiplier applied to token earnings from blocking animatronics.",
     "minigame_power_gain": "Amount of power gained for each token earned from minigames.",
     "power_bonus_multiplier": "Multiplier applied to the end-of-night bonus for leftover power.",
     "token_bonus_multiplier": "Multiplier applied to the end-of-night bonus for leftover tokens.",

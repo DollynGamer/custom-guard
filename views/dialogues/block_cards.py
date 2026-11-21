@@ -433,7 +433,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
                 ),
             border_color=theme.BORDER,
             filled=True,
-            bgcolor=theme.EXTFIELD_BACKGROUND,
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
             fill_color=theme.TEXTFIELD_BACKGROUND,
             menu_style=ft.MenuStyle(
                 bgcolor=theme.TEXTFIELD_BACKGROUND,

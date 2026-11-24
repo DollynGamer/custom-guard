@@ -4,6 +4,7 @@ from typing import Any
 
 from core.dialogue_manager import DialogueDocument
 from core.dialogue_commands import get_available_functions
+from core.localization_manager import translate
 
 
 @dataclass
@@ -160,6 +161,21 @@ def build_editor_block(entry):
             functions=functions,
         )
 
+    # special handling for _option
+    if identifier == "_option":
+        arguments = (
+            deepcopy(entry[1])
+            if len(entry) == 2 and isinstance(entry[1], list)
+            else deepcopy(entry[1:])
+        )
+
+        return EditorBlock(
+            kind="command",
+            source=original,
+            command=identifier,
+            arguments=arguments,
+        )
+
     # keep every other command intact, including unknown ones
     return EditorBlock(
         kind="command",
@@ -185,13 +201,12 @@ def build_editor_document(document: DialogueDocument):
 
     if not document.valid:
         raise ValueError(
-            f"Cannot build an editor model from an invalid file: "
-            f"{document.path}"
+            translate("dialogue_models.cannot_build_an_editor_model_from", path=document.path)
         )
 
     if not isinstance(document.data, dict):
         raise ValueError(
-            "Dialogue document must contain a root object."
+            translate("dialogue_models.dialogue_document_must_contain_a_root")
         )
 
     model = EditorDocument(

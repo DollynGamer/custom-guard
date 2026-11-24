@@ -7,6 +7,7 @@ from core.properties_definitions import (
     PROPERTY_DEFINITIONS,
     FLD_PARAMETER_DEFINITIONS,
 )
+from core.localization_manager import translate
 
 
 @dataclass
@@ -113,7 +114,7 @@ def reject_duplicate_keys(pairs):
     for key, value in pairs:
         if key in result:
             raise PropertiesParseError(
-                f"Duplicate property found: '{key}'."
+                translate("properties_parser.duplicate_property_found_key", key=key)
             )
 
         result[key] = value
@@ -258,7 +259,7 @@ def validate_document(document):
             issues.append(
                 PropertyIssue(
                     name=name,
-                    message="Unrecognized property.",
+                    message=translate("properties_parser.unrecognized_property"),
                     location="property",
                 )
             )
@@ -272,8 +273,7 @@ def validate_document(document):
                 PropertyIssue(
                     name=name,
                     message=(
-                        f"Expected '{expected_type}', "
-                        f"received '{type(value).__name__}'."
+                        translate("properties_parser.expected_expected_type_received_name", expected_type=expected_type, name=type(value).__name__)
                     ),
                     severity="error",
                 )
@@ -285,7 +285,7 @@ def validate_document(document):
                 PropertyIssue(
                     name=name,
                     message=(
-                        f"Invalid structure for '{editor}'."
+                        translate("properties_parser.invalid_structure_for_editor", editor=editor)
                     ),
                     severity="error",
                 )
@@ -312,7 +312,7 @@ def validate_fld_parameters(parameters):
             issues.append(
                 PropertyIssue(
                     name=name,
-                    message="Unrecognized FLD parameter.",
+                    message=translate("properties_parser.unrecognized_fld_parameter"),
                     location="fld_parameters",
                 )
             )
@@ -323,8 +323,7 @@ def validate_fld_parameters(parameters):
                 PropertyIssue(
                     name=name,
                     message=(
-                        f"Expected '{expected_type}', "
-                        f"received '{type(value).__name__}'."
+                        translate("properties_parser.expected_expected_type_received_name", expected_type=expected_type, name=type(value).__name__)
                     ),
                     severity="error",
                     location="fld_parameters",
@@ -350,7 +349,7 @@ def parse_properties_text(text):
 
     if not isinstance(text, str):
         raise PropertiesParseError(
-            "Properties content must be a string."
+            translate("properties_parser.properties_content_must_be_a_string")
         )
 
     cleaned_text = remove_trailing_commas(text)
@@ -366,12 +365,12 @@ def parse_properties_text(text):
 
     except json.JSONDecodeError as error:
         raise PropertiesParseError(
-            f"Invalid properties JSON: {error}"
+            translate("properties_parser.invalid_properties_json_error", error=error)
         ) from error
 
     if not isinstance(data, dict):
         raise PropertiesParseError(
-            "The properties file must contain a JSON object."
+            translate("properties_parser.the_properties_file_must_contain_a")
         )
 
     document = PropertiesDocument(
@@ -391,7 +390,7 @@ def parse_properties_file(file_path):
 
     if not path.is_file():
         raise FileNotFoundError(
-            f"Properties file not found: {path}"
+            translate("properties_parser.properties_file_not_found_path", path=path)
         )
 
     text = path.read_text(encoding="utf-8-sig")

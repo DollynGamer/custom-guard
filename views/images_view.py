@@ -5,6 +5,7 @@ from components.common import action_button, get_image, title
 from views.images.images_guard_view import show_guard_images
 from views.images.images_endscreen_view import show_endscreen_images
 from views.images.images_cutscenes_view import show_cutscene_images
+from core.localization_manager import translate
 import theme
 
 
@@ -108,13 +109,13 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
-                        title("Images", 30),
+                        title(translate("images.images"), 30),
                         ft.Row(
                             spacing=10,
                             controls=[
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
-                                    tooltip="Documentation",
+                                    tooltip=translate("common.documentation"),
                                     icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
@@ -122,7 +123,7 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
                                     ),
                                 ),
                                 action_button(
-                                    "Back to Guard",
+                                    translate("common.back_to_guard"),
                                     lambda e: open_project(project_path),
                                 ),
                             ],
@@ -131,7 +132,7 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
                 ),
 
                 ft.Text(
-                    "Select an image category to manage.",
+                    translate("images.select_an_image_category_to_manage"),
                     color=theme.MUTED,
                     size=14,
                 ),
@@ -143,24 +144,24 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
                     controls=[
                         create_category(
                             project_path / "icon.png",
-                            "Guard",
-                            "Manage your guard's visual assets.",
+                            translate("images.guard"),
+                            translate("common.manage_your_guard_s_visual_assets"),
                             open_guard,
                             image_size=48
                         ),
 
                         create_category(
                             project_path / "SPOILERS" / "Image Bases (NOT USED INGAME)" / "EndscreenBase_Good.png",
-                            "End Screens",
-                            "Manage your guard's ending images.",
+                            translate("common.end_screens"),
+                            translate("common.manage_your_guard_s_ending_images"),
                             open_endscreens,
                             image_size=48
                         ),
 
                         create_category(
                             project_path / "SPOILERS" / "cutscenes" / "files.png",
-                            "Cutscenes",
-                            "Manage your guard's cutscene images.",
+                            translate("common.cutscenes"),
+                            translate("common.manage_your_guard_s_cutscene_images"),
                             open_cutscenes,
                             image_size=48
                         ),

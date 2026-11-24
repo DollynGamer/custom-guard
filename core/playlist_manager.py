@@ -2,6 +2,7 @@ import json
 import shutil
 import uuid
 from pathlib import Path
+from core.localization_manager import translate
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -49,23 +50,23 @@ class PlaylistManager:
                 data = json.load(file)
 
             if not isinstance(data, dict):
-                raise ValueError("Invalid playlist configuration.")
+                raise ValueError(translate("playlist_manager.invalid_playlist_configuration"))
 
             playlists = data.get("playlists")
 
             if not isinstance(playlists, list):
-                raise ValueError("Invalid playlist list.")
+                raise ValueError(translate("playlist_manager.invalid_playlist_list"))
 
             return playlists
 
         except json.JSONDecodeError as error:
             raise ValueError(
-                "The custom playlists file contains invalid JSON."
+                translate("playlist_manager.the_custom_playlists_file_contains_invalid")
             ) from error
 
     def save_custom_playlists(self, playlists):
         if not isinstance(playlists, list):
-            raise ValueError("Playlists must be a list.")
+            raise ValueError(translate("playlist_manager.playlists_must_be_a_list"))
 
         data = {
             "version": 1,
@@ -90,24 +91,24 @@ class PlaylistManager:
                 data = json.load(file)
 
             if not isinstance(data, dict):
-                raise ValueError("Invalid default playlist configuration.")
+                raise ValueError(translate("playlist_manager.invalid_default_playlist_configuration"))
 
             playlists = data.get("playlists")
 
             if not isinstance(playlists, list):
-                raise ValueError("Invalid default playlist list.")
+                raise ValueError(translate("playlist_manager.invalid_default_playlist_list"))
 
             return playlists
 
         except json.JSONDecodeError as error:
             raise ValueError(
-                "The default playlists file contains invalid JSON."
+                translate("playlist_manager.the_default_playlists_file_contains_invalid")
             ) from error
 
 
     def save_default_playlists(self, playlists):
         if not isinstance(playlists, list):
-            raise ValueError("Playlists must be a list.")
+            raise ValueError(translate("playlist_manager.playlists_must_be_a_list"))
 
         data = {
             "version": 1,
@@ -125,12 +126,12 @@ class PlaylistManager:
         }
 
         if category not in directories:
-            raise ValueError("Invalid asset category.")
+            raise ValueError(translate("playlist_manager.invalid_asset_category"))
 
         path = (directories[category] / filename).resolve()
 
         if path.parent != directories[category].resolve():
-            raise ValueError("Invalid asset path.")
+            raise ValueError(translate("playlist_manager.invalid_asset_path"))
 
         return path
 
@@ -138,7 +139,7 @@ class PlaylistManager:
         path = (CUSTOM_MUSICS_DIR / filename).resolve()
 
         if path.parent != CUSTOM_MUSICS_DIR.resolve():
-            raise ValueError("Invalid music path.")
+            raise ValueError(translate("playlist_manager.invalid_music_path"))
 
         return path
 
@@ -147,7 +148,7 @@ class PlaylistManager:
         source = Path(source_path)
 
         if not source.is_file():
-            raise FileNotFoundError("Selected file does not exist.")
+            raise FileNotFoundError(translate("playlist_manager.selected_file_does_not_exist"))
 
         directories = {
             "albums": ALBUMS_DIR,
@@ -156,7 +157,7 @@ class PlaylistManager:
         }
 
         if category not in directories:
-            raise ValueError("Invalid asset category.")
+            raise ValueError(translate("playlist_manager.invalid_asset_category"))
 
         destination_dir = directories[category]
 
@@ -197,7 +198,7 @@ class PlaylistManager:
                 self.save_custom_playlists(playlists)
                 return playlists[index]
 
-        raise ValueError("Playlist not found.")
+        raise ValueError(translate("playlist_manager.playlist_not_found"))
 
     def delete_custom_playlist(self, playlist_id):
         playlists = self.load_custom_playlists()
@@ -209,7 +210,7 @@ class PlaylistManager:
         ]
 
         if len(updated_playlists) == len(playlists):
-            raise ValueError("Playlist not found.")
+            raise ValueError(translate("playlist_manager.playlist_not_found"))
 
         self.save_custom_playlists(updated_playlists)
 

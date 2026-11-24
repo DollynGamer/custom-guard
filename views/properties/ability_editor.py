@@ -1,6 +1,7 @@
 import flet as ft
 
 from core.properties_enums import get_enum_catalog
+from core.localization_manager import translate
 from views.properties.dialogue_editors import get_speaker_icon
 import theme
 
@@ -26,7 +27,7 @@ def make_ability_editor(value, project_path, disabled=False, on_change=None):
 
     icon_container = ft.Container(
         content=get_speaker_icon(
-            selected_guard or "Unknown",
+            selected_guard or translate("common.unknown"),
             project_path,
         ),
     )
@@ -45,7 +46,7 @@ def make_ability_editor(value, project_path, disabled=False, on_change=None):
         options.append(
             ft.DropdownOption(
                 key=current_value,
-                text=f"{current_value}. Unknown Ability",
+                text=translate("properties_ability_editor.current_value_unknown_ability", current_value=current_value),
             )
         )
 
@@ -58,7 +59,7 @@ def make_ability_editor(value, project_path, disabled=False, on_change=None):
         guard_name = resolve_guard_name(selected_id)
 
         icon_container.content = get_speaker_icon(
-            guard_name or "Unknown",
+            guard_name or translate("common.unknown"),
             project_path,
         )
         icon_container.update()
@@ -69,7 +70,7 @@ def make_ability_editor(value, project_path, disabled=False, on_change=None):
     dropdown = ft.Dropdown(
         value=current_value,
         options=options,
-        hint_text="Select an ability...",
+        hint_text=translate("properties_ability_editor.select_an_ability"),
         expand=True,
         dense=True,
         width=280,

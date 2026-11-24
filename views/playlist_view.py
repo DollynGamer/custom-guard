@@ -4,6 +4,7 @@ from pathlib import Path
 
 from core.audio_manager import AudioManager
 from core.playlist_manager import PlaylistManager
+from core.localization_manager import translate
 import theme
 
 
@@ -52,14 +53,14 @@ def render_playlist(
     playlist_tracks = []
 
     track_title = ft.Text(
-        "No track selected",
+        translate("playlist.no_track_selected"),
         size=20,
         weight=ft.FontWeight.BOLD,
         color=theme.TEXT
     )
 
     track_composer = ft.Text(
-        "Select a track to start listening",
+        translate("playlist.select_a_track_to_start_listening"),
         size=13,
         color=theme.MUTED,
     )
@@ -106,7 +107,7 @@ def render_playlist(
                     color=ft.Colors.GREY_500,
                 ),
                 ft.Text(
-                    "Album Cover",
+                    translate("playlist.album_cover"),
                     color=ft.Colors.GREY_400,
                     size=12,
                 ),
@@ -182,7 +183,7 @@ def render_playlist(
     )
 
     playlist_name = ft.Text(
-        "Select a playlist",
+        translate("playlist.select_a_playlist"),
         size=18,
         weight=ft.FontWeight.BOLD,
         color=theme.TEXT,
@@ -212,7 +213,7 @@ def render_playlist(
     }
 
     playlist_name_field = ft.TextField(
-        label="Playlist name",
+        label=translate("playlist.playlist_name"),
         autofocus=True,
         bgcolor=theme.TEXTFIELD_BACKGROUND,
         border_color=theme.BORDER,
@@ -221,8 +222,8 @@ def render_playlist(
         label_style=ft.TextStyle(color=theme.MUTED),
     )
 
-    album_file_label = ft.Text("No album cover selected")
-    disc_file_label = ft.Text("No disc image selected")
+    album_file_label = ft.Text(translate("playlist.no_album_cover_selected"))
+    disc_file_label = ft.Text(translate("playlist.no_disc_image_selected"))
 
     tracks_editor = ft.Column(
         spacing=8,
@@ -233,7 +234,7 @@ def render_playlist(
     async def pick_image(picker, category):
         try:
             files = await picker.pick_files(
-                dialog_title="Select image",
+                dialog_title=translate("playlist.select_image"),
                 allow_multiple=False,
                 file_type=ft.FilePickerFileType.CUSTOM,
                 allowed_extensions=["png", "jpg", "jpeg", "webp"],
@@ -243,7 +244,7 @@ def render_playlist(
                 return
 
             if not files[0].path:
-                notify("Could not access the selected file.", error=True)
+                notify(translate("playlist.could_not_access_the_selected_file"), error=True)
                 return
 
             if category == "album":
@@ -257,7 +258,7 @@ def render_playlist(
             page.update()
 
         except Exception as error:
-            notify(f"Could not select image: {error}", error=True)
+            notify(translate("playlist.could_not_select_image_error", error=error), error=True)
 
 
     async def pick_album(e):
@@ -289,7 +290,7 @@ def render_playlist(
                 continue
 
             title_field = ft.TextField(
-                label="Track title",
+                label=translate("playlist.track_title"),
                 value=Path(file.name).stem,
                 expand=1,
                 bgcolor=theme.TEXTFIELD_BACKGROUND,
@@ -300,8 +301,8 @@ def render_playlist(
             )
 
             composer_field = ft.TextField(
-                label="Composer",
-                hint_text="Optional",
+                label=translate("playlist.composer"),
+                hint_text=translate("common.optional"),
                 expand=1,
                 bgcolor=theme.TEXTFIELD_BACKGROUND,
                 border_color=theme.BORDER,
@@ -325,7 +326,7 @@ def render_playlist(
                     composer_field,
                     ft.IconButton(
                         icon=ft.Icons.DELETE,
-                        tooltip="Remove Track",
+                        tooltip=translate("playlist.remove_track"),
                         icon_color=theme.DANGER,
                         on_click=lambda e, item=track_item, control=None: None,
                     ),
@@ -357,21 +358,21 @@ def render_playlist(
         name = (playlist_name_field.value or "").strip()
 
         if not name:
-            notify("Enter a playlist name.", error=True)
+            notify(translate("playlist.enter_a_playlist_name"), error=True)
             return
 
         original = editing_playlist["value"]
 
         if not original and not creation_state["album"]:
-            notify("Select an album cover.", error=True)
+            notify(translate("playlist.select_an_album_cover"), error=True)
             return
 
         if not original and not creation_state["disc"]:
-            notify("Select a disc image.", error=True)
+            notify(translate("playlist.select_a_disc_image"), error=True)
             return
 
         if not creation_state["tracks"]:
-            notify("Add at least one music track.", error=True)
+            notify(translate("playlist.add_at_least_one_music_track"), error=True)
             return
 
         try:
@@ -397,7 +398,7 @@ def render_playlist(
                 title = item["title_field"].value.strip()
 
                 if not title:
-                    notify("Every track needs a title.", error=True)
+                    notify(translate("playlist.every_track_needs_a_title"), error=True)
                     return
 
                 if item.get("path"):
@@ -411,7 +412,7 @@ def render_playlist(
                     "title": title,
                     "composer": (
                         item["composer_field"].value.strip()
-                        or "Unknown composer"
+                        or translate("playlist.unknown_composer")
                     ),
                     "file": filename,
                 })
@@ -516,13 +517,13 @@ def render_playlist(
             await select_playlist(playlist, start_playback=True)
 
             notify(
-                "Playlist updated successfully."
+                translate("playlist.playlist_updated_successfully")
                 if original
-                else "Playlist created successfully."
+                else translate("playlist.playlist_created_successfully")
             )
 
         except Exception as error:
-            notify(f"Could not save playlist: {error}", error=True)
+            notify(translate("playlist.could_not_save_playlist_error", error=error), error=True)
 
     def open_create_playlist(e, playlist=None):
         editing_playlist["value"] = playlist
@@ -539,15 +540,15 @@ def render_playlist(
 
         if playlist:
             album_file_label.value = (
-                playlist.get("album") or "No album cover selected"
+                playlist.get("album") or translate("playlist.no_album_cover_selected")
             )
             disc_file_label.value = (
-                playlist.get("disc") or "No disc image selected"
+                playlist.get("disc") or translate("playlist.no_disc_image_selected")
             )
 
             for track in playlist.get("tracks", []):
                 title_field = ft.TextField(
-                    label="Track title",
+                    label=translate("playlist.track_title"),
                     value=track.get("title", ""),
                     expand=1,
                     bgcolor=theme.TEXTFIELD_BACKGROUND,
@@ -558,9 +559,9 @@ def render_playlist(
                 )
 
                 composer_field = ft.TextField(
-                    label="Composer",
+                    label=translate("playlist.composer"),
                     value=track.get("composer", ""),
-                    hint_text="Optional",
+                    hint_text=translate("common.optional"),
                     expand=1,
                     bgcolor=theme.TEXTFIELD_BACKGROUND,
                     border_color=theme.BORDER,
@@ -584,7 +585,7 @@ def render_playlist(
                         composer_field,
                         ft.IconButton(
                             icon=ft.Icons.DELETE,
-                            tooltip="Remove Track",
+                            tooltip=translate("playlist.remove_track"),
                             icon_color=theme.DANGER,
                         ),
                     ],
@@ -610,14 +611,14 @@ def render_playlist(
                 tracks_editor.controls.append(track_control)
 
         else:
-            album_file_label.value = "No album cover selected"
-            disc_file_label.value = "No disc image selected"
+            album_file_label.value = translate("playlist.no_album_cover_selected")
+            disc_file_label.value = translate("playlist.no_disc_image_selected")
 
         dialog = ft.AlertDialog(
             modal=True,
             bgcolor=theme.PANEL,
             title=ft.Text(
-                "Edit Playlist" if playlist else "Create Playlist",
+                translate("playlist.edit_playlist") if playlist else translate("playlist.create_playlist"),
                 color=theme.TEXT,
             ),
             content=ft.Container(
@@ -628,10 +629,10 @@ def render_playlist(
                         playlist_name_field,
                         ft.Divider(color=theme.BORDER),
 
-                        ft.Text("Album cover", color=theme.TEXT),
+                        ft.Text(translate("playlist.album_cover_2"), color=theme.TEXT),
                         ft.Row([
                             ft.Button(
-                                content="Choose cover",
+                                content=translate("playlist.choose_cover"),
                                 icon=ft.Icons.IMAGE,
                                 on_click=pick_album,
                                 style=ft.ButtonStyle(
@@ -642,10 +643,10 @@ def render_playlist(
                             album_file_label,
                         ]),
 
-                        ft.Text("Disc image", color=theme.TEXT),
+                        ft.Text(translate("playlist.disc_image"), color=theme.TEXT),
                         ft.Row([
                             ft.Button(
-                                content="Choose disc",
+                                content=translate("playlist.choose_disc"),
                                 icon=ft.Icons.ALBUM,
                                 on_click=pick_disc,
                                 style=ft.ButtonStyle(
@@ -661,12 +662,12 @@ def render_playlist(
                         ft.Row(
                             [
                                 ft.Text(
-                                    "Music tracks",
+                                    translate("playlist.music_tracks"),
                                     weight=ft.FontWeight.BOLD,
                                     color=theme.TEXT,
                                 ),
                                 ft.Button(
-                                    content="Add tracks",
+                                    content=translate("playlist.add_tracks"),
                                     icon=ft.Icons.ADD,
                                     on_click=pick_tracks,
                                     style=ft.ButtonStyle(
@@ -686,7 +687,7 @@ def render_playlist(
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=lambda e: (
                         editing_playlist.update({"value": None}),
                         page.pop_dialog(),
@@ -694,7 +695,7 @@ def render_playlist(
                     style=ft.ButtonStyle(color=theme.MUTED),
                 ),
                 ft.Button(
-                    content="Save Changes" if playlist else "Create",
+                    content=translate("common.save_changes") if playlist else translate("playlist.create"),
                     icon=ft.Icons.CHECK,
                     on_click=lambda e: page.run_task(save_new_playlist, e),
                     style=ft.ButtonStyle(
@@ -711,28 +712,28 @@ def render_playlist(
     play_button = ft.IconButton(
         icon=ft.Icons.PLAY_ARROW,
         icon_size=42,
-        tooltip="Play",
+        tooltip=translate("common.play"),
         icon_color=theme.ACCENT,
     )
 
     previous_button = ft.IconButton(
         icon=ft.Icons.SKIP_PREVIOUS,
         icon_size=30,
-        tooltip="Previous track",
+        tooltip=translate("playlist.previous_track"),
         icon_color=theme.ACCENT,
     )
 
     next_button = ft.IconButton(
         icon=ft.Icons.SKIP_NEXT,
         icon_size=30,
-        tooltip="Next track",
+        tooltip=translate("playlist.next_track"),
         icon_color=theme.ACCENT,
     )
 
     repeat_button = ft.IconButton(
         icon=ft.Icons.REPEAT_ONE,
         icon_size=24,
-        tooltip="Repeat current track",
+        tooltip=translate("playlist.repeat_current_track"),
         icon_color=theme.MUTED,
     )
 
@@ -812,7 +813,7 @@ def render_playlist(
         if start_playback and current_files != selected_files:
             await audio_manager.set_playlist(playlist_tracks)
 
-        playlist_name.value = playlist.get("name", "Unknown playlist")
+        playlist_name.value = playlist.get("name", translate("playlist.unknown_playlist"))
         is_default = playlist.get("_is_default", False)
 
         edit_playlist_button.visible = not is_default
@@ -826,7 +827,7 @@ def render_playlist(
         if not playlist_tracks:
             tracks_column.controls.append(
                 ft.Text(
-                    "No available tracks in this playlist.",
+                    translate("playlist.no_available_tracks_in_this_playlist"),
                     color=theme.MUTED,
                 )
             )
@@ -842,11 +843,11 @@ def render_playlist(
                             color=theme.ACCENT,
                         ),
                         title=ft.Text(
-                            track.get("title", "Unknown track"),
+                            track.get("title", translate("playlist.unknown_track")),
                             color=theme.TEXT,
                         ),
                         subtitle=ft.Text(
-                            track.get("composer", "Unknown composer"),
+                            track.get("composer", translate("playlist.unknown_composer")),
                             color=theme.MUTED,
                         ),
                         on_click=play_selected,
@@ -864,7 +865,7 @@ def render_playlist(
 
         playlists_column.controls.append(
             ft.Button(
-                content="Add Playlist",
+                content=translate("playlist.add_playlist"),
                 icon=ft.Icons.ADD,
                 on_click=open_create_playlist,
                 style=ft.ButtonStyle(
@@ -889,7 +890,7 @@ def render_playlist(
         if not all_playlists:
             playlists_column.controls.append(
                 ft.Text(
-                    "No playlists available.",
+                    translate("playlist.no_playlists_available"),
                     color=ft.Colors.GREY_500,
                 )
             )
@@ -903,11 +904,11 @@ def render_playlist(
                         color=theme.ACCENT,
                     ),
                     title=ft.Text(
-                        playlist.get("name", "Unnamed playlist"),
+                        playlist.get("name", translate("playlist.unnamed_playlist")),
                         color=theme.TEXT,
                     ),
                     subtitle=ft.Text(
-                        "Default" if playlist["_is_default"] else "Custom",
+                        translate("playlist.default") if playlist["_is_default"] else translate("playlist.custom"),
                         color=theme.MUTED,
                         size=11,
                     ),
@@ -962,7 +963,7 @@ def render_playlist(
                 selected_playlist = None
                 playlist_tracks = []
 
-                playlist_name.value = "Select a playlist"
+                playlist_name.value = translate("playlist.select_a_playlist")
                 album_cover.content = album_placeholder
                 disc.content = disc_placeholder
                 tracks_column.controls.clear()
@@ -979,30 +980,30 @@ def render_playlist(
                 refresh_playlists()
                 update_player()
 
-                notify("Playlist removed successfully.")
+                notify(translate("playlist.playlist_removed_successfully"))
 
             except Exception as error:
-                notify(f"Could not remove playlist: {error}", error=True)
+                notify(translate("playlist.could_not_remove_playlist_error", error=error), error=True)
 
         dialog = ft.AlertDialog(
             modal=True,
             bgcolor=theme.PANEL,
             title=ft.Text(
-                "Remove Playlist",
+                translate("playlist.remove_playlist"),
                 color=theme.TEXT,
             ),
             content=ft.Text(
-                f'Are you sure you want to remove "{playlist_to_remove.get("name", "this playlist")}"?',
+                translate("playlist.are_you_sure_you_want_to", get=playlist_to_remove.get("name", translate("playlist.this_playlist"))),
                 color=theme.MUTED,
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=lambda e: page.pop_dialog(),
                     style=ft.ButtonStyle(color=theme.MUTED),
                 ),
                 ft.Button(
-                    content="Remove",
+                    content=translate("common.remove"),
                     icon=ft.Icons.DELETE,
                     on_click=lambda e: page.run_task(confirm_remove, e),
                     style=ft.ButtonStyle(
@@ -1018,7 +1019,7 @@ def render_playlist(
 
     edit_playlist_button = ft.IconButton(
         icon=ft.Icons.EDIT,
-        tooltip="Edit Playlist",
+        tooltip=translate("playlist.edit_playlist"),
         icon_color=theme.ACCENT,
         disabled=True,
         on_click=open_edit_playlist,
@@ -1026,7 +1027,7 @@ def render_playlist(
 
     remove_playlist_button = ft.IconButton(
         icon=ft.Icons.DELETE,
-        tooltip="Remove Playlist",
+        tooltip=translate("playlist.remove_playlist"),
         icon_color=theme.DANGER,
         disabled=True,
         on_click=remove_selected_playlist,
@@ -1133,11 +1134,11 @@ def render_playlist(
         track = audio_manager.current_track
 
         if track:
-            track_title.value = track.get("title", "Unknown track")
-            track_composer.value = track.get("composer", "Unknown composer")
+            track_title.value = track.get("title", translate("playlist.unknown_track"))
+            track_composer.value = track.get("composer", translate("playlist.unknown_composer"))
         else:
-            track_title.value = "No track selected"
-            track_composer.value = "Select a track to start listening"
+            track_title.value = translate("playlist.no_track_selected")
+            track_composer.value = translate("playlist.select_a_track_to_start_listening")
 
         play_button.icon = (
             ft.Icons.PAUSE
@@ -1146,9 +1147,9 @@ def render_playlist(
         )
 
         play_button.tooltip = (
-            "Pause"
+            translate("common.pause")
             if audio_manager.is_playing
-            else "Play"
+            else translate("common.play")
         )
 
         repeat_button.icon_color = (
@@ -1183,7 +1184,7 @@ def render_playlist(
 
     back_button = ft.IconButton(
         icon=ft.Icons.ARROW_BACK,
-        tooltip="Back",
+        tooltip=translate("common.back"),
         on_click=lambda e: on_back() if on_back else None,
     )
 
@@ -1191,7 +1192,7 @@ def render_playlist(
         [
             back_button,
             ft.Text(
-                "Playlist",
+                translate("common.playlist"),
                 size=24,
                 weight=ft.FontWeight.BOLD,
                 color=theme.TEXT,
@@ -1246,7 +1247,7 @@ def render_playlist(
                     content=ft.Column(
                         [
                             ft.Text(
-                                "Playlists",
+                                translate("playlist.playlists"),
                                 size=17,
                                 weight=ft.FontWeight.BOLD,
                                 color=theme.TEXT,
@@ -1255,7 +1256,7 @@ def render_playlist(
                             playlist_action_buttons,
                             ft.Divider(color=theme.BORDER),
                             ft.Text(
-                                "Tracks",
+                                translate("playlist.tracks"),
                                 size=17,
                                 weight=ft.FontWeight.BOLD,
                                 color=theme.TEXT,

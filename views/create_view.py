@@ -2,6 +2,7 @@ from pathlib import Path
 import flet as ft
 
 from core.project_manager import create_project
+from core.localization_manager import translate
 from components.common import action_button, title
 import theme
 
@@ -14,28 +15,28 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
     file_picker = ft.FilePicker()
 
     name_field = ft.TextField(
-        label="Guard Name",
-        hint_text="Example: Grike",
-        border=ft.OutlineInputBorder(
-            side=ft.BorderSide(
-                color=theme.ACCENT,
-                width=1,
-            ),
+        label=translate("create.guard_name"),
+        hint_text=translate("create.example_grike"),
+        label_style=ft.TextStyle(
+            color=theme.MUTED,
         ),
         autofocus=True,
+        border_color=theme.BORDER,
+        focused_border_color=theme.ACCENT,
+        cursor_color=theme.ACCENT,
     )
 
     destination_field = ft.TextField(
-        label="Destination Folder",
-        hint_text="Select where your Guard will be created",
+        label=translate("create.destination_folder"),
+        hint_text=translate("create.select_where_your_guard_will_be"),
         value=str(Path.home() / "Documents"),
-        border=ft.OutlineInputBorder(
-            side=ft.BorderSide(
-                color=theme.ACCENT,
-                width=1,
-            ),
+        label_style=ft.TextStyle(
+            color=theme.MUTED,
         ),
         expand=True,
+        border_color=theme.BORDER,
+        focused_border_color=theme.ACCENT,
+        cursor_color=theme.ACCENT,
     )
 
     async def browse_destination(e):
@@ -43,7 +44,7 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
 
         try:
             selected_directory = await file_picker.get_directory_path(
-                dialog_title="Select Project Destination",
+                dialog_title=translate("create.select_project_destination"),
                 initial_directory=destination_field.value,
             )
 
@@ -80,13 +81,13 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         action_button(
-                            "Back",
+                            translate("common.back"),
                             lambda e: show_home(),
                         ),
 
                         ft.IconButton(
                             icon=ft.Icons.MENU_BOOK,
-                            tooltip="Documentation",
+                            tooltip=translate("common.documentation"),
                             icon_color=theme.ACCENT,
                             on_click=lambda e: (
                                 show_documentation()
@@ -96,11 +97,10 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
                     ],
                 ),
 
-                title("Create Night Guard"),
+                title(translate("create.create_night_guard")),
 
                 ft.Text(
-                    "A new project will be created using "
-                    "the official template.",
+                    translate("create.a_new_project_will_be_created"),
                     color=theme.MUTED,
                 ),
 
@@ -112,7 +112,7 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
                         destination_field,
 
                         ft.Button(
-                            content="Browse...",
+                            content=translate("common.browse"),
                             icon=ft.Icons.FOLDER_OPEN,
                             on_click=browse_destination,
                             bgcolor=theme.BUTTON,
@@ -123,7 +123,7 @@ def show_create(page: ft.Page, show_home, open_project, notify, show_documentati
                 ),
 
                 action_button(
-                    "Create Project",
+                    translate("create.create_project"),
                     confirm,
                 ),
             ],

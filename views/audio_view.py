@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 
 from core.backup_manager import register_backup, get_registered_backup_for_source, restore_registered_backup
+from core.localization_manager import translate
 from components.common import action_button, title
 from views.audio.audio_player import make_audio_player
 import theme
@@ -63,7 +64,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     }
 
     voiceline_type_dropdown = ft.Dropdown(
-        label="Voiceline type",
+        label=translate("audio.voiceline_type"),
         value="Death",
         options=[
             ft.dropdown.Option(name)
@@ -82,7 +83,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     current_playback_position = 0.0
 
     audio_replace_button = ft.Button(
-        content="Replace Audio",
+        content=translate("audio.replace_audio"),
         icon=ft.Icons.UPLOAD_FILE,
         bgcolor=theme.BUTTON,
         color=theme.TEXT,
@@ -90,7 +91,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     )
 
     audio_restore_button = ft.Button(
-        content="Restore Previous",
+        content=translate("common.restore_previous"),
         icon=ft.Icons.HISTORY,
         bgcolor=theme.BUTTON,
         color=theme.TEXT,
@@ -129,7 +130,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     )
 
     subtitle_status = ft.Text(
-        "Select a voiceline to edit its subtitles.",
+        translate("audio.select_a_voiceline_to_edit_its"),
         color=theme.MUTED,
         size=12,
     )
@@ -195,7 +196,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
         subtitle_file_path = subtitle_file
 
         if not subtitle_file.is_file():
-            subtitle_status.value = "Subtitle file not found."
+            subtitle_status.value = translate("audio.subtitle_file_not_found")
             subtitle_original_entries = []
             subtitle_status.color = theme.MUTED
             return
@@ -208,7 +209,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             )
 
             if not isinstance(data, list):
-                raise ValueError("Subtitle data must be a JSON array.")
+                raise ValueError(translate("audio.subtitle_data_must_be_a_json"))
 
             for entry in data:
                 if (
@@ -218,20 +219,20 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                     or isinstance(entry[1], bool)
                     or not isinstance(entry[1], (int, float))
                 ):
-                    raise ValueError("Invalid subtitle entry.")
+                    raise ValueError(translate("audio.invalid_subtitle_entry"))
 
                 subtitle_entries.append({
                     "text": entry[0],
                     "timestamp": str(entry[1]),
                 })
 
-            subtitle_status.value = "Subtitles loaded."
+            subtitle_status.value = translate("audio.subtitles_loaded")
             subtitle_status.color = theme.ACCENT
             subtitle_original_entries = copy.deepcopy(subtitle_entries)
 
         except (json.JSONDecodeError, ValueError, TypeError) as exc:
             subtitle_entries = []
-            subtitle_status.value = f"Invalid subtitles: {exc}"
+            subtitle_status.value = translate("audio.invalid_subtitles_exc", exc=exc)
             subtitle_status.color = ft.Colors.RED
 
 
@@ -241,7 +242,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
         if not subtitle_entries:
             subtitle_column.controls.append(
                 ft.Text(
-                    "No subtitles added yet.",
+                    translate("audio.no_subtitles_added_yet"),
                     color=theme.MUTED,
                     size=13,
                 )
@@ -249,7 +250,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
         for index, entry in enumerate(subtitle_entries):
             text_field = ft.TextField(
-                label="Dialogue",
+                label=translate("audio.dialogue"),
                 value=entry["text"],
                 multiline=True,
                 min_lines=1,
@@ -262,7 +263,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             )
 
             timestamp_field = ft.TextField(
-                label="Timestamp (seconds)",
+                label=translate("audio.timestamp_seconds"),
                 value=entry["timestamp"],
                 width=150,
                 disabled=(index == 0),
@@ -275,7 +276,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
             capture_button = ft.IconButton(
                 icon=ft.Icons.MY_LOCATION,
-                tooltip="Capture current playback position",
+                tooltip=translate("audio.capture_current_playback_position"),
                 disabled=(index == 0),
                 on_click=lambda e, i=index: capture_subtitle_timestamp(i),
             )
@@ -284,9 +285,9 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                 icon=ft.Icons.DELETE_OUTLINE,
                 icon_color=theme.MUTED if index == 0 else ft.Colors.RED,
                 tooltip=(
-                    "The first subtitle cannot be removed"
+                    translate("audio.the_first_subtitle_cannot_be_removed")
                     if index == 0
-                    else "Remove subtitle"
+                    else translate("audio.remove_subtitle")
                 ),
                 disabled=(index == 0),
                 on_click=lambda e, i=index: remove_subtitle(i),
@@ -301,7 +302,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                         spacing=8,
                         controls=[
                             ft.Text(
-                                f"Subtitle {index + 1}",
+                                translate("audio.subtitle_value", value=index + 1),
                                 color=theme.TEXT,
                                 weight=ft.FontWeight.BOLD,
                                 size=13,
@@ -408,24 +409,24 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
             if not timestamp_text:
                 raise ValueError(
-                    f"Subtitle {index + 1} has no timestamp."
+                    translate("audio.subtitle_value_has_no_timestamp", value=index + 1)
                 )
 
             try:
                 timestamp = float(timestamp_text)
             except ValueError:
                 raise ValueError(
-                    f"Subtitle {index + 1} has an invalid timestamp."
+                    translate("audio.subtitle_value_has_an_invalid_timestamp", value=index + 1)
                 )
 
             if not math.isfinite(timestamp) or timestamp < 0:
                 raise ValueError(
-                    f"Subtitle {index + 1} has an invalid timestamp."
+                    translate("audio.subtitle_value_has_an_invalid_timestamp", value=index + 1)
                 )
 
             if index == 0 and timestamp != 0:
                 raise ValueError(
-                    "The first subtitle must have timestamp 0."
+                    translate("audio.the_first_subtitle_must_have_timestamp")
                 )
 
             result.append([
@@ -494,16 +495,16 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
             subtitle_original_entries = copy.deepcopy(subtitle_entries)
 
-            subtitle_status.value = "Subtitles saved."
+            subtitle_status.value = translate("audio.subtitles_saved")
             subtitle_status.color = theme.ACCENT
 
             update_subtitle_buttons()
             page.update()
 
-            notify("Subtitles saved.")
+            notify(translate("audio.subtitles_saved"))
 
         except Exception as exc:
-            subtitle_status.value = f"Could not save subtitles: {exc}"
+            subtitle_status.value = translate("audio.could_not_save_subtitles_exc", exc=exc)
             subtitle_status.color = ft.Colors.RED
 
             page.update()
@@ -517,7 +518,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
         render_subtitle_entries(refresh=True)
 
-        subtitle_status.value = "Changes discarded."
+        subtitle_status.value = translate("audio.changes_discarded")
         subtitle_status.color = theme.MUTED
 
         update_subtitle_buttons()
@@ -535,7 +536,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             )
 
             if backup is None:
-                notify("No previous subtitle backup found.", error=True)
+                notify(translate("audio.no_previous_subtitle_backup_found"), error=True)
                 return
 
             restore_registered_backup(
@@ -546,17 +547,17 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             load_subtitles(selected_audio)
             render_subtitle_entries(refresh=True)
 
-            subtitle_status.value = "Previous subtitles restored."
+            subtitle_status.value = translate("audio.previous_subtitles_restored")
             subtitle_status.color = theme.ACCENT
 
             update_subtitle_buttons()
             page.update()
 
-            notify("Previous subtitles restored.")
+            notify(translate("audio.previous_subtitles_restored"))
 
         except Exception as exc:
             notify(
-                f"Could not restore subtitles: {exc}",
+                translate("audio.could_not_restore_subtitles_exc", exc=exc),
                 error=True,
             )
 
@@ -577,7 +578,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
     
     subtitle_save_button = ft.Button(
-        content="Save",
+        content=translate("common.save"),
         icon=ft.Icons.SAVE,
         bgcolor=theme.BUTTON,
         color=theme.TEXT,
@@ -586,7 +587,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     )
 
     subtitle_discard_button = ft.Button(
-        content="Discard",
+        content=translate("common.discard"),
         icon=ft.Icons.UNDO,
         bgcolor=theme.BUTTON,
         color=theme.TEXT,
@@ -595,7 +596,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     )
 
     subtitle_restore_button = ft.Button(
-        content="Restore Previous",
+        content=translate("common.restore_previous"),
         icon=ft.Icons.HISTORY,
         bgcolor=theme.BUTTON,
         color=theme.TEXT,
@@ -614,13 +615,13 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         ft.Text(
-                            "Subtitle Editor",
+                            translate("audio.subtitle_editor"),
                             color=theme.TEXT,
                             size=16,
                             weight=ft.FontWeight.BOLD,
                         ),
                         ft.Button(
-                            content="Add Subtitle",
+                            content=translate("audio.add_subtitle"),
                             icon=ft.Icons.ADD,
                             bgcolor=theme.BUTTON,
                             color=theme.TEXT,
@@ -703,11 +704,11 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             selected_type = voiceline_type_dropdown.value
 
             if selected_type not in voiceline_types:
-                notify("Please select a voiceline type.", error=True)
+                notify(translate("audio.please_select_a_voiceline_type"), error=True)
                 return
 
             selected_files = await file_picker.pick_files(
-                dialog_title="Select Voiceline Audio",
+                dialog_title=translate("audio.select_voiceline_audio"),
                 allow_multiple=False,
                 allowed_extensions=["ogg"],
             )
@@ -718,11 +719,11 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             source_file = Path(selected_files[0].path)
 
             if not source_file.is_file():
-                notify("Selected audio file does not exist.", error=True)
+                notify(translate("audio.selected_audio_file_does_not_exist"), error=True)
                 return
 
             if source_file.suffix.lower() != ".ogg":
-                notify("Only OGG files are supported.", error=True)
+                notify(translate("audio.only_ogg_files_are_supported"), error=True)
                 return
 
             voicelines_folder = project_path / "voicelines"
@@ -757,7 +758,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
             if destination.exists() or subtitle_file.exists():
                 notify(
-                    "A file with the generated name already exists.",
+                    translate("audio.a_file_with_the_generated_name"),
                     error=True,
                 )
                 return
@@ -777,7 +778,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
             page.update()
 
-            notify(f"Voiceline added: {filename}")
+            notify(translate("audio.voiceline_added_filename", filename=filename))
 
         except Exception as exc:
             notify(str(exc), error=True)
@@ -854,7 +855,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             allowed_extension = destination.suffix.lower().lstrip(".")
 
             selected_files = await file_picker.pick_files(
-                dialog_title="Select Replacement Audio",
+                dialog_title=translate("audio.select_replacement_audio"),
                 allow_multiple=False,
                 allowed_extensions=[allowed_extension],
             )
@@ -865,16 +866,16 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             source = Path(selected_files[0].path)
 
             if not source.is_file():
-                notify("Selected audio file does not exist.", error=True)
+                notify(translate("audio.selected_audio_file_does_not_exist"), error=True)
                 return
 
             if source.resolve() == destination.resolve():
-                notify("The selected file is already in use.")
+                notify(translate("audio.the_selected_file_is_already_in"))
                 return
 
             if source.suffix.lower() != destination.suffix.lower():
                 notify(
-                    "The replacement file must have the same extension.",
+                    translate("audio.the_replacement_file_must_have_the"),
                     error=True,
                 )
                 return
@@ -883,7 +884,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             new_content = source.read_bytes()
 
             if not new_content:
-                notify("The selected audio file is empty.", error=True)
+                notify(translate("audio.the_selected_audio_file_is_empty"), error=True)
                 return
 
             # create a backup associated with this exact audio file
@@ -903,7 +904,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             if backup_path.exists():
                 if backup_path.read_bytes() != old_content:
                     raise RuntimeError(
-                        "An existing backup has unexpected content."
+                        translate("audio.an_existing_backup_has_unexpected_content")
                     )
             else:
                 backup_path.write_bytes(old_content)
@@ -935,7 +936,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
                 if temporary_path.read_bytes() != new_content:
                     raise RuntimeError(
-                        "Replacement file verification failed."
+                        translate("audio.replacement_file_verification_failed")
                     )
 
                 os.replace(temporary_path, destination)
@@ -953,7 +954,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             update_audio_buttons()
             page.update()
 
-            notify(f"Audio replaced: {destination.name}")
+            notify(translate("audio.audio_replaced_name", name=destination.name))
 
         except Exception as exc:
             if selected_audio is not None and selected_audio.is_file():
@@ -961,7 +962,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                 page.update()
 
             notify(
-                f"Could not replace audio: {exc}",
+                translate("audio.could_not_replace_audio_exc", exc=exc),
                 error=True,
             )
 
@@ -979,7 +980,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             )
 
             if backup is None:
-                notify("No previous audio backup found.", error=True)
+                notify(translate("audio.no_previous_audio_backup_found"), error=True)
                 return
 
             restore_registered_backup(
@@ -992,7 +993,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
             update_audio_buttons()
             page.update()
 
-            notify(f"Previous audio restored: {audio_file.name}")
+            notify(translate("audio.previous_audio_restored_name", name=audio_file.name))
 
         except Exception as exc:
             if selected_audio is not None and selected_audio.is_file():
@@ -1000,7 +1001,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                 page.update()
 
             notify(
-                f"Could not restore audio: {exc}",
+                translate("audio.could_not_restore_audio_exc", exc=exc),
                 error=True,
             )
 
@@ -1033,11 +1034,11 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
 
             render_category("voicelines")
 
-            notify(f"Voiceline removed: {audio_file.name}")
+            notify(translate("audio.voiceline_removed_name", name=audio_file.name))
 
         except Exception as exc:
             notify(
-                f"Could not remove voiceline: {exc}",
+                translate("audio.could_not_remove_voiceline_exc", exc=exc),
                 error=True,
             )
 
@@ -1049,21 +1050,26 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
         audio_name = selected_audio.name
 
         dialog = ft.AlertDialog(
+            bgcolor=theme.BACKGROUND,
             modal=True,
-            title=ft.Text("Remove Voiceline"),
+            title=ft.Text(translate("audio.remove_voiceline")),
             content=ft.Text(
-                f"Are you sure you want to remove '{audio_name}'?\n\n"
-                "The associated subtitle file will also be deleted."
+                translate("audio.are_you_sure_you_want_to", audio_name=audio_name)
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=lambda e: page.pop_dialog(),
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
                 ft.TextButton(
-                    "Remove",
+                    translate("common.remove"),
                     style=ft.ButtonStyle(
-                        color=ft.Colors.RED,
+                        bgcolor=theme.DANGER,
+                        color=theme.DANGER_TEXT,
                     ),
                     on_click=lambda e: (
                         page.pop_dialog(),
@@ -1087,7 +1093,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                 ft.Container(
                     padding=15,
                     content=ft.Text(
-                        "No audio files found.",
+                        translate("audio.no_audio_files_found"),
                         color=theme.MUTED,
                         size=13,
                     ),
@@ -1205,7 +1211,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                         voiceline_type_dropdown,
 
                         ft.Button(
-                            content="Add Voiceline",
+                            content=translate("audio.add_voiceline"),
                             icon=ft.Icons.ADD,
                             bgcolor=theme.BUTTON,
                             color=theme.TEXT,
@@ -1213,10 +1219,10 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                         ),
 
                         ft.Button(
-                            content="Remove Voiceline",
+                            content=translate("audio.remove_voiceline"),
                             icon=ft.Icons.DELETE_OUTLINE,
-                            bgcolor=theme.BUTTON,
-                            color=ft.Colors.RED,
+                            bgcolor=theme.DANGER,
+                            color=theme.DANGER_TEXT,
                             disabled=(selected_audio is None),
                             on_click=confirm_remove_voiceline,
                         ),
@@ -1224,9 +1230,9 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                 )
             )
         audio_replace_button.content = {
-            "voicelines": "Replace Voiceline",
-            "songs": "Replace Song",
-            "misc": "Replace Audio",
+            "voicelines": translate("audio.replace_voiceline"),
+            "songs": translate("audio.replace_song"),
+            "misc": translate("audio.replace_audio"),
         }[category]
 
         controls.append(
@@ -1274,9 +1280,9 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
         content_column.controls = controls
 
     categories = {
-        "voicelines": "Voicelines",
-        "songs": "Songs",
-        "misc": "Misc",
+        "voicelines": translate("audio.voicelines"),
+        "songs": translate("audio.songs"),
+        "misc": translate("audio.misc"),
     }
 
     category_navigation = ft.Row(
@@ -1291,14 +1297,14 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     header = ft.Row(
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         controls=[
-            title("Audio Editor", 30),
+            title(translate("audio.audio_editor"), 30),
 
             ft.Row(
                 spacing=10,
                 controls=[
                     ft.IconButton(
                         icon=ft.Icons.MENU_BOOK,
-                        tooltip="Documentation",
+                        tooltip=translate("common.documentation"),
                         icon_color=theme.ACCENT,
                         on_click=lambda e: (
                             show_documentation()
@@ -1307,7 +1313,7 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                     ),
 
                     action_button(
-                        "Back to Guard",
+                        translate("common.back_to_guard"),
                         lambda e: open_project(project_path),
                     ),
                 ],

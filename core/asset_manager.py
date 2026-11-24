@@ -3,6 +3,7 @@ import zipfile
 import tempfile
 
 from core.backup_manager import (get_asset_backup, register_backup)
+from core.localization_manager import translate
 from PIL import Image
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,9 +45,9 @@ def get_image_assets(project_path):
             "path": file_path,
             "exists": file_path.is_file(),
             "status": (
-                "Available"
+                translate("common.available")
                 if file_path.is_file()
-                else "Missing"
+                else translate("common.missing")
             ),
         })
 
@@ -73,7 +74,7 @@ def get_asset_definition(filename):
         if asset.filename == filename:
             return asset
 
-    raise ValueError(f"Unknown image asset: {filename}")
+    raise ValueError(translate("asset_manager.unknown_image_asset_filename", filename=filename))
 
 
 def validate_image(source_path, definition):
@@ -82,27 +83,27 @@ def validate_image(source_path, definition):
     source_path = Path(source_path).expanduser()
 
     if not source_path.is_file():
-        raise FileNotFoundError("The selected image does not exist.")
+        raise FileNotFoundError(translate("common.the_selected_image_does_not_exist"))
 
     try:
         with Image.open(source_path) as image:
             if image.format != "PNG":
-                raise ValueError("Only PNG images are supported.")
+                raise ValueError(translate("common.only_png_images_are_supported"))
 
             width, height = image.size
             image.verify()
 
     except (OSError, SyntaxError) as exc:
-        raise ValueError("The selected image is invalid.") from exc
+        raise ValueError(translate("common.the_selected_image_is_invalid")) from exc
 
     if definition.width is not None and width != definition.width:
         raise ValueError(
-            f"Invalid width. Expected {definition.width}px, got {width}px."
+            translate("asset_manager.invalid_width_expected_width_px_got", width=definition.width, width_2=width)
         )
 
     if definition.height is not None and height != definition.height:
         raise ValueError(
-            f"Invalid height. Expected {definition.height}px, got {height}px."
+            translate("asset_manager.invalid_height_expected_height_px_got", height=definition.height, height_2=height)
         )
 
     return True
@@ -117,7 +118,7 @@ def import_image(project_path, filename, source_path):
     source_path = Path(source_path).expanduser().resolve()
 
     if not project_path.is_dir():
-        raise ValueError("The project directory does not exist.")
+        raise ValueError(translate("common.the_project_directory_does_not_exist"))
 
     validate_image(source_path, definition)
 
@@ -131,8 +132,7 @@ def import_image(project_path, filename, source_path):
     # never overwrite an unknown or modified backup
     if backup.exists() and get_asset_backup(project_path, filename) is None:
         raise ValueError(
-            f"An unmanaged backup already exists: {backup.name}. "
-            "Preserve or relocate it before replacing this image."
+            translate("asset_manager.an_unmanaged_backup_already_exists_name", name=backup.name)
         )
 
     # stage the new image before modifying the project
@@ -163,10 +163,10 @@ def restore_default(project_path, filename, template_path):
     template_path = Path(template_path).resolve()
 
     if not project_path.is_dir():
-        raise ValueError("The project directory does not exist.")
+        raise ValueError(translate("common.the_project_directory_does_not_exist"))
 
     if not template_path.is_file():
-        raise FileNotFoundError("The default template was not found.")
+        raise FileNotFoundError(translate("common.the_default_template_was_not_found"))
 
     with zipfile.ZipFile(template_path) as archive:
         matches = [
@@ -181,7 +181,7 @@ def restore_default(project_path, filename, template_path):
 
         if len(matches) != 1:
             raise ValueError(
-                f"Could not uniquely locate {filename} in the template."
+                translate("common.could_not_uniquely_locate_filename_in", filename=filename)
             )
 
         # read the file without extracting the whole archive
@@ -210,7 +210,7 @@ def restore_previous(project_path, filename):
     project_path = Path(project_path).resolve()
 
     if not project_path.is_dir():
-        raise ValueError("The project directory does not exist.")
+        raise ValueError(translate("common.the_project_directory_does_not_exist"))
 
     destination = project_path / definition.filename
 
@@ -221,12 +221,12 @@ def restore_previous(project_path, filename):
 
     if backup is None:
         raise ValueError(
-            "No valid previous version is available for this image."
+            translate("common.no_valid_previous_version_is_available")
         )
 
     if not destination.is_file():
         raise FileNotFoundError(
-            "The current image does not exist."
+            translate("common.the_current_image_does_not_exist")
         )
 
     # validate both versions before attempting the swap

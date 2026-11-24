@@ -1,6 +1,7 @@
 import flet as ft
 
 from core.documentation_manager import DocumentationManager
+from core.localization_manager import translate
 from components.documentation_viewer import DocumentationViewer
 import theme
 
@@ -11,10 +12,10 @@ CATEGORY_NAMES = {
 }
 
 
-def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
+def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None, language="en"):
     page.clean()
 
-    manager = DocumentationManager()
+    manager = DocumentationManager(language)
 
     viewer = DocumentationViewer(
         page=page,
@@ -25,7 +26,7 @@ def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
     documents = manager.get_documents()
 
     search_field = ft.TextField(
-        hint_text="Search documentation...",
+        hint_text=translate("documentation.search_documentation"),
         prefix_icon=ft.Icons.SEARCH,
         dense=True,
         border_radius=8,
@@ -47,7 +48,7 @@ def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
             content=ft.Text(
                 document["title"],
                 size=14,
-                color=ft.Colors.WHITE,
+                color=theme.TEXT,
             ),
             padding=ft.Padding.symmetric(
                 horizontal=12,
@@ -108,8 +109,8 @@ def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
                 ft.Container(
                     padding=12,
                     content=ft.Text(
-                        "No documentation found.",
-                        color=ft.Colors.GREY_400,
+                        translate("documentation.no_documentation_found"),
+                        color=theme.MUTED,
                         size=13,
                     ),
                 )
@@ -119,7 +120,7 @@ def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
 
     back_button = ft.IconButton(
         icon=ft.Icons.ARROW_BACK,
-        tooltip="Back",
+        tooltip=translate("common.back"),
         on_click=lambda e: on_back() if on_back else None,
     )
 
@@ -127,10 +128,10 @@ def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
         controls=[
             back_button,
             ft.Text(
-                "Documentation",
+                translate("common.documentation"),
                 size=26,
                 weight=ft.FontWeight.BOLD,
-                color=ft.Colors.WHITE,
+                color=theme.TEXT,
             ),
         ],
         spacing=12,
@@ -188,11 +189,11 @@ def show_documentation(page, on_back=None, on_open_app=None, initial_doc=None):
         if manager.get_document(initial_doc):
             viewer.open_document(initial_doc)
         else:
-            viewer.title.value = "Documentation"
+            viewer.title.value = translate("common.documentation")
             viewer.content.controls = [
                 ft.Text(
-                    "Documentation for this section is not available yet.",
-                    color=ft.Colors.GREY_400,
+                    translate("documentation.documentation_for_this_section_is_not"),
+                    color=theme.MUTED,
                     size=14,
                 )
             ]

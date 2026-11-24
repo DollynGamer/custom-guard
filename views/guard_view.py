@@ -2,6 +2,7 @@ from pathlib import Path
 import flet as ft
 
 from components.common import action_button, get_image, title
+from core.localization_manager import translate
 import theme
 
 
@@ -23,7 +24,7 @@ def show_guard(
     path = Path(project_path)
 
     if not path.is_dir():
-        notify("The project folder does not exist.", error=True)
+        notify(translate("common.the_project_folder_does_not_exist"), error=True)
         show_home()
         return
 
@@ -61,18 +62,19 @@ def show_guard(
     )
 
     # available editor categories
+    # (id used by the navigation logic, text shown on screen, icon)
     categories = [
-        ("Dialogs", ft.Icons.CHAT_BUBBLE_OUTLINE),
-        ("Properties", ft.Icons.SETTINGS),
-        ("Images", ft.Icons.IMAGE),
-        ("Audio", ft.Icons.MUSIC_NOTE),
-        ("Project Informations", ft.Icons.INFO_OUTLINE),
-        ("Project Settings", ft.Icons.TUNE),
+        ("Dialogs", translate("guard.dialogs"), ft.Icons.CHAT_BUBBLE_OUTLINE),
+        ("Properties", translate("guard.properties"), ft.Icons.SETTINGS),
+        ("Images", translate("guard.images"), ft.Icons.IMAGE),
+        ("Audio", translate("guard.audio"), ft.Icons.MUSIC_NOTE),
+        ("Project Informations", translate("guard.project_informations"), ft.Icons.INFO_OUTLINE),
+        ("Project Settings", translate("guard.project_settings"), ft.Icons.TUNE),
     ]
 
     category_buttons = []
 
-    def category_button(name, icon):
+    def category_button(name, label, icon):
         # create a category navigation buton
 
         def handle_click(e):
@@ -95,7 +97,7 @@ def show_guard(
                 show_project_info(path)
 
             else:
-                notify(f"{name}: editor under development.")
+                notify(translate("guard.name_editor_under_development", name=label))
 
         button = ft.Container(
             bgcolor=theme.BUTTON,
@@ -108,7 +110,7 @@ def show_guard(
                 controls=[
                     ft.Icon(icon, color=theme.ACCENT, size=24),
                     ft.Text(
-                        name,
+                        label,
                         color=theme.TEXT,
                         size=18,
                         weight=ft.FontWeight.BOLD,
@@ -126,8 +128,8 @@ def show_guard(
         spacing=16,
         scroll=ft.ScrollMode.AUTO,
         controls=[
-            category_button(name, icon)
-            for name, icon in categories
+            category_button(name, label, icon)
+            for name, label, icon in categories
         ],
     )
 
@@ -186,7 +188,7 @@ def show_guard(
                             controls=[
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
-                                    tooltip="Documentation",
+                                    tooltip=translate("common.documentation"),
                                     icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
@@ -195,7 +197,7 @@ def show_guard(
                                 ),
 
                                 action_button(
-                                    "Back to Projects",
+                                    translate("guard.back_to_projects"),
                                     lambda e: show_home(),
                                 ),
                             ],

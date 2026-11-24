@@ -2,9 +2,9 @@ import flet as ft
 from pathlib import Path
 
 from core.project_manager import save_recent_project
-from core.app_settings_manager import load_app_settings
+from core.app_settings_manager import load_app_settings, update_app_setting
 from core.theme_manager import apply_theme_file, THEME_FILES, list_custom_themes
-from core.localization_manager import load_language, translate
+from core.localization_manager import load_language, translate, get_language
 from core.audio_manager import AudioManager
 from core.playlist_manager import PlaylistManager
 from components.common import notify as show_notification
@@ -23,6 +23,7 @@ from views.documentation_view import show_documentation as render_documentation
 from views.app_settings_view import show_app_settings as render_app_settings
 from views.theme_editor_view import show_theme_editor as render_theme_editor
 from views.playlist_view import render_playlist
+from views.spoiler_warning_view import show_spoiler_warning
 import theme
 
 
@@ -81,12 +82,17 @@ async def main(page: ft.Page):
                 return
 
             audio_screen_state["restricted"] = True
-
             audio_screen_state["should_resume"] = audio_manager.is_playing
 
             if audio_screen_state["should_resume"]:
-                await audio_manager.fade_volume(0.0)
-                await audio_manager.pause()
+                completed = await audio_manager.fade_volume(0.0)
+
+                if (
+                    completed
+                    and audio_screen_state["restricted"]
+                    and audio_screen_state["should_resume"]
+                ):
+                    await audio_manager.pause()
 
         else:
             if not audio_screen_state["restricted"]:
@@ -99,6 +105,8 @@ async def main(page: ft.Page):
 
             if should_resume:
                 if not audio_manager.is_playing:
+                    audio_manager.video.volume = 0.0
+                    audio_manager.video.update()
                     await audio_manager.play()
 
                 await audio_manager.fade_volume(audio_manager.volume)
@@ -128,6 +136,13 @@ async def main(page: ft.Page):
             show_playlist=show_playlist,
         )
 
+    def accept_spoiler_warning():
+        update_app_setting(
+            "spoiler_warning_accepted",
+            True,
+        )
+
+        show_documentation("general/getting_started")
 
     def show_create():
         set_audio_screen_state(False)
@@ -274,7 +289,7 @@ async def main(page: ft.Page):
 
         if not path.is_dir():
             notify(
-                "The project folder does not exist.",
+                translate("common.the_project_folder_does_not_exist"),
                 error=True,
             )
             show_home()
@@ -309,7 +324,7 @@ async def main(page: ft.Page):
             open_project=open_project,
             notify=notify,
             show_documentation=lambda: show_documentation(
-                "general/settings",
+                "editors/settings",
                 on_back=lambda: show_settings(project_path),
             ),
         )
@@ -324,6 +339,7 @@ async def main(page: ft.Page):
             on_back=on_back or show_home,
             on_open_app=open_documentation_target,
             initial_doc=initial_doc,
+            language=get_language(),
         )
 
 
@@ -370,7 +386,13 @@ async def main(page: ft.Page):
                 show_settings(current_project)
             return
 
-    show_home()
+    if app_settings["spoiler_warning_accepted"]:
+        show_home()
+    else:
+        show_spoiler_warning(
+            page=page,
+            on_continue=accept_spoiler_warning,
+        )
 
 
 ft.run(main)

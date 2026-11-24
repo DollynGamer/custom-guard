@@ -4,6 +4,7 @@ import asyncio
 import time
 
 import theme
+from core.localization_manager import translate
 
 
 def format_time(seconds):
@@ -43,7 +44,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
     )
 
     status_text = ft.Text(
-        "No audio loaded.",
+        translate("audio_audio_player.no_audio_loaded"),
         color=theme.MUTED,
         size=12,
     )
@@ -52,7 +53,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
         icon=ft.Icons.PLAY_ARROW,
         icon_size=30,
         icon_color=theme.ACCENT,
-        tooltip="Play",
+        tooltip=translate("common.play"),
         disabled=True,
     )
 
@@ -125,7 +126,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
         asyncio.create_task(update_display_clock())
 
         play_button.icon = ft.Icons.PAUSE
-        play_button.tooltip = "Pause"
+        play_button.tooltip = translate("common.pause")
         play_button.update()
 
     async def handle_pause(e=None):
@@ -138,7 +139,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
 
         is_playing = False
         play_button.icon = ft.Icons.PLAY_ARROW
-        play_button.tooltip = "Play"
+        play_button.tooltip = translate("common.play")
         play_button.update()
 
     async def handle_play_pause(e):
@@ -167,7 +168,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
         clock_started_at = time.monotonic()
 
         play_button.icon = ft.Icons.PLAY_ARROW
-        play_button.tooltip = "Play"
+        play_button.tooltip = translate("common.play")
 
         current_time.value = format_time(0)
         position_slider.value = 0
@@ -213,7 +214,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
 
         duration_text.value = format_time(duration)
 
-        status_text.value = "Ready to play."
+        status_text.value = translate("audio_audio_player.ready_to_play")
         status_text.color = theme.ACCENT
 
         play_button.disabled = disabled or not loaded
@@ -323,14 +324,14 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
         current_time.value = format_time(duration)
 
         play_button.icon = ft.Icons.PLAY_ARROW
-        play_button.tooltip = "Play"
+        play_button.tooltip = translate("common.play")
 
         position_slider.update()
         current_time.update()
         play_button.update()
 
     def handle_error(e):
-        status_text.value = f"Audio error: {e.data}"
+        status_text.value = translate("audio_audio_player.audio_error_data", data=e.data)
         status_text.color = ft.Colors.RED
 
         status_text.update()
@@ -367,9 +368,9 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
     )
 
     if not audio_source:
-        status_text.value = "Select an audio file to begin."
+        status_text.value = translate("audio_audio_player.select_an_audio_file_to_begin")
     else:
-        status_text.value = "Loading audio..."
+        status_text.value = translate("audio_audio_player.loading_audio")
 
     playback_buttons = ft.Row(
         alignment=ft.MainAxisAlignment.CENTER,
@@ -379,7 +380,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
             ft.IconButton(
                 icon=ft.Icons.STOP,
                 icon_color=theme.MUTED,
-                tooltip="Stop",
+                tooltip=translate("common.stop"),
                 disabled=disabled or not audio_source,
                 on_click=handle_stop,
             ),
@@ -397,7 +398,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
                     ft.Text(
-                        filename or "No audio selected",
+                        filename or translate("audio_audio_player.no_audio_selected"),
                         color=theme.TEXT,
                         size=14,
                         weight=ft.FontWeight.BOLD,
@@ -423,7 +424,7 @@ def make_audio_player(audio_source=None, filename=None, volume=100, disabled=Fal
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
                     ft.Text(
-                        "Volume",
+                        translate("common.volume"),
                         color=theme.MUTED,
                         size=12,
                     ),

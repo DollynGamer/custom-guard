@@ -1,10 +1,11 @@
 from copy import deepcopy
 from core.dialogue_models import EditorBlock, EditorDocument, EditorFunction
+from core.localization_manager import translate
 
 
 def serialize_function(function: EditorFunction):
     if not isinstance(function, EditorFunction):
-        raise ValueError("Invalid editor function.")
+        raise ValueError(translate("dialogue_serializer.invalid_editor_function"))
 
     source = deepcopy(function.source)
 
@@ -18,7 +19,7 @@ def serialize_function(function: EditorFunction):
         or not function.name
         or not isinstance(function.arguments, list)
     ):
-        raise ValueError("Invalid function data.")
+        raise ValueError(translate("dialogue_serializer.invalid_function_data"))
 
     result = [function.name]
     
@@ -51,7 +52,7 @@ def serialize_block(block: EditorBlock):
             or not isinstance(block.text, str)
             or not isinstance(block.speaker, str)
         ):
-            raise ValueError("Invalid dialogue block.")
+            raise ValueError(translate("dialogue_serializer.invalid_dialogue_block"))
 
         source[0] = block.text
         source[1] = block.speaker
@@ -59,7 +60,7 @@ def serialize_block(block: EditorBlock):
 
     if block.kind == "legacy_dialogue":
         if not isinstance(block.text, str):
-            raise ValueError("Legacy dialogue must be a string.")
+            raise ValueError(translate("dialogue_serializer.legacy_dialogue_must_be_a_string"))
 
         return block.text
 
@@ -72,7 +73,7 @@ def serialize_block(block: EditorBlock):
             or not isinstance(source[5], list)
             or len(block.arguments) != 3
         ):
-            raise ValueError("Invalid _split block.")
+            raise ValueError(translate("dialogue_serializer.invalid_split_block"))
 
         source[1:4] = deepcopy(block.arguments)
         source[4] = serialize_blocks(block.equal_branch)
@@ -87,7 +88,7 @@ def serialize_block(block: EditorBlock):
             or source[0] != "_func"
             or not isinstance(block.functions, list)
         ):
-            raise ValueError("Invalid _func block.")
+            raise ValueError(translate("dialogue_serializer.invalid_func_block"))
 
         source[1] = serialize_functions(block.functions)
         return source
@@ -100,14 +101,25 @@ def serialize_block(block: EditorBlock):
             or not block.command.startswith("_")
             or not isinstance(block.arguments, list)
         ):
-            raise ValueError("Invalid command block.")
+            raise ValueError(translate("dialogue_serializer.invalid_command_block"))
+
+        if block.command == "_option":
+            if len(block.arguments) != 2:
+                raise ValueError(
+                    translate("dialogue_serializer.invalid_command_block")
+                )
+
+            return [
+                "_option",
+                deepcopy(block.arguments),
+            ]
 
         return [block.command, *deepcopy(block.arguments)]
 
     if block.kind == "unknown":
         return source
 
-    raise ValueError(f"Unsupported editor block kind: {block.kind}")
+    raise ValueError(translate("dialogue_serializer.unsupported_editor_block_kind_kind", kind=block.kind))
 
 
 def serialize_blocks(blocks):
@@ -123,7 +135,7 @@ def serialize_document(model: EditorDocument):
     # reconstruct the complete document as python data, this function does not write files
 
     if not isinstance(model.original_data, dict):
-        raise ValueError("Original document must be an object.")
+        raise ValueError(translate("dialogue_serializer.original_document_must_be_an_object"))
 
     result = deepcopy(model.original_data)
 
@@ -141,7 +153,7 @@ def serialize_document(model: EditorDocument):
             )
         ):
             raise ValueError(
-                "Conversation names must be unique and non-empty."
+                translate("dialogue_serializer.conversation_names_must_be_unique_and")
             )
 
         if (
@@ -149,7 +161,7 @@ def serialize_document(model: EditorDocument):
             and "GENERIC" not in names
         ):
             raise ValueError(
-                "Receive dialogue requires a GENERIC conversation."
+                translate("dialogue_serializer.receive_dialogue_requires_a_generic_conversation")
             )
 
         return {
@@ -164,7 +176,7 @@ def serialize_document(model: EditorDocument):
         or model.conversations[0].name != "DIALOGUE"
     ):
         raise ValueError(
-            "Expected exactly one DIALOGUE conversation."
+            translate("dialogue_serializer.expected_exactly_one_dialogue_conversation")
         )
 
     result["DIALOGUE"] = serialize_blocks(
@@ -180,7 +192,7 @@ def serialize_document(model: EditorDocument):
     for key, value in model.metadata.items():
         if key == "DIALOGUE":
             raise ValueError(
-                "DIALOGUE cannot be stored as metadata."
+                translate("dialogue_serializer.dialogue_cannot_be_stored_as_metadata")
             )
 
         result[key] = deepcopy(value)

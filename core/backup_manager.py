@@ -6,6 +6,7 @@ import stat
 import time
 
 from pathlib import Path
+from core.localization_manager import translate
 
 METADATA_FOLDER = ".ultraCG"
 BACKUP_MANIFEST = "backups.json"
@@ -42,15 +43,15 @@ def _load_manifest(project_path):
         data = json.load(file)
 
     if not isinstance(data, dict):
-        raise ValueError("Invalid backup registry.")
+        raise ValueError(translate("backup_manager.invalid_backup_registry"))
 
     if data.get("version") != 1:
-        raise ValueError("Unsupported backup registry version.")
+        raise ValueError(translate("backup_manager.unsupported_backup_registry_version"))
 
     backups = data.get("backups")
 
     if not isinstance(backups, list):
-        raise ValueError("Invalid backup registry entries.")
+        raise ValueError(translate("backup_manager.invalid_backup_registry_entries"))
 
     return backups
 
@@ -87,7 +88,7 @@ def _safe_backup_path(project_path, filename):
     project_path = Path(project_path).resolve()
 
     if not isinstance(filename, str):
-        raise ValueError("Invalid backup filename.")
+        raise ValueError(translate("backup_manager.invalid_backup_filename"))
 
     if (
         not filename
@@ -97,15 +98,15 @@ def _safe_backup_path(project_path, filename):
         or filename in (".", "..")
         or not filename.lower().endswith(".bak")
     ):
-        raise ValueError("Unsafe backup filename.")
+        raise ValueError(translate("backup_manager.unsafe_backup_filename"))
 
     backup_path = project_path / filename
 
     if backup_path.is_symlink():
-        raise ValueError("Symbolic-link backups are not supported.")
+        raise ValueError(translate("backup_manager.symbolic_link_backups_are_not_supported"))
 
     if backup_path.resolve().parent != project_path:
-        raise ValueError("Backup is outside the project folder.")
+        raise ValueError(translate("backup_manager.backup_is_outside_the_project_folder"))
 
     return backup_path
 
@@ -116,24 +117,24 @@ def _safe_source_path(project_path, source_path):
 
     if source_path.is_symlink():
         raise ValueError(
-            "Symbolic-link source files are not supported."
+            translate("backup_manager.symbolic_link_source_files_are_not")
         )
 
     try:
         source = source_path.resolve(strict=True)
     except (OSError, RuntimeError) as error:
         raise ValueError(
-            "Source file could not be resolved."
+            translate("backup_manager.source_file_could_not_be_resolved")
         ) from error
 
     if not source.is_file():
-        raise ValueError("Source file does not exist.")
+        raise ValueError(translate("backup_manager.source_file_does_not_exist"))
 
     try:
         source.relative_to(project_path)
     except ValueError:
         raise ValueError(
-            "Source file must be inside the project."
+            translate("backup_manager.source_file_must_be_inside_the")
         )
 
     return source
@@ -155,12 +156,12 @@ def register_backup(project_path, backup_path, source_path=None):
         supplied_path = backup_path.resolve(strict=True)
     except (OSError, RuntimeError) as error:
         raise ValueError(
-            "Backup path could not be resolved."
+            translate("backup_manager.backup_path_could_not_be_resolved")
         ) from error
 
     if supplied_path != path:
         raise ValueError(
-            "Backup path does not match the project."
+            translate("backup_manager.backup_path_does_not_match_the")
         )
 
     if not path.is_file():
@@ -283,8 +284,7 @@ def restore_registered_backup(project_path, source_path, expected_current_sha256
 
         if current_hash != expected_current_sha256:
             raise RuntimeError(
-                "The source file was modified externally. "
-                "Reload it before restoring the backup."
+                translate("backup_manager.the_source_file_was_modified_externally")
             )
 
     backup = get_registered_backup_for_source(
@@ -294,7 +294,7 @@ def restore_registered_backup(project_path, source_path, expected_current_sha256
 
     if backup is None:
         raise FileNotFoundError(
-            "No verified backup exists for this dialogue."
+            translate("backup_manager.no_verified_backup_exists_for_this")
         )
 
     backup_path = backup["path"]
@@ -304,12 +304,12 @@ def restore_registered_backup(project_path, source_path, expected_current_sha256
 
     if hashlib.sha256(backup_bytes).hexdigest() != backup["sha256"]:
         raise ValueError(
-            "Backup verification failed. Restoration cancelled."
+            translate("backup_manager.backup_verification_failed_restoration_cancelled")
         )
 
     if source.is_symlink():
         raise ValueError(
-            "Symbolic-link source files are not supported."
+            translate("backup_manager.symbolic_link_source_files_are_not")
         )
 
     temporary_path = None
@@ -334,19 +334,19 @@ def restore_registered_backup(project_path, source_path, expected_current_sha256
 
         if temporary_path.read_bytes() != backup_bytes:
             raise RuntimeError(
-                "Temporary restoration file verification failed."
+                translate("backup_manager.temporary_restoration_file_verification_failed")
             )
 
         # check the source again immediately before replacement
         if expected_current_sha256 is not None:
             if _file_hash(source) != expected_current_sha256:
                 raise RuntimeError(
-                    "The source file changed during restoration."
+                    translate("backup_manager.the_source_file_changed_during_restoration")
                 )
 
         if source.is_symlink():
             raise RuntimeError(
-                "Source became a symbolic link."
+                translate("common.source_became_a_symbolic_link")
             )
 
         _replace_with_retry(temporary_path, source)
@@ -354,7 +354,7 @@ def restore_registered_backup(project_path, source_path, expected_current_sha256
 
         if source.read_bytes() != backup_bytes:
             raise RuntimeError(
-                "Restored file verification failed."
+                translate("backup_manager.restored_file_verification_failed")
             )
 
         return source
@@ -440,7 +440,7 @@ def _replace_with_retry(source, destination, attempts=8):
         except PermissionError as error:
             last_error = error
 
-            # Windows: acesso negado ou arquivo temporariamente bloqueado.
+            # Windows: access denied or file temporarily locked.
             if getattr(error, "winerror", None) not in (5, 32, 33):
                 raise
 

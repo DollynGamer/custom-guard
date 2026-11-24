@@ -1,6 +1,7 @@
 import json
 import re
 from pathlib import Path
+from core.localization_manager import translate
 
 
 ASSETS_ROOT = Path(__file__).resolve().parent.parent / "assets"
@@ -52,12 +53,12 @@ def _load_registry(registry_path, origin, icon_directory):
 
     except (OSError, json.JSONDecodeError) as exc:
         raise CharacterRegistryError(
-            f"Could not load {origin} character registry: {exc}"
+            translate("character_manager.could_not_load_origin_character_registry", origin=origin, exc=exc)
         ) from exc
 
     if not isinstance(data, dict):
         raise CharacterRegistryError(
-            f"The {origin} character registry must be a JSON object."
+            translate("character_manager.the_origin_character_registry_must_be", origin=origin)
         )
 
     characters = []
@@ -66,7 +67,7 @@ def _load_registry(registry_path, origin, icon_directory):
 
         if not isinstance(character, dict):
             raise CharacterRegistryError(
-                f"Invalid character entry: {character_id}"
+                translate("character_manager.invalid_character_entry_character_id", character_id=character_id)
             )
 
         name = character.get("name")
@@ -75,19 +76,19 @@ def _load_registry(registry_path, origin, icon_directory):
 
         if not isinstance(name, str) or not name.strip():
             raise CharacterRegistryError(
-                f"Character '{character_id}' has an invalid name."
+                translate("character_manager.character_character_id_has_an_invalid", character_id=character_id)
             )
 
         if not isinstance(icon, str) or not icon.strip():
             raise CharacterRegistryError(
-                f"Character '{character_id}' has an invalid icon."
+                translate("character_manager.character_character_id_has_an_invalid_icon", character_id=character_id)
             )
 
         if not isinstance(aliases, list) or not all(
             isinstance(alias, str) for alias in aliases
         ):
             raise CharacterRegistryError(
-                f"Character '{character_id}' has invalid aliases."
+                translate("character_manager.character_character_id_has_invalid_aliases", character_id=character_id)
             )
 
         entry = {
@@ -157,9 +158,7 @@ def load_characters(path=None):
 
                 if existing and existing["id"] != entry["id"]:
                     raise CharacterRegistryError(
-                        f"Name or alias '{candidate}' is assigned "
-                        f"to more than one character "
-                        f"({existing['origin']} and {origin})."
+                        translate("character_manager.name_or_alias_candidate_is_assigned", candidate=candidate, origin=existing['origin'], origin_2=origin)
                     )
 
                 lookup[normalized] = entry

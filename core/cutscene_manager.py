@@ -10,6 +10,7 @@ from core.backup_manager import (
     get_registered_backups,
     register_backup,
 )
+from core.localization_manager import translate
 
 
 CUTSCENES = {
@@ -87,24 +88,22 @@ def _validate_image(source_path, expected_width, expected_height):
     source_path = Path(source_path).expanduser()
 
     if not source_path.is_file():
-        raise FileNotFoundError("The selected image does not exist.")
+        raise FileNotFoundError(translate("common.the_selected_image_does_not_exist"))
 
     try:
         with Image.open(source_path) as image:
             if image.format != "PNG":
-                raise ValueError("Only PNG images are supported.")
+                raise ValueError(translate("common.only_png_images_are_supported"))
 
             width, height = image.size
             image.verify()
 
     except (OSError, SyntaxError) as exc:
-        raise ValueError("The selected image is invalid.") from exc
+        raise ValueError(translate("common.the_selected_image_is_invalid")) from exc
 
     if width != expected_width or height != expected_height:
         raise ValueError(
-            "Invalid image resolution. "
-            f"Expected {expected_width} x {expected_height}px, "
-            f"got {width} x {height}px."
+            translate("cutscene_manager.invalid_image_resolution_expected_expected_width", expected_width=expected_width, expected_height=expected_height, width=width, height=height)
         )
 
     return True
@@ -112,7 +111,7 @@ def _validate_image(source_path, expected_width, expected_height):
 
 def validate_cutscene(source_path, filename):
     if filename not in CUTSCENES:
-        raise ValueError("Unknown Cutscene image.")
+        raise ValueError(translate("cutscene_manager.unknown_cutscene_image"))
 
     info = CUTSCENES[filename]
 
@@ -125,7 +124,7 @@ def validate_cutscene(source_path, filename):
 
 def validate_extra_cutscene(source_path, extra_type):
     if extra_type not in EXTRA_CUTSCENE_TYPES:
-        raise ValueError("Unknown extra image type.")
+        raise ValueError(translate("cutscene_manager.unknown_extra_image_type"))
 
     info = EXTRA_CUTSCENE_TYPES[extra_type]
 
@@ -174,13 +173,13 @@ def get_cutscene_backup(project_path, filename):
 
 def import_cutscene(project_path, filename, source_path):
     if filename not in CUTSCENES:
-        raise ValueError("Unknown Cutscene image.")
+        raise ValueError(translate("cutscene_manager.unknown_cutscene_image"))
 
     project_path = Path(project_path).resolve()
     source_path = Path(source_path).expanduser().resolve()
 
     if not project_path.is_dir():
-        raise ValueError("The project directory does not exist.")
+        raise ValueError(translate("common.the_project_directory_does_not_exist"))
 
     validate_cutscene(source_path, filename)
 
@@ -197,7 +196,7 @@ def import_cutscene(project_path, filename, source_path):
         and get_cutscene_backup(project_path, filename) is None
     ):
         raise ValueError(
-            f"An unmanaged backup already exists: {backup.name}."
+            translate("common.an_unmanaged_backup_already_exists_name", name=backup.name)
         )
 
     with tempfile.TemporaryDirectory() as temp:
@@ -219,7 +218,7 @@ def import_cutscene(project_path, filename, source_path):
 
 def restore_previous_cutscene(project_path, filename):
     if filename not in CUTSCENES:
-        raise ValueError("Unknown Cutscene image.")
+        raise ValueError(translate("cutscene_manager.unknown_cutscene_image"))
 
     project_path = Path(project_path).resolve()
 
@@ -228,11 +227,11 @@ def restore_previous_cutscene(project_path, filename):
 
     if backup is None:
         raise ValueError(
-            "No valid previous version is available for this image."
+            translate("common.no_valid_previous_version_is_available")
         )
 
     if not destination.is_file():
-        raise FileNotFoundError("The current image does not exist.")
+        raise FileNotFoundError(translate("common.the_current_image_does_not_exist"))
 
     validate_cutscene(destination, filename)
     validate_cutscene(backup, filename)
@@ -262,16 +261,16 @@ def restore_previous_cutscene(project_path, filename):
 
 def restore_default_cutscene(project_path, filename, template_path):
     if filename not in CUTSCENES:
-        raise ValueError("Unknown Cutscene image.")
+        raise ValueError(translate("cutscene_manager.unknown_cutscene_image"))
 
     project_path = Path(project_path).resolve()
     template_path = Path(template_path).resolve()
 
     if not project_path.is_dir():
-        raise ValueError("The project directory does not exist.")
+        raise ValueError(translate("common.the_project_directory_does_not_exist"))
 
     if not template_path.is_file():
-        raise FileNotFoundError("The default template was not found.")
+        raise FileNotFoundError(translate("common.the_default_template_was_not_found"))
 
     archive_path = f"SPOILERS/cutscenes/{filename}"
 
@@ -287,7 +286,7 @@ def restore_default_cutscene(project_path, filename, template_path):
 
         if len(matches) != 1:
             raise ValueError(
-                f"Could not uniquely locate {filename} in the template."
+                translate("common.could_not_uniquely_locate_filename_in", filename=filename)
             )
 
         image_data = archive.read(matches[0])
@@ -328,7 +327,7 @@ def get_extra_cutscene_assets(project_path):
 
 def _get_next_extra_filename(project_path, extra_type):
     if extra_type not in EXTRA_CUTSCENE_TYPES:
-        raise ValueError("Unknown extra image type.")
+        raise ValueError(translate("cutscene_manager.unknown_extra_image_type"))
 
     folder = _get_cutscenes_folder(project_path)
     folder.mkdir(parents=True, exist_ok=True)
@@ -349,7 +348,7 @@ def add_extra_cutscene(project_path, extra_type, source_path):
     source_path = Path(source_path).expanduser().resolve()
 
     if not project_path.is_dir():
-        raise ValueError("The project directory does not exist.")
+        raise ValueError(translate("common.the_project_directory_does_not_exist"))
 
     validate_extra_cutscene(source_path, extra_type)
 
@@ -386,13 +385,13 @@ def import_extra_cutscene(project_path, filename, source_path):
     )
 
     if extra_type is None:
-        raise ValueError("Unknown extra image.")
+        raise ValueError(translate("cutscene_manager.unknown_extra_image"))
 
     folder = _get_cutscenes_folder(project_path)
     destination = folder / filename
 
     if not destination.is_file():
-        raise FileNotFoundError("The extra image does not exist.")
+        raise FileNotFoundError(translate("cutscene_manager.the_extra_image_does_not_exist"))
 
     validate_extra_cutscene(source_path, extra_type)
 
@@ -406,7 +405,7 @@ def import_extra_cutscene(project_path, filename, source_path):
         and _get_registered_backup(project_path, filename) is None
     ):
         raise ValueError(
-            f"An unmanaged backup already exists: {backup.name}."
+            translate("common.an_unmanaged_backup_already_exists_name", name=backup.name)
         )
 
     with tempfile.TemporaryDirectory() as temp:
@@ -449,13 +448,13 @@ def restore_previous_extra_cutscene(project_path, filename):
 
     if backup is None:
         raise ValueError(
-            "No valid previous version is available for this image."
+            translate("common.no_valid_previous_version_is_available")
         )
 
     destination = _get_cutscenes_folder(project_path) / filename
 
     if not destination.is_file():
-        raise FileNotFoundError("The extra image does not exist.")
+        raise FileNotFoundError(translate("cutscene_manager.the_extra_image_does_not_exist"))
 
     extra_type = next(
         item_type
@@ -503,12 +502,12 @@ def remove_extra_cutscene(project_path, filename):
     )
 
     if extra_type is None:
-        raise ValueError("Unknown extra image.")
+        raise ValueError(translate("cutscene_manager.unknown_extra_image"))
 
     destination = _get_cutscenes_folder(project_path) / filename
 
     if not destination.is_file():
-        raise FileNotFoundError("The extra image does not exist.")
+        raise FileNotFoundError(translate("cutscene_manager.the_extra_image_does_not_exist"))
 
     destination.unlink()
 

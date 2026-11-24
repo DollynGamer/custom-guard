@@ -4,6 +4,7 @@ import flet as ft
 from components.common import action_button, title
 from core.backup_manager import get_backup_summary, clean_backups
 from core.export_manager import export_as_folder, export_as_zip, get_custom_readme, save_custom_readme
+from core.localization_manager import translate
 import theme
 
 
@@ -51,23 +52,23 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         new_name = project_name_field.value.strip()
 
         if not new_name:
-            notify("Please enter a project name.", error=True)
+            notify(translate("settings.please_enter_a_project_name"), error=True)
             return
 
         if new_name in (".", ".."):
-            notify("Please enter a valid project name.", error=True)
+            notify(translate("settings.please_enter_a_valid_project_name"), error=True)
             return
 
         if any(char in new_name for char in '<>:"/\\|?*'):
             notify(
-                "The project name contains invalid characters.",
+                translate("settings.the_project_name_contains_invalid_characters"),
                 error=True,
             )
             return
 
         if new_name.endswith((" ", ".")):
             notify(
-                "The project name cannot end with a space or period.",
+                translate("settings.the_project_name_cannot_end_with"),
                 error=True,
             )
             return
@@ -75,12 +76,12 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         new_path = project_path.with_name(new_name)
 
         if new_path == project_path:
-            notify("The project already has this name.")
+            notify(translate("settings.the_project_already_has_this_name"))
             return
 
         if new_path.exists():
             notify(
-                "A folder with this project name already exists.",
+                translate("settings.a_folder_with_this_project_name"),
                 error=True,
             )
             return
@@ -99,7 +100,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 notify(str(exc), error=True)
                 return
 
-            notify("Project renamed successfully.")
+            notify(translate("settings.project_renamed_successfully"))
 
             # open the project using its new location
             open_project(new_path)
@@ -107,23 +108,24 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text(
-                "Rename Project?",
+                translate("settings.rename_project"),
                 color=theme.TEXT,
             ),
             content=ft.Text(
-                "Are you sure you want to change the project name?\n\n"
-                "Any dialogue that uses your current project name "
-                "may not automatically follow this change.\n\n"
-                "The project folder itself will be renamed.",
+                translate("settings.are_you_sure_you_want_to"),
                 color=theme.TEXT,
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=cancel,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
                 ft.Button(
-                    content="Rename Project",
+                    content=translate("settings.rename_project_2"),
                     bgcolor=theme.DANGER,
                     color=theme.DANGER_TEXT,
                     on_click=confirm,
@@ -149,7 +151,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
 
         if count == 0:
             refresh()
-            notify("No managed backups are available.")
+            notify(translate("settings.no_managed_backups_are_available"))
             return
 
         def cancel(e):
@@ -171,19 +173,18 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
 
             if removed == count:
                 notify(
-                    f"Successfully removed {removed} backup(s)."
+                    translate("settings.successfully_removed_removed_backup_s", removed=removed)
                 )
             else:
                 notify(
-                    f"Removed {removed} of {count} backup(s). "
-                    "Some files were preserved because they "
-                    "could not be safely verified."
+                    translate("settings.removed_removed_of_count_backup_s", removed=removed, count=count)
                 )
 
         dialog = ft.AlertDialog(
+            bgcolor=theme.PANEL,
             modal=True,
             title=ft.Text(
-                "Clean Project Backups?",
+                translate("settings.clean_project_backups"),
                 color=theme.TEXT,
             ),
             content=ft.Column(
@@ -191,29 +192,30 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 spacing=12,
                 controls=[
                     ft.Text(
-                        f"{count} managed backup(s) will be removed.",
+                        translate("settings.count_managed_backup_s_will_be", count=count),
                         color=theme.TEXT,
                     ),
                     ft.Text(
-                        f"Total size: {total_size}",
+                        translate("settings.total_size_total_size", total_size=total_size),
                         color=theme.MUTED,
                     ),
                     ft.Text(
-                        "You will no longer be able to use "
-                        "Restore Previous for these backups.\n\n"
-                        "Current images and original template "
-                        "files will not be deleted.",
+                        translate("settings.you_will_no_longer_be_able"),
                         color=theme.TEXT,
                     ),
                 ],
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=cancel,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
                 ft.Button(
-                    content="Clean Backups",
+                    content=translate("settings.clean_backups"),
                     bgcolor=theme.DANGER,
                     color=theme.DANGER_TEXT,
                     on_click=confirm,
@@ -274,19 +276,19 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         is_zip = export_format == "zip"
 
         clean_export_checkbox = ft.Checkbox(
-            label="Clean export",
+            label=translate("settings.clean_export"),
             value=False,
             active_color=theme.ACCENT,
         )
 
         remove_extra_sprites_checkbox = ft.Checkbox(
-            label="Remove \"extra\" sprites",
+            label=translate("settings.remove_extra_sprites"),
             value=False,
             active_color=theme.ACCENT,
         )
 
         include_custom_readme_checkbox = ft.Checkbox(
-            label="Include Custom README",
+            label=translate("settings.include_custom_readme"),
             value=False,
             active_color=theme.ACCENT,
         )
@@ -329,40 +331,40 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         # ZIP exports use a complete destination file path
         destination_field = ft.TextField(
             label=(
-                "Destination ZIP Path"
+                translate("settings.destination_zip_path")
                 if is_zip
-                else "Parent Directory"
+                else translate("settings.parent_directory")
             ),
             hint_text=(
-                "Select where to save the ZIP"
+                translate("settings.select_where_to_save_the_zip")
                 if is_zip
-                else "Select where to create the exported folder"
+                else translate("settings.select_where_to_create_the_exported")
             ),
             value=(
                 ""
                 if is_zip
                 else str(Path.home() / "Documents")
             ),
-            border=ft.OutlineInputBorder(
-                side=ft.BorderSide(
-                    color=theme.ACCENT,
-                    width=1,
-                ),
-            ),
+            border_color=theme.BORDER,
+            focused_border_color=theme.ACCENT,
+            cursor_color=theme.ACCENT,
             expand=True,
             read_only=is_zip,
+            label_style=ft.TextStyle(
+                color=theme.MUTED,
+            ),
         )
 
         folder_name_field = ft.TextField(
-            label="Export Folder Name",
+            label=translate("settings.export_folder_name"),
             value=default_name,
-            border=ft.OutlineInputBorder(
-                side=ft.BorderSide(
-                    color=theme.ACCENT,
-                    width=1,
-                ),
-            ),
+            border_color=theme.BORDER,
+            focused_border_color=theme.ACCENT,
+            cursor_color=theme.ACCENT,
             visible=not is_zip,
+            label_style=ft.TextStyle(
+                color=theme.MUTED,
+            ),
         )
 
         async def browse_destination(e):
@@ -371,7 +373,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             try:
                 if is_zip:
                     selected_path = await file_picker.save_file(
-                        dialog_title="Export Guard as ZIP",
+                        dialog_title=translate("settings.export_guard_as_zip"),
                         file_name=default_name,
                         file_type=ft.FilePickerFileType.CUSTOM,
                         allowed_extensions=["zip"],
@@ -380,7 +382,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 else:
                     selected_path = (
                         await file_picker.get_directory_path(
-                            dialog_title="Select Export Directory",
+                            dialog_title=translate("settings.select_export_directory"),
                             initial_directory=(
                                 destination_field.value or None
                             ),
@@ -410,7 +412,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
 
             if not selected_path:
                 raise ValueError(
-                    "Please select an export destination."
+                    translate("settings.please_select_an_export_destination")
                 )
 
             if is_zip:
@@ -427,12 +429,12 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
 
             if not folder_name:
                 raise ValueError(
-                    "Please enter an export folder name."
+                    translate("settings.please_enter_an_export_folder_name")
                 )
 
             if folder_name in (".", ".."):
                 raise ValueError(
-                    "Please enter a valid export folder name."
+                    translate("settings.please_enter_a_valid_export_folder")
                 )
 
             if (
@@ -441,8 +443,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 or ":" in folder_name
             ):
                 raise ValueError(
-                    "The export folder name cannot contain "
-                    "path separators or a drive prefix."
+                    translate("settings.the_export_folder_name_cannot_contain")
                 )
 
             return Path(selected_path) / folder_name
@@ -515,7 +516,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             page.pop_dialog()
 
             notify(
-                f"Project exported successfully: {exported_path}"
+                translate("settings.project_exported_successfully_exported_path", exported_path=exported_path)
             )
 
         # update the folder export button when the name changes
@@ -523,7 +524,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
 
         export_button = ft.Button(
             content=ft.Text(
-                "Export",
+                translate("settings.export"),
                 color=(
                     theme.DISABLED_TEXT if is_zip else theme.TEXT
                 ),
@@ -542,12 +543,13 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         destination_field.on_change = update_export_button
 
         dialog = ft.AlertDialog(
+            bgcolor=theme.PANEL,
             modal=True,
             on_dismiss=lambda e: cleanup_empty_zip(),
             title=ft.Text(
-                "Export as ZIP"
+                translate("settings.export_as_zip")
                 if is_zip
-                else "Export as Folder",
+                else translate("settings.export_as_folder"),
                 color=theme.TEXT,
             ),
             content=ft.Column(
@@ -555,8 +557,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 spacing=12,
                 controls=[
                     ft.Text(
-                        "Create a clean copy of your Guard. "
-                        "The original project will not be modified.",
+                        translate("settings.create_a_clean_copy_of_your"),
                         color=theme.TEXT,
                     ),
 
@@ -566,7 +567,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                             destination_field,
 
                             ft.Button(
-                                content="Browse...",
+                                content=translate("common.browse"),
                                 icon=ft.Icons.FOLDER_OPEN,
                                 on_click=browse_destination,
                                 bgcolor=theme.BUTTON,
@@ -582,7 +583,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                     include_custom_readme_checkbox,
 
                     ft.Text(
-                        "Includes your customized README.txt in the exported Guard.",
+                        translate("settings.includes_your_customized_readme_txt_in"),
                         color=theme.MUTED,
                         size=12,
                     ),
@@ -590,8 +591,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                     clean_export_checkbox,
 
                     ft.Text(
-                        "Removes internal editor documentation and unused "
-                        "reference files from the exported copy.",
+                        translate("settings.removes_internal_editor_documentation_and_unused"),
                         color=theme.MUTED,
                         size=12,
                     ),
@@ -599,16 +599,13 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                     remove_extra_sprites_checkbox,
 
                     ft.Text(
-                        "Warning: Do not enable this if your Guard uses "
-                        "custom Extra Michael or Extra Vanny sprites. "
-                        "All files beginning with 'extramichael_' or "
-                        "'extravanny_' will be excluded from the export.",
+                        translate("settings.warning_do_not_enable_this_if"),
                         color=theme.MISSING,
                         size=12,
                     ),
 
                     ft.Text(
-                        "An existing destination will not be overwritten.",
+                        translate("settings.an_existing_destination_will_not_be"),
                         color=theme.MUTED,
                         size=12,
                     ),
@@ -616,8 +613,12 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=cancel,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
 
                 export_button,
@@ -628,20 +629,20 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
 
     
     project_name_field = ft.TextField(
-        label="Project Name",
+        label=translate("settings.project_name"),
         value=project_path.name,
-        border=ft.OutlineInputBorder(
-            side=ft.BorderSide(
-                color=theme.ACCENT,
-                width=1,
-            ),
-        ),
+        border_color=theme.BORDER,
+        focused_border_color=theme.ACCENT,
+        cursor_color=theme.ACCENT,
         expand=True,
+        label_style=ft.TextStyle(
+            color=theme.MUTED,
+        ),
     )
 
     project_section = settings_section(
-        "Project Information",
-        "Information about the currently selected Guard.",
+        translate("settings.project_information"),
+        translate("settings.information_about_the_currently_selected_guard"),
         ft.Icons.FOLDER_OUTLINED,
         [
             ft.Row(
@@ -649,7 +650,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 controls=[
                     project_name_field,
                     ft.Button(
-                        content="Rename",
+                        content=translate("settings.rename"),
                         on_click=rename_project,
                         bgcolor=theme.BUTTON,
                         color=theme.TEXT,
@@ -658,7 +659,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             ),
 
             ft.Text(
-                "Project Location",
+                translate("settings.project_location"),
                 color=theme.MUTED,
                 size=12,
             ),
@@ -673,8 +674,8 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
     )
 
     backup_section = settings_section(
-        "Project Backups",
-        "Manage backup files created while editing your Guard.",
+        translate("settings.project_backups"),
+        translate("settings.manage_backup_files_created_while_editing"),
         ft.Icons.BACKUP_OUTLINED,
         [
             ft.Row(
@@ -684,7 +685,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                         spacing=4,
                         controls=[
                             ft.Text(
-                                "Managed Backups",
+                                translate("settings.managed_backups"),
                                 color=theme.MUTED,
                                 size=12,
                             ),
@@ -704,7 +705,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                         ),
                         controls=[
                             ft.Text(
-                                "Total Size",
+                                translate("settings.total_size"),
                                 color=theme.MUTED,
                                 size=12,
                             ),
@@ -720,15 +721,14 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             ),
 
             ft.Text(
-                "Only backups registered and verified by "
-                "Ultra Custom Guard can be cleaned.",
+                translate("settings.only_backups_registered_and_verified_by"),
                 color=theme.MUTED,
                 size=12,
             ),
 
             ft.Button(
                 content=ft.Text(
-                    "Clean Backups",
+                    translate("settings.clean_backups"),
                     color=(
                         theme.DANGER_TEXT
                         if backup_count > 0
@@ -756,18 +756,18 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
 
 
     readme_field = ft.TextField(
-        label="README Content",
+        label=translate("settings.readme_content"),
         value=get_custom_readme(project_path),
         multiline=True,
         min_lines=8,
         max_lines=16,
         text_size=14,
         width=float("inf"),
-        border=ft.OutlineInputBorder(
-            side=ft.BorderSide(
-                color=theme.ACCENT,
-                width=1,
-            ),
+        border_color=theme.BORDER,
+        focused_border_color=theme.ACCENT,
+        cursor_color=theme.ACCENT,
+        label_style=ft.TextStyle(
+            color=theme.MUTED,
         ),
     )
 
@@ -778,20 +778,19 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 readme_field.value or "",
             )
 
-            notify("Custom README saved successfully.")
+            notify(translate("settings.custom_readme_saved_successfully"))
 
         except Exception as exc:
             notify(str(exc), error=True)
 
 
     readme_section = settings_section(
-        "Custom README",
-        "Customize the README included with exported Guards.",
+        translate("settings.custom_readme"),
+        translate("settings.customize_the_readme_included_with_exported"),
         ft.Icons.DESCRIPTION_OUTLINED,
         [
             ft.Text(
-                "This text will be included as README.txt "
-                "in your exported project.",
+                translate("settings.this_text_will_be_included_as"),
                 color=theme.MUTED,
                 size=12,
             ),
@@ -799,7 +798,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             readme_field,
 
             ft.Button(
-                content="Save README",
+                content=translate("settings.save_readme"),
                 on_click=save_readme,
                 bgcolor=theme.BUTTON,
                 color=theme.TEXT,
@@ -810,8 +809,8 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
 
     
     export_section = settings_section(
-        "Export Project",
-        "Create a distributable copy of your Guard.",
+        translate("settings.export_project"),
+        translate("settings.create_a_distributable_copy_of_your"),
         ft.Icons.FILE_UPLOAD_OUTLINED,
         [
             ft.Row(
@@ -819,14 +818,14 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 spacing=12,
                 controls=[
                     ft.Button(
-                        content="Export as Folder",
+                        content=translate("settings.export_as_folder"),
                         on_click=lambda e:
                             open_export_dialog("folder"),
                         bgcolor=theme.BUTTON,
                         color=theme.TEXT,
                     ),
                     ft.Button(
-                        content="Export as ZIP",
+                        content=translate("settings.export_as_zip"),
                         on_click=lambda e:
                             open_export_dialog("zip"),
                         bgcolor=theme.BUTTON,
@@ -836,8 +835,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             ),
 
             ft.Text(
-                "Internal editor metadata and managed backups "
-                "will not be included in the export.",
+                translate("settings.internal_editor_metadata_and_managed_backups"),
                 color=theme.MUTED,
                 size=12,
             ),
@@ -852,14 +850,14 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
-                        title("Project Settings", 30),
+                        title(translate("settings.project_settings"), 30),
 
                         ft.Row(
                             spacing=10,
                             controls=[
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
-                                    tooltip="Documentation",
+                                    tooltip=translate("common.documentation"),
                                     icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
@@ -868,7 +866,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                                 ),
 
                                 action_button(
-                                    "Back to Guard",
+                                    translate("common.back_to_guard"),
                                     lambda e: open_project(project_path),
                                 ),
                             ],

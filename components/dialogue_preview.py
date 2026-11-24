@@ -4,6 +4,7 @@ import flet as ft
 from PIL import Image, ImageFont
 
 import theme
+from core.localization_manager import translate
 
 ASSETS_ROOT = Path(__file__).resolve().parent.parent / "assets"
 DIALOG_PATH = ASSETS_ROOT / "dialog"
@@ -42,7 +43,7 @@ def register_dialogue_font(page):
 
     if not DIALOG_FONT.is_file():
         raise FileNotFoundError(
-            f"Dialogue font not found: {DIALOG_FONT}"
+            translate("dialogue_preview.dialogue_font_not_found_dialog_font", DIALOG_FONT=DIALOG_FONT)
         )
 
     fonts = dict(page.fonts or {})
@@ -106,7 +107,7 @@ def make_nine_slice(source_path, width, height):
     height = int(height)
 
     if width < SLICE * 2 or height < SLICE * 2:
-        raise ValueError("Nine-slice target is too small.")
+        raise ValueError(translate("dialogue_preview.nine_slice_target_is_too_small"))
 
     with Image.open(source_path) as original:
         source = original.convert("RGBA")
@@ -115,7 +116,7 @@ def make_nine_slice(source_path, width, height):
 
     if source.size != (64, 64):
         raise ValueError(
-            f"Expected a 64x64 sprite: {source_path.name}"
+            translate("dialogue_preview.expected_a_64x64_sprite_name", name=source_path.name)
         )
 
     s = SLICE

@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from pathlib import Path
+from core.localization_manager import translate
 
 
 POSES_DIRECTORY = (
@@ -105,7 +106,7 @@ def validate_actor(sprite, pose, project_path=None):
 def add_actor(state, pose, sprite):
     if not validate_actor(sprite, pose, state.project_path):
         state.issues.append(
-            f"Invalid actor or pose: {sprite}, {pose}"
+            translate("dialogue_scene.invalid_actor_or_pose_sprite_pose", sprite=sprite, pose=pose)
         )
         return
 
@@ -125,13 +126,13 @@ def set_actor(state, pose):
 
     if actor is None:
         state.issues.append(
-            "setActor called without an active actor."
+            translate("dialogue_scene.setactor_called_without_an_active_actor")
         )
         return
 
     if not validate_actor(actor.sprite, pose, state.project_path):
         state.issues.append(
-            f"Invalid pose for {actor.name}: {pose}"
+            translate("dialogue_scene.invalid_pose_for_name_pose", name=actor.name, pose=pose)
         )
         return
 
@@ -143,7 +144,7 @@ def switch_actor(state, pose, focus, sprite=None):
 
     if focus not in (0, 1):
         state.issues.append(
-            f"Invalid actor focus: {focus}"
+            translate("dialogue_scene.invalid_actor_focus_focus", focus=focus)
         )
         return
 
@@ -152,13 +153,13 @@ def switch_actor(state, pose, focus, sprite=None):
     if actor is None:
         if sprite is None:
             state.issues.append(
-                f"Actor {focus} does not exist and no sprite was supplied."
+                translate("dialogue_scene.actor_focus_does_not_exist_and", focus=focus)
             )
             return
 
         if not validate_actor(sprite, pose, state.project_path):
             state.issues.append(
-                f"Invalid actor initialization: {sprite}, {pose}"
+                translate("dialogue_scene.invalid_actor_initialization_sprite_pose", sprite=sprite, pose=pose)
             )
             return
 
@@ -171,7 +172,7 @@ def switch_actor(state, pose, focus, sprite=None):
     else:
         if sprite is not None and sprite not in ACTOR_SPRITES:
             state.issues.append(
-                f"Invalid actor sprite: {sprite}"
+                translate("dialogue_scene.invalid_actor_sprite_sprite", sprite=sprite)
             )
             return
 
@@ -179,7 +180,7 @@ def switch_actor(state, pose, focus, sprite=None):
 
         if not validate_actor(target_sprite, pose, state.project_path):
             state.issues.append(
-                f"Invalid pose for actor {focus}: {pose}"
+                translate("dialogue_scene.invalid_pose_for_actor_focus_pose", focus=focus, pose=pose)
             )
             return
 
@@ -195,7 +196,7 @@ def remove_actor(state):
 
     if state.focused_actor not in state.actors:
         state.issues.append(
-            "removeActor called without an active actor."
+            translate("dialogue_scene.removeactor_called_without_an_active_actor")
         )
         return
 
@@ -220,7 +221,7 @@ def execute_function(state, function):
     if name == "addActor":
         if len(args) != 2:
             state.issues.append(
-                "addActor expects pose and sprite."
+                translate("dialogue_scene.addactor_expects_pose_and_sprite")
             )
             return
 
@@ -230,7 +231,7 @@ def execute_function(state, function):
     elif name == "setActor":
         if len(args) != 1:
             state.issues.append(
-                "setActor expects one pose."
+                translate("dialogue_scene.setactor_expects_one_pose")
             )
             return
 
@@ -239,13 +240,13 @@ def execute_function(state, function):
     elif name == "switchActor":
         if not args or not isinstance(args[0], (list, tuple)):
             state.issues.append(
-                "switchActor expects [pose, focus]."
+                translate("dialogue_scene.switchactor_expects_pose_focus")
             )
             return
 
         if len(args[0]) != 2:
             state.issues.append(
-                "switchActor expects [pose, focus]."
+                translate("dialogue_scene.switchactor_expects_pose_focus")
             )
             return
 
@@ -262,7 +263,7 @@ def execute_function(state, function):
     elif name == "removeActor":
         if args:
             state.issues.append(
-                "removeActor does not expect arguments."
+                translate("dialogue_scene.removeactor_does_not_expect_arguments")
             )
             return
 

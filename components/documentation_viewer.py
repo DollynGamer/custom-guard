@@ -1,6 +1,7 @@
 import flet as ft
 
 from core.documentation_manager import DocumentationManager
+from core.localization_manager import translate
 import theme
 
 class DocumentationViewer:
@@ -13,7 +14,7 @@ class DocumentationViewer:
         self.current_doc_id = None
 
         self.title = ft.Text(
-            "Documentation",
+            translate("common.documentation"),
             size=24,
             weight=ft.FontWeight.BOLD,
             color=ft.Colors.WHITE,
@@ -46,10 +47,10 @@ class DocumentationViewer:
         document = self.manager.get_document(doc_id)
 
         if not document:
-            self.title.value = "Documentation not found"
+            self.title.value = translate("documentation_viewer.documentation_not_found")
             self.content.controls = [
                 ft.Text(
-                    f"Could not load: {doc_id}",
+                    translate("documentation_viewer.could_not_load_doc_id", doc_id=doc_id),
                     color=ft.Colors.RED_400,
                 )
             ]

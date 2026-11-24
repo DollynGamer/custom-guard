@@ -9,6 +9,7 @@ from pathlib import Path
 
 from components.common import action_button, get_image, title
 from core.backup_manager import register_backup, get_registered_backup_for_source, restore_registered_backup
+from core.localization_manager import translate
 import theme
 
 
@@ -42,7 +43,7 @@ def _create_info_backup(project_path, source_path, source_bytes):
 
         if temporary_path.read_bytes() != source_bytes:
             raise RuntimeError(
-                "Project information backup verification failed."
+                translate("project_info.project_information_backup_verification_failed")
             )
 
         os.replace(temporary_path, backup_path)
@@ -72,12 +73,12 @@ def _save_info_file(
 
     if file_path.is_symlink():
         raise RuntimeError(
-            "Symbolic-link project information files are not supported."
+            translate("project_info.symbolic_link_project_information_files_are")
         )
 
     if not file_path.parent.is_dir():
         raise RuntimeError(
-            "Project directory does not exist."
+            translate("project_info.project_directory_does_not_exist")
         )
 
     output_bytes = (
@@ -100,8 +101,7 @@ def _save_info_file(
             or current_hash != expected_current_sha256
         ):
             raise RuntimeError(
-                "The project information file was modified externally. "
-                "Reload it before saving."
+                translate("project_info.the_project_information_file_was_modified")
             )
 
         if source_bytes == output_bytes:
@@ -112,8 +112,7 @@ def _save_info_file(
 
         if expected_current_sha256 is not None:
             raise RuntimeError(
-                "The project information file was removed externally. "
-                "Reload it before saving."
+                translate("project_info.the_project_information_file_was_removed")
             )
 
     temporary_path = None
@@ -134,7 +133,7 @@ def _save_info_file(
 
         if temporary_path.read_bytes() != output_bytes:
             raise RuntimeError(
-                "Temporary project information verification failed."
+                translate("project_info.temporary_project_information_verification_failed")
             )
 
         # Preserve the previous version before replacing the source.
@@ -147,18 +146,17 @@ def _save_info_file(
 
             if file_path.read_bytes() != source_bytes:
                 raise RuntimeError(
-                    "The project information file changed while saving. "
-                    "The backup has been preserved."
+                    translate("project_info.the_project_information_file_changed_while")
                 )
 
         elif file_path.exists():
             raise RuntimeError(
-                "The project information file was created externally."
+                translate("project_info.the_project_information_file_was_created")
             )
 
         if file_path.is_symlink():
             raise RuntimeError(
-                "Project information file became a symbolic link."
+                translate("project_info.project_information_file_became_a_symbolic")
             )
 
         os.replace(temporary_path, file_path)
@@ -166,7 +164,7 @@ def _save_info_file(
 
         if file_path.read_bytes() != output_bytes:
             raise RuntimeError(
-                "Saved project information verification failed."
+                translate("project_info.saved_project_information_verification_failed")
             )
 
     finally:
@@ -197,7 +195,7 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
 
             if not isinstance(loaded_info, dict):
                 raise ValueError(
-                    "extras_info.txt must contain a JSON object."
+                    translate("project_info.extras_info_txt_must_contain_a")
                 )
 
             original_info = loaded_info.copy()
@@ -218,24 +216,27 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
 
     except Exception as exc:
         notify(
-            f"Could not load extras_info.txt: {exc}",
+            translate("project_info.could_not_load_extras_info_txt", exc=exc),
             error=True,
         )
         open_project(path)
         return
 
     name_field = ft.TextField(
-        label="Character Name",
+        label=translate("project_info.character_name"),
         value=str(info_data.get("FULL_NAME") or ""),
         width=float("inf"),
         border_color=theme.BUTTON,
         focused_border_color=theme.ACCENT,
         color=theme.TEXT,
+        label_style=ft.TextStyle(
+            color=theme.MUTED,
+        ),
         text_size=16,
     )
 
     description_field = ft.TextField(
-        label="Description",
+        label=translate("project_info.description"),
         value=str(info_data.get("DESCRIPTION") or ""),
         width=float("inf"),
         multiline=True,
@@ -244,11 +245,14 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
         border_color=theme.BUTTON,
         focused_border_color=theme.ACCENT,
         color=theme.TEXT,
+        label_style=ft.TextStyle(
+            color=theme.MUTED,
+        ),
         text_size=16,
     )
 
     dev_notes_field = ft.TextField(
-        label="Developer Notes",
+        label=translate("project_info.developer_notes"),
         value=str(info_data.get("DEV_NOTES") or ""),
         width=float("inf"),
         multiline=True,
@@ -257,27 +261,33 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
         border_color=theme.BUTTON,
         focused_border_color=theme.ACCENT,
         color=theme.TEXT,
+        label_style=ft.TextStyle(
+            color=theme.MUTED,
+        ),
         text_size=16,
     )
 
     voice_credit_field = ft.TextField(
-        label="Voice Acting Credits (optional)",
+        label=translate("project_info.voice_acting_credits_optional"),
         value=str(info_data.get("VACredit") or ""),
         width=float("inf"),
         border_color=theme.BUTTON,
         focused_border_color=theme.ACCENT,
         color=theme.TEXT,
+        label_style=ft.TextStyle(
+            color=theme.MUTED,
+        ),
         text_size=16,
     )
 
     status_text = ft.Text(
-        "All changes saved",
+        translate("common.all_changes_saved"),
         color=theme.MUTED,
         size=12,
     )
 
     save_button = ft.Button(
-        content="Save Changes",
+        content=translate("common.save_changes"),
         icon=ft.Icons.SAVE,
         bgcolor=theme.DISABLED_BUTTON,
         color=theme.DISABLED_TEXT,
@@ -285,7 +295,7 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
     )
 
     discard_button = ft.Button(
-        content="Discard Changes",
+        content=translate("common.discard_changes"),
         icon=ft.Icons.UNDO,
         bgcolor=theme.DISABLED_BUTTON,
         color=theme.DISABLED_TEXT,
@@ -293,7 +303,7 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
     )
 
     restore_button = ft.Button(
-        content="Restore Previous",
+        content=translate("common.restore_previous"),
         icon=ft.Icons.RESTORE,
         bgcolor=theme.DISABLED_BUTTON,
         color=theme.DISABLED_TEXT,
@@ -346,9 +356,9 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
         restore_button.disabled = not has_backup
 
         status_text.value = (
-            "Unsaved changes"
+            translate("common.unsaved_changes")
             if dirty
-            else "All changes saved"
+            else translate("common.all_changes_saved")
         )
 
         status_text.color = theme.ACCENT if dirty else theme.MUTED
@@ -396,7 +406,7 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
 
             if not isinstance(loaded_info, dict):
                 raise ValueError(
-                    "extras_info.txt must contain a JSON object."
+                    translate("project_info.extras_info_txt_must_contain_a")
                 )
 
             original_info = loaded_info.copy()
@@ -459,12 +469,12 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
 
             reload_info_file()
 
-            notify("Project information saved successfully.")
+            notify(translate("project_info.project_information_saved_successfully"))
 
         except Exception as exc:
             update_save_controls()
             notify(
-                f"Could not save project information: {exc}",
+                translate("project_info.could_not_save_project_information_exc", exc=exc),
                 error=True,
             )
 
@@ -473,13 +483,13 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
             return
 
         reload_info_file()
-        notify("Unsaved changes discarded.")
+        notify(translate("common.unsaved_changes_discarded"))
 
     def restore_previous(e=None):
         try:
             if not info_path.is_file():
                 raise FileNotFoundError(
-                    "Project information file does not exist."
+                    translate("project_info.project_information_file_does_not_exist")
                 )
 
             current_hash = hashlib.sha256(
@@ -488,8 +498,7 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
 
             if current_hash != document_hash:
                 raise RuntimeError(
-                    "The project information file was modified externally. "
-                    "Reload it before restoring the backup."
+                    translate("project_info.the_project_information_file_was_modified_externally")
                 )
 
             restore_registered_backup(
@@ -500,7 +509,7 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
 
             reload_info_file()
 
-            notify("Previous project information restored.")
+            notify(translate("project_info.previous_project_information_restored"))
 
         except Exception as exc:
             notify(str(exc), error=True)
@@ -513,14 +522,14 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
     header = ft.Row(
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         controls=[
-            title("Project Informations", 30),
+            title(translate("project_info.project_informations"), 30),
 
             ft.Row(
                 spacing=10,
                 controls=[
                     ft.IconButton(
                         icon=ft.Icons.MENU_BOOK,
-                        tooltip="Documentation",
+                        tooltip=translate("common.documentation"),
                         icon_color=theme.ACCENT,
                         on_click=lambda e: (
                             show_documentation()
@@ -529,7 +538,7 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
                     ),
 
                     action_button(
-                        "Back to Guard",
+                        translate("common.back_to_guard"),
                         lambda e: open_project(path),
                     ),
                 ],

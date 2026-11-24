@@ -6,6 +6,7 @@ import zipfile
 
 from pathlib import Path
 from core.backup_manager import get_registered_backups
+from core.localization_manager import translate
 
 
 INTERNAL_FOLDER = ".ultraCG"
@@ -25,21 +26,21 @@ def _prepare_export(project_path, destination, allow_existing_empty_file=False):
     destination = Path(destination).expanduser().resolve()
 
     if not project_path.is_dir():
-        raise ValueError("The project directory does not exist.")
+        raise ValueError(translate("common.the_project_directory_does_not_exist"))
 
     if destination == project_path:
         raise ValueError(
-            "The export destination cannot be the project itself."
+            translate("export_manager.the_export_destination_cannot_be_the")
         )
 
     if project_path in destination.parents:
         raise ValueError(
-            "The export destination cannot be inside the project."
+            translate("export_manager.the_export_destination_cannot_be_inside")
         )
 
     if destination in project_path.parents:
         raise ValueError(
-            "The export destination cannot contain the source project."
+            translate("export_manager.the_export_destination_cannot_contain_the")
         )
 
     if destination.exists():
@@ -49,12 +50,12 @@ def _prepare_export(project_path, destination, allow_existing_empty_file=False):
             or destination.stat().st_size != 0
         ):
             raise FileExistsError(
-                f"The export destination already exists: {destination.name}"
+                translate("export_manager.the_export_destination_already_exists_name", name=destination.name)
             )
 
     if not destination.parent.is_dir():
         raise FileNotFoundError(
-            "The destination's parent directory does not exist."
+            translate("export_manager.the_destination_s_parent_directory_does")
         )
 
     return project_path, destination
@@ -138,7 +139,7 @@ def _collect_export_files(
         for directory in directories:
             if (root / directory).is_symlink():
                 raise ValueError(
-                    "Symbolic-link directories cannot be exported."
+                    translate("export_manager.symbolic_link_directories_cannot_be_exported")
                 )
 
         for filename in filenames:
@@ -146,7 +147,7 @@ def _collect_export_files(
 
             if source.is_symlink():
                 raise ValueError(
-                    "Symbolic-link files cannot be exported."
+                    translate("export_manager.symbolic_link_files_cannot_be_exported")
                 )
 
             relative_path = source.relative_to(project_path)
@@ -170,7 +171,7 @@ def _collect_export_files(
 
             if not source.is_file():
                 raise ValueError(
-                    f"Unsupported project entry: {relative_path}"
+                    translate("export_manager.unsupported_project_entry_relative_path", relative_path=relative_path)
                 )
 
             # the custom README replaces the project original README
@@ -238,7 +239,7 @@ def export_as_folder(
 
         if destination.exists():
             raise FileExistsError(
-                "The export destination already exists."
+                translate("export_manager.the_export_destination_already_exists")
             )
 
         staged_folder.rename(destination)
@@ -261,7 +262,7 @@ def export_as_zip(
 
     if destination.suffix.lower() != ".zip":
         raise ValueError(
-            "The ZIP export destination must end with .zip."
+            translate("export_manager.the_zip_export_destination_must_end")
         )
 
     files = _collect_export_files(
@@ -305,7 +306,7 @@ def export_as_zip(
                 with open(destination, "r+b") as output:
                     if output.seek(0, 2) != 0:
                         raise FileExistsError(
-                            "The ZIP destination is not empty."
+                            translate("export_manager.the_zip_destination_is_not_empty")
                         )
 
                     output.seek(0)

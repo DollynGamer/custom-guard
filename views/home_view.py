@@ -98,7 +98,7 @@ def show_home(
     if show_playlist:
         grid.controls.append(
             project_card(
-                "Playlist",
+                translate("common.playlist"),
                 ft.Icon(
                     ft.Icons.MUSIC_NOTE,
                     size=60,

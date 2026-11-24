@@ -2,6 +2,7 @@ from __future__ import annotations
 import flet as ft
 
 from core.dialogue_scene import SceneActor
+from core.localization_manager import translate
 import theme
 
 ACTOR_WIDTH = 320
@@ -21,7 +22,7 @@ def make_actor_image(actor: SceneActor, is_focused: bool = True) -> ft.Control:
             alignment=ft.Alignment.CENTER,
             opacity=actor_opacity,
             content=ft.Text(
-                f"Missing pose:\n{image_path.name}",
+                translate("dialogue_actors.missing_pose_name", name=image_path.name),
                 text_align=ft.TextAlign.CENTER,
                 color=theme.MISSING,
             ),

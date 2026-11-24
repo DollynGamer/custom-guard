@@ -3,6 +3,7 @@ import flet as ft
 
 from core.properties_definitions import FLD_PARAMETER_DEFINITIONS
 from core.properties_enums import get_enum_catalog
+from core.localization_manager import translate
 from views.properties.list_editors import make_id_list_editor
 import theme
 
@@ -229,7 +230,7 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
         options = [
             ft.DropdownOption(
                 key="-1",
-                text="None (-1)",
+                text=translate("properties_fld_editor.none_1"),
             )
         ]
 
@@ -290,9 +291,9 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
 
             except ValueError:
                 field.error_text = (
-                    "Enter a valid integer."
+                    translate("properties_fld_editor.enter_a_valid_integer")
                     if data_type == "integer"
-                    else "Enter a valid number."
+                    else translate("common.enter_a_valid_number")
                 )
                 report_validity(parameter, True)
 
@@ -315,9 +316,9 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
 
             except ValueError:
                 field.error_text = (
-                    "Enter a valid integer."
+                    translate("properties_fld_editor.enter_a_valid_integer")
                     if data_type == "integer"
-                    else "Enter a valid number."
+                    else translate("common.enter_a_valid_number")
                 )
 
                 report_validity(parameter, True)
@@ -382,7 +383,7 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
             )
 
         return ft.Text(
-            f"Unsupported parameter type: {data_type}",
+            translate("properties_fld_editor.unsupported_parameter_type_data_type", data_type=data_type),
             color=theme.MUTED,
             size=12,
         )

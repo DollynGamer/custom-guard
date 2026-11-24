@@ -12,6 +12,7 @@ from core.properties_parser import parse_properties_file
 from core.properties_serializer import save_properties_file
 from core.properties_definitions import PROPERTY_CATEGORIES, get_property_definition
 from core.properties_state import load_properties_state, merge_properties_state, save_properties_state, SPOILER_STATE_FILENAME
+from core.localization_manager import translate
 from views.properties.dialogue_editors import make_dialogue_single_editor, make_dialogue_list_editor, get_speaker_icon
 from views.properties.audio_editors import make_audio_editor, make_music_list_editor
 from views.properties.fld_editor import make_fld_editor
@@ -144,7 +145,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         get_property_definition(name) is None
         for name in spoiler_document.data
     ):
-        categories["unknown"] = "Unknown"
+        categories["unknown"] = translate("common.unknown")
 
     categories = dict(PROPERTY_CATEGORIES)
 
@@ -152,7 +153,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         get_property_definition(name) is None
         for name in document.data
     ):
-        categories["unknown"] = "Unknown"
+        categories["unknown"] = translate("common.unknown")
 
     content_column = ft.Column(
         spacing=14,
@@ -160,13 +161,13 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
     )
 
     status_text = ft.Text(
-        "Unsaved changes" if dirty else "All changes saved",
+        translate("common.unsaved_changes") if dirty else translate("common.all_changes_saved"),
         color=theme.ACCENT if dirty else theme.MUTED,
         size=12,
     )
 
     save_button = ft.Button(
-        content="Save Changes",
+        content=translate("common.save_changes"),
         icon=ft.Icons.SAVE,
         bgcolor=theme.DISABLED_BUTTON,
         color=theme.DISABLED_TEXT,
@@ -174,7 +175,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
     )
 
     discard_button = ft.Button(
-        content="Discard Changes",
+        content=translate("common.discard_changes"),
         icon=ft.Icons.UNDO,
         bgcolor=theme.DISABLED_BUTTON,
         color=theme.DISABLED_TEXT,
@@ -182,7 +183,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
     )
 
     restore_button = ft.Button(
-        content="Restore Previous",
+        content=translate("common.restore_previous"),
         icon=ft.Icons.RESTORE,
         bgcolor=theme.DISABLED_BUTTON,
         color=theme.DISABLED_TEXT,
@@ -360,9 +361,9 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         dirty = bool(dirty_documents)
 
         status_text.value = (
-            "Unsaved changes"
+            translate("common.unsaved_changes")
             if dirty
-            else "All changes saved"
+            else translate("common.all_changes_saved")
         )
 
         status_text.color = (
@@ -376,7 +377,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
             for doc in documents.values()
             for name in doc.data
         ):
-            categories["unknown"] = "Unknown"
+            categories["unknown"] = translate("common.unknown")
         else:
             categories.pop("unknown", None)
 
@@ -391,7 +392,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
     def discard_changes(e=None):
         reload_properties_document()
-        notify("Unsaved changes discarded.")
+        notify(translate("common.unsaved_changes_discarded"))
 
 
     def restore_previous(e=None):
@@ -407,7 +408,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
             reload_properties_document()
 
-            notify("Previous properties version restored.")
+            notify(translate("properties.previous_properties_version_restored"))
 
         except Exception as exc:
             notify(str(exc), error=True)
@@ -425,7 +426,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         definition = get_property_definition(name)
 
         if definition is None:
-            return "This property is not recognized by the editor."
+            return translate("properties.this_property_is_not_recognized_by")
 
         return definition.get("description", "")
 
@@ -478,14 +479,14 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         nonlocal current_audio_path
 
         if not filename.strip():
-            notify("Enter an audio filename first.", error=True)
+            notify(translate("properties.enter_an_audio_filename_first"), error=True)
             return
 
         audio_path = resolve_audio_path(filename)
 
         if audio_path is None or not audio_path.is_file():
             notify(
-                f"Audio file not found: {audio_path}",
+                translate("properties.audio_file_not_found_audio_path", audio_path=audio_path),
                 error=True,
             )
             return
@@ -514,7 +515,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
             except Exception as exc:
                 notify(
-                    f"Could not play audio: {type(exc).__name__}: {exc}",
+                    translate("properties.could_not_play_audio_name_exc", name=type(exc).__name__, exc=exc),
                     error=True,
                 )
 
@@ -526,7 +527,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                     await audio_player.pause()
 
             except Exception as exc:
-                notify(f"Could not pause audio: {exc}", error=True)
+                notify(translate("properties.could_not_pause_audio_exc", exc=exc), error=True)
 
 
     async def stop_audio():
@@ -539,7 +540,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                     current_audio_path = None
 
             except Exception as exc:
-                notify(f"Could not stop audio: {exc}", error=True)
+                notify(translate("properties.could_not_stop_audio_exc", exc=exc), error=True)
 
 
     def update_audio_volume(filename, volume):
@@ -742,9 +743,9 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
                 except ValueError:
                     field.error_text = (
-                        "This field cannot be empty."
+                        translate("properties.this_field_cannot_be_empty")
                         if not raw
-                        else "Enter a valid number."
+                        else translate("common.enter_a_valid_number")
                     )
                     invalid_fields.add(name)
                     mark_dirty()
@@ -781,7 +782,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
                     if not isinstance(new_value, type(value)):
                         raise ValueError(
-                            "The JSON structure must keep its original type."
+                            translate("properties.the_json_structure_must_keep_its")
                         )
 
                     invalid_fields.discard(name)
@@ -829,7 +830,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                         size=17,
                     ),
                     ft.Text(
-                        "Unrecognized",
+                        translate("properties.unrecognized"),
                         color=theme.ACCENT,
                         size=11,
                     ),
@@ -883,8 +884,8 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                                         " · ".join(
                                             f"{label}: {definition[key]}"
                                             for key, label in (
-                                                ("min", "Min"),
-                                                ("max", "Max"),
+                                                ("min", translate("properties.min")),
+                                                ("max", translate("properties.max")),
                                             )
                                             if definition.get(key) is not None
                                         ),
@@ -986,7 +987,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                     bgcolor=theme.PANEL,
                     border_radius=10,
                     content=ft.Text(
-                        "No properties in this category.",
+                        translate("properties.no_properties_in_this_category"),
                         color=theme.MUTED,
                     ),
                 )
@@ -1043,8 +1044,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
         if has_invalid_fields:
             notify(
-                "Some fields contain invalid values. "
-                "Please correct them before saving.",
+                translate("properties.some_fields_contain_invalid_values_please"),
                 error=True,
             )
             return
@@ -1109,9 +1109,9 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         dirty = bool(dirty_documents)
 
         status_text.value = (
-            "Unsaved changes"
+            translate("common.unsaved_changes")
             if dirty
-            else "All changes saved"
+            else translate("common.all_changes_saved")
         )
 
         status_text.color = (
@@ -1124,10 +1124,10 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
         if dirty:
             notify(
-                "Some properties were saved, but other changes remain."
+                translate("properties.some_properties_were_saved_but_other")
             )
         else:
-            notify("Properties saved successfully.")
+            notify(translate("properties.properties_saved_successfully"))
 
         page.update()
 
@@ -1138,13 +1138,13 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
     header = ft.Row(
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         controls=[
-            title("Properties", 30),
+            title(translate("properties.properties"), 30),
             ft.Row(
                 spacing=10,
                 controls=[
                     ft.IconButton(
                         icon=ft.Icons.MENU_BOOK,
-                        tooltip="Documentation",
+                        tooltip=translate("common.documentation"),
                         icon_color=theme.ACCENT,
                         on_click=lambda e: (
                             show_documentation()
@@ -1152,7 +1152,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                         ),
                     ),
                     action_button(
-                        "Back to Guard",
+                        translate("common.back_to_guard"),
                         back_to_guard,
                     ),
                 ],

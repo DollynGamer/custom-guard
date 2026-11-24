@@ -1,6 +1,7 @@
 import flet as ft
 
 from core.properties_enums import get_enum_catalog
+from core.localization_manager import translate
 import theme
 
 
@@ -87,7 +88,7 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
                     bgcolor=theme.PANEL,
                     border_radius=8,
                     content=ft.Text(
-                        "No items added.",
+                        translate("properties_list_editors.no_items_added"),
                         color=theme.MUTED,
                         size=12,
                     ),
@@ -97,7 +98,7 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
         for index, item_id in enumerate(items):
             item_name = catalog.get(
                 item_id,
-                f"Unknown ID ({item_id})",
+                translate("properties_list_editors.unknown_id_item_id", item_id=item_id),
             )
 
             row = ft.Row(
@@ -124,7 +125,7 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
                             theme.MUTED if index == 0 else theme.TEXT
                         ),
                         disabled=disabled or index == 0,
-                        tooltip="Move up",
+                        tooltip=translate("common.move_up"),
                         on_click=lambda e, i=index: move_item(
                             i, -1
                         ),
@@ -140,7 +141,7 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
                             disabled
                             or index == len(items) - 1
                         ),
-                        tooltip="Move down",
+                        tooltip=translate("common.move_down"),
                         on_click=lambda e, i=index: move_item(
                             i, 1
                         ),
@@ -149,7 +150,7 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
                         icon=ft.Icons.DELETE_OUTLINE,
                         icon_color=ft.Colors.RED_400,
                         disabled=disabled,
-                        tooltip="Remove",
+                        tooltip=translate("common.remove"),
                         on_click=lambda e, i=index: remove_item(i),
                     ),
                 ],
@@ -161,7 +162,7 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
             list_column.update()
 
     dropdown = ft.Dropdown(
-        hint_text="Select an item to add...",
+        hint_text=translate("properties_list_editors.select_an_item_to_add"),
         options=[],
         disabled=disabled,
         width=dropdown_width,

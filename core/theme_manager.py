@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import theme
+from core.localization_manager import translate
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -24,25 +25,25 @@ def ensure_theme_folders():
 
 def validate_theme_name(name):
     if not isinstance(name, str):
-        raise ValueError("Invalid theme name.")
+        raise ValueError(translate("theme_manager.invalid_theme_name"))
 
     name = name.strip()
 
     if not name:
-        raise ValueError("Theme name cannot be empty.")
+        raise ValueError(translate("theme_manager.theme_name_cannot_be_empty"))
 
     if name.lower() in {"dark", "white"}:
-        raise ValueError("Built-in theme names are reserved.")
+        raise ValueError(translate("theme_manager.built_in_theme_names_are_reserved"))
 
     if not re.fullmatch(r"[A-Za-z0-9 _-]+", name):
-        raise ValueError("Theme name contains invalid characters.")
+        raise ValueError(translate("theme_manager.theme_name_contains_invalid_characters"))
 
     return name
 
 
 def validate_colors(colors):
     if not isinstance(colors, dict):
-        raise ValueError("Invalid theme configuration.")
+        raise ValueError(translate("theme_manager.invalid_theme_configuration"))
 
     validated = {}
 
@@ -51,15 +52,15 @@ def validate_colors(colors):
             continue
 
         if not isinstance(value, str):
-            raise ValueError(f"Invalid color value: {name}")
+            raise ValueError(translate("theme_manager.invalid_color_value_name", name=name))
 
         if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
-            raise ValueError(f"Invalid color format: {name}")
+            raise ValueError(translate("theme_manager.invalid_color_format_name", name=name))
 
         validated[name] = value.upper()
 
     if not validated:
-        raise ValueError("The theme contains no valid colors.")
+        raise ValueError(translate("theme_manager.the_theme_contains_no_valid_colors"))
 
     return validated
 
@@ -79,7 +80,7 @@ def load_theme_file(path):
         data = json.load(file)
 
     if not isinstance(data, dict):
-        raise ValueError("Invalid theme file.")
+        raise ValueError(translate("theme_manager.invalid_theme_file"))
 
     colors = validate_colors(data.get("colors", {}))
 
@@ -109,7 +110,7 @@ def save_custom_theme(name, colors):
 
     if path.exists():
         raise FileExistsError(
-            "A theme with this filename already exists."
+            translate("theme_manager.a_theme_with_this_filename_already")
         )
 
     data = {
@@ -132,10 +133,10 @@ def update_custom_theme(path, name, colors):
     ensure_theme_folders()
 
     if path.parent != CUSTOM_THEMES_DIR.resolve():
-        raise ValueError("Only custom themes can be edited.")
+        raise ValueError(translate("theme_manager.only_custom_themes_can_be_edited"))
 
     if not path.is_file() or path.suffix.lower() != ".json":
-        raise FileNotFoundError("Custom theme not found.")
+        raise FileNotFoundError(translate("theme_manager.custom_theme_not_found"))
 
     name = validate_theme_name(name)
     validated = validate_colors(colors)
@@ -144,7 +145,7 @@ def update_custom_theme(path, name, colors):
     new_path = CUSTOM_THEMES_DIR / f"{filename}.json"
 
     if new_path.resolve() != path and new_path.exists():
-        raise FileExistsError("A theme with this name already exists.")
+        raise FileExistsError(translate("theme_manager.a_theme_with_this_name_already"))
 
     data = {
         "name": name,
@@ -167,10 +168,10 @@ def delete_custom_theme(path):
     path = Path(path).resolve()
 
     if path.parent != CUSTOM_THEMES_DIR.resolve():
-        raise ValueError("Only custom themes can be deleted.")
+        raise ValueError(translate("theme_manager.only_custom_themes_can_be_deleted"))
 
     if not path.is_file() or path.suffix.lower() != ".json":
-        raise FileNotFoundError("Custom theme not found.")
+        raise FileNotFoundError(translate("theme_manager.custom_theme_not_found"))
 
     path.unlink()
 

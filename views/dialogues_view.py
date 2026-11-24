@@ -8,6 +8,7 @@ from core.dialogue_manager import load_project_dialogues
 from core.dialogue_models import EditorBlock, EditorFunction
 from core.dialogue_navigation import get_preview_dialogues
 from core.dialogue_draft_manager import DialogueDraftManager
+from core.localization_manager import translate
 from core.dialogue_commands import (
     COMMAND_CATEGORIES,
     COMMAND_DEFINITIONS,
@@ -41,7 +42,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
     register_dialogue_font(page)
 
     if not root.is_dir():
-        notify("The project folder does not exist.", error=True)
+        notify(translate("common.the_project_folder_does_not_exist"), error=True)
         show_guard()
         return
 
@@ -66,7 +67,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         if state.editing_block is not None:
             notify(
-                "Finish editing the current dialogue before reordering blocks.",
+                translate("dialogues.finish_editing_the_current_dialogue_before"),
                 error=True,
             )
             render_blocks()
@@ -98,12 +99,12 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         page.update()
 
-        notify("Dialogue blocks reordered.")
+        notify(translate("dialogues.dialogue_blocks_reordered"))
 
     def handle_nested_block_reorder(e, target_blocks):
         if state.editing_block is not None:
             notify(
-                "Finish editing the current dialogue before reordering blocks.",
+                translate("dialogues.finish_editing_the_current_dialogue_before"),
                 error=True,
             )
             render_blocks()
@@ -140,7 +141,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         page.update()
 
-        notify("Branch blocks reordered.")
+        notify(translate("dialogues.branch_blocks_reordered"))
 
     category_row = ft.Row(
         spacing=8,
@@ -179,20 +180,20 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
     )
 
     document_label = ft.Text(
-        "No file selected",
+        translate("dialogues.no_file_selected"),
         color=theme.MUTED,
         size=12,
         selectable=True,
     )
 
     status_label = ft.Text(
-        "Read-only layout",
+        translate("dialogues.read_only_layout"),
         color=theme.MUTED,
         size=12,
     )
 
     blocks_title = ft.Text(
-        "Dialogue Blocks",
+        translate("dialogues.dialogue_blocks"),
         color=theme.TEXT,
         size=18,
         weight=ft.FontWeight.BOLD,
@@ -200,7 +201,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
     add_dialogue_button = ft.FloatingActionButton(
         icon=ft.Icons.ADD,
-        tooltip="Add Dialogue",
+        tooltip=translate("common.add_dialogue"),
         mini=False,
         on_click=lambda e: open_add_menu(),
     )
@@ -208,21 +209,21 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
     page.floating_action_button = add_dialogue_button
 
     save_changes_button = ft.Button(
-        content="Save Changes",
+        content=translate("common.save_changes"),
         icon=ft.Icons.SAVE,
         disabled=True,
         on_click=lambda e: save_changes(),
     )
 
     restore_previous_button = ft.Button(
-        content="Restore Previous",
+        content=translate("common.restore_previous"),
         icon=ft.Icons.RESTORE,
         disabled=True,
         on_click=lambda e: confirm_restore_previous(),
     )
 
     discard_changes_button = ft.Button(
-        content="Discard Changes",
+        content=translate("common.discard_changes"),
         icon=ft.Icons.UNDO,
         disabled=True,
         on_click=lambda e: confirm_discard_changes(),
@@ -232,7 +233,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
     def handle_function_reorder(e, target_block):
         if state.editing_block is not None or state.editing_function is not None:
             notify(
-                "Finish editing before reordering functions.",
+                translate("dialogues.finish_editing_before_reordering_functions"),
                 error=True,
             )
             render_blocks()
@@ -260,7 +261,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         update_save_controls()
         page.update()
 
-        notify("Functions reordered.")
+        notify(translate("dialogues.functions_reordered"))
 
 
     def update_save_controls():
@@ -283,15 +284,15 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         discard_changes_button.disabled = not has_changes
 
         if has_changes:
-            status_label.value = "Unsaved changes"
+            status_label.value = translate("common.unsaved_changes")
             status_label.color = theme.ACCENT
 
         elif state.selected_document is not None:
-            status_label.value = "All changes saved"
+            status_label.value = translate("common.all_changes_saved")
             status_label.color = theme.MUTED
 
         else:
-            status_label.value = "Read-only layout"
+            status_label.value = translate("dialogues.read_only_layout")
             status_label.color = theme.MUTED
         conversation = get_active_conversation()
 
@@ -334,7 +335,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         if state.editing_block is not None or state.editing_function is not None:
             notify(
-                "Finish editing the current block first.",
+                translate("dialogues.finish_editing_the_current_block_first"),
                 error=True,
             )
             return
@@ -352,12 +353,12 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         actions = [
             ft.TextButton(
-                "Cancel",
+                translate("common.cancel"),
                 style=ft.ButtonStyle(color=theme.MUTED),
                 on_click=close_dialog,
             ),
             ft.Button(
-                content="Add Dialogue",
+                content=translate("common.add_dialogue"),
                 on_click=choose_dialogue,
                 bgcolor=theme.BUTTON,
                 color=theme.TEXT,
@@ -373,7 +374,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         if state.selected_document.category not in LEGACY_CATEGORIES and not is_restricted_file:
             actions.append(
                 ft.Button(
-                    content="Add Command",
+                    content=translate("dialogues.add_command"),
                     on_click=choose_command,
                     bgcolor=theme.BUTTON,
                     color=theme.TEXT,
@@ -384,9 +385,9 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             ft.AlertDialog(
                 modal=True,
                 bgcolor=theme.PANEL,
-                title=ft.Text("Add to Conversation", color=theme.TEXT),
+                title=ft.Text(translate("dialogues.add_to_conversation"), color=theme.TEXT),
                 content=ft.Text(
-                    "What would you like to add?",
+                    translate("dialogues.what_would_you_like_to_add"),
                     color=theme.MUTED,
                 ),
                 actions=actions,
@@ -399,12 +400,12 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             return
 
         if state.selected_document.category != "bar":
-            notify("New conversations can only be added to Bar conversations.", error=True)
+            notify(translate("dialogues.new_conversations_can_only_be_added"), error=True)
             return
 
         name_field = ft.TextField(
-            label="Character / Conversation Name",
-            hint_text="e.g., Vannabelle, Old Man",
+            label=translate("dialogues.character_conversation_name"),
+            hint_text=translate("dialogues.e_g_vannabelle_old_man"),
             autofocus=True,
             color=theme.TEXT,
             bgcolor=theme.BUTTON,
@@ -418,13 +419,13 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             new_name = (name_field.value or "").strip()
 
             if not new_name:
-                notify("Conversation name cannot be empty.", error=True)
+                notify(translate("dialogues.conversation_name_cannot_be_empty"), error=True)
                 return
 
             # check if conversation with this name already exists
             existing_names = [conv.name for conv in state.selected_model.conversations]
             if new_name in existing_names:
-                notify("A conversation with this name already exists.", error=True)
+                notify(translate("dialogues.a_conversation_with_this_name_already"), error=True)
                 return
 
             page.pop_dialog()
@@ -458,13 +459,13 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             update_save_controls()
 
             page.update()
-            notify(f"Conversation '{new_name}' added successfully.")
+            notify(translate("dialogues.conversation_new_name_added_successfully", new_name=new_name))
 
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
                 bgcolor=theme.PANEL,
-                title=ft.Text("Add New Conversation", color=theme.TEXT),
+                title=ft.Text(translate("dialogues.add_new_conversation"), color=theme.TEXT),
                 content=ft.Container(
                     width=320,
                     height=90,
@@ -472,12 +473,12 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 ),
                 actions=[
                     ft.TextButton(
-                        "Cancel",
+                        translate("common.cancel"),
                         style=ft.ButtonStyle(color=theme.MUTED),
                         on_click=close_dialog,
                     ),
                     ft.Button(
-                        content="Add",
+                        content=translate("dialogues.add"),
                         bgcolor=theme.BUTTON,
                         color=theme.TEXT,
                         on_click=confirm_add,
@@ -491,7 +492,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         selected_command = {"value": None}
 
         command_description = ft.Text(
-            "Select a command to see its description.",
+            translate("dialogues.select_a_command_to_see_its"),
             color=theme.MUTED,
             size=12,
         )
@@ -515,7 +516,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
             command_description.value = command_definition.get(
                 "description",
-                "No description available.",
+                translate("dialogues.no_description_available"),
             )
 
             for control in command_list.controls:
@@ -558,14 +559,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             command = selected_command["value"]
 
             if command is None:
-                notify("Select a command first.", error=True)
+                notify(translate("dialogues.select_a_command_first"), error=True)
                 return
 
             page.pop_dialog()
             add_command(command)
 
         select_button = ft.Button(
-            content="Select",
+            content=translate("dialogues.select"),
             disabled=True,
             bgcolor=theme.DISABLED_BUTTON,
             color=theme.DISABLED_TEXT,
@@ -577,7 +578,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 modal=True,
                 bgcolor=theme.PANEL,
                 title=ft.Text(
-                    "Select Command",
+                    translate("dialogues.select_command"),
                     color=theme.TEXT,
                     weight=ft.FontWeight.BOLD,
                 ),
@@ -597,7 +598,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 ),
                 actions=[
                     ft.TextButton(
-                        "Cancel",
+                        translate("common.cancel"),
                         style=ft.ButtonStyle(color=theme.MUTED),
                         on_click=lambda e: page.pop_dialog(),
                     ),
@@ -610,7 +611,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
     def add_function_to_block(block, function_name):
         if state.editing_block is not None or state.editing_function is not None:
             notify(
-                "Finish editing the current block first.",
+                translate("dialogues.finish_editing_the_current_block_first"),
                 error=True,
             )
             return
@@ -619,14 +620,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         if definition is None:
             notify(
-                "Function definition not found.",
+                translate("dialogues.function_definition_not_found"),
                 error=True,
             )
             return
 
         if not definition.get("available_in_selector", True):
             notify(
-                "This function is not available in the selector.",
+                translate("dialogues.this_function_is_not_available_in"),
                 error=True,
             )
             return
@@ -654,13 +655,13 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         update_save_controls()
         page.update()
 
-        notify(f"{function_name} added successfully.")
+        notify(translate("dialogues.function_name_added_successfully", function_name=function_name))
 
 
     def remove_function_from_block(block, function):
         if state.editing_block is not None or state.editing_function is not None:
             notify(
-                "Finish editing the current block first.",
+                translate("dialogues.finish_editing_the_current_block_first"),
                 error=True,
             )
             return
@@ -678,7 +679,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             update_save_controls()
             page.update()
 
-            notify(f"{function.name} removed successfully.")
+            notify(translate("dialogues.name_removed_successfully", name=function.name))
 
         def cancel_remove(e):
             page.pop_dialog()
@@ -688,20 +689,20 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 modal=True,
                 bgcolor=theme.PANEL,
                 title=ft.Text(
-                    "Remove Function",
+                    translate("common.remove_function"),
                     color=theme.TEXT,
                 ),
                 content=ft.Text(
-                    f"Are you sure you want to remove '{function.name}'?",
+                    translate("dialogues.are_you_sure_you_want_to", name=function.name),
                     color=theme.MUTED,
                 ),
                 actions=[
                     ft.TextButton(
-                        "Cancel",
+                        translate("common.cancel"),
                         on_click=cancel_remove,
                     ),
                     ft.Button(
-                        content="Remove",
+                        content=translate("common.remove"),
                         bgcolor=theme.DANGER,
                         color=theme.DANGER_TEXT,
                         on_click=confirm_remove,
@@ -715,7 +716,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         selected_function = {"value": None}
 
         function_description = ft.Text(
-            "Select a function to see its description.",
+            translate("dialogues.select_a_function_to_see_its"),
             color=theme.MUTED,
             size=12,
         )
@@ -729,7 +730,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         )
 
         select_button = ft.Button(
-            content="Add Function",
+            content=translate("common.add_function"),
             disabled=True,
             bgcolor=theme.DISABLED_BUTTON,
             color=theme.DISABLED_TEXT,
@@ -744,7 +745,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
             function_description.value = definition.get(
                 "description",
-                "No description available.",
+                translate("dialogues.no_description_available"),
             )
 
             select_button.disabled = False
@@ -817,7 +818,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 modal=True,
                 bgcolor=theme.PANEL,
                 title=ft.Text(
-                    "Select Function",
+                    translate("dialogues.select_function"),
                     color=theme.TEXT,
                     weight=ft.FontWeight.BOLD,
                 ),
@@ -837,7 +838,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 ),
                 actions=[
                     ft.TextButton(
-                        "Cancel",
+                        translate("common.cancel"),
                         style=ft.ButtonStyle(color=theme.MUTED),
                         on_click=lambda e: page.pop_dialog(),
                     ),
@@ -853,7 +854,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         if state.editing_block is not None or state.editing_function is not None:
             notify(
-                "Finish editing the current dialogue before saving.",
+                translate("dialogues.finish_editing_the_current_dialogue_before_saving"),
                 error=True,
             )
             return
@@ -882,7 +883,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             draft_manager.remove_draft(state.selected_document)
             state.selected_model = draft_manager.get_model(state.selected_document)
 
-            status_label.value = "All changes saved"
+            status_label.value = translate("common.all_changes_saved")
             status_label.color = theme.MUTED
 
             render_files()
@@ -892,31 +893,31 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             update_save_controls()
 
             if result.status == "unchanged":
-                notify("No changes needed to be saved.")
+                notify(translate("dialogues.no_changes_needed_to_be_saved"))
             else:
-                notify("Dialogue changes saved successfully.")
+                notify(translate("dialogues.dialogue_changes_saved_successfully"))
 
         except DialogueConflictError as error:
             notify(
-                f"Save conflict: {error}",
+                translate("dialogues.save_conflict_error", error=error),
                 error=True,
             )
 
         except DialogueValidationError as error:
             notify(
-                f"Dialogue validation failed: {error}",
+                translate("dialogues.dialogue_validation_failed_error", error=error),
                 error=True,
             )
 
         except DialogueSaveError as error:
             notify(
-                f"Could not save dialogue: {error}",
+                translate("dialogues.could_not_save_dialogue_error", error=error),
                 error=True,
             )
 
         except Exception as error:
             notify(
-                f"Unexpected save error: {error}",
+                translate("dialogues.unexpected_save_error_error", error=error),
                 error=True,
             )
 
@@ -952,7 +953,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         page.update()
 
-        notify("Unsaved changes discarded.")
+        notify(translate("common.unsaved_changes_discarded"))
 
     def restore_previous():
         if state.selected_document is None:
@@ -1001,19 +1002,19 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
             page.update()
 
-            notify("Previous dialogue version restored successfully.")
+            notify(translate("dialogues.previous_dialogue_version_restored_successfully"))
 
         except DialogueConflictError as error:
-            notify(f"Restore conflict: {error}", error=True)
+            notify(translate("dialogues.restore_conflict_error", error=error), error=True)
 
         except DialogueValidationError as error:
-            notify(f"Restored dialogue validation failed: {error}", error=True)
+            notify(translate("dialogues.restored_dialogue_validation_failed_error", error=error), error=True)
 
         except DialogueSaveError as error:
-            notify(f"Could not restore dialogue: {error}", error=True)
+            notify(translate("dialogues.could_not_restore_dialogue_error", error=error), error=True)
 
         except Exception as error:
-            notify(f"Unexpected restore error: {error}", error=True)
+            notify(translate("dialogues.unexpected_restore_error_error", error=error), error=True)
 
         page.update()
 
@@ -1034,14 +1035,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                title=ft.Text("Discard Changes"),
+                bgcolor=theme.PANEL,
+                title=ft.Text(translate("common.discard_changes")),
                 content=ft.Text(
-                    "Discard all unsaved changes to this dialogue? "
-                    "The current saved version will remain untouched."
+                    translate("dialogues.discard_all_unsaved_changes_to_this")
                 ),
                 actions=[
-                    ft.TextButton("Cancel", on_click=cancel),
-                    ft.TextButton("Discard", on_click=confirm),
+                    ft.TextButton(translate("common.cancel"), on_click=cancel, style=ft.ButtonStyle(color=theme.TEXT, bgcolor=theme.BUTTON)),
+                    ft.TextButton(translate("common.discard"), on_click=confirm, style=ft.ButtonStyle(color=theme.TEXT, bgcolor=theme.DANGER)),
                 ],
             )
         )
@@ -1055,7 +1056,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             state.selected_document.path,
         ):
             notify(
-                "No previous version is available.",
+                translate("common.no_previous_version_is_available"),
                 error=True,
             )
             return
@@ -1070,14 +1071,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         page.show_dialog(
             ft.AlertDialog(
                 modal=True,
-                title=ft.Text("Restore Previous"),
+                bgcolor=theme.PANEL,
+                title=ft.Text(translate("common.restore_previous")),
                 content=ft.Text(
-                    "Restore the previous saved version of this dialogue? "
-                    "Any unsaved changes will be discarded."
+                    translate("dialogues.restore_the_previous_saved_version_of")
                 ),
                 actions=[
-                    ft.TextButton("Cancel", on_click=cancel),
-                    ft.TextButton("Restore", on_click=confirm),
+                    ft.TextButton(translate("common.cancel"), on_click=cancel, style=ft.ButtonStyle(color=theme.TEXT, bgcolor=theme.BUTTON)),
+                    ft.TextButton(translate("dialogues.restore"), on_click=confirm, style=ft.ButtonStyle(color=theme.TEXT, bgcolor=theme.DANGER)),
                 ],
             )
         )
@@ -1347,7 +1348,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         if not entries:
             navigation_row.controls.append(
                 ft.Text(
-                    "No dialogue lines",
+                    translate("dialogues.no_dialogue_lines"),
                     color=theme.MUTED,
                     size=12,
                 )
@@ -1393,18 +1394,18 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 spacing=16,
                 controls=[
                     action_button(
-                        "Previous",
+                        translate("dialogues.previous"),
                         lambda e: navigate_dialogue(-1),
                         disabled=index == 0,
                     ),
                     ft.Text(
-                        f"Dialogue {index + 1} / {len(entries)}",
+                        translate("dialogues.dialogue_value_count", value=index + 1, count=len(entries)),
                         color=theme.TEXT,
                         size=13,
                         weight=ft.FontWeight.BOLD,
                     ),
                     action_button(
-                        "Next",
+                        translate("dialogues.next"),
                         lambda e: navigate_dialogue(1),
                         disabled=(
                             index >= len(entries) - 1
@@ -1439,7 +1440,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         if conversation is None:
             preview_content.controls.append(
                 ft.Text(
-                    "Select a conversation to preview its dialogue.",
+                    translate("dialogues.select_a_conversation_to_preview_its"),
                     color=theme.MUTED,
                     size=13,
                 )
@@ -1467,7 +1468,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         )
 
         speaker_label = ""
-        dialogue_text = "This conversation has no dialogue lines."
+        dialogue_text = translate("dialogues.this_conversation_has_no_dialogue_lines")
 
         if block:
             if block.kind == "dialogue":
@@ -1647,7 +1648,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         except json.JSONDecodeError:
             state.split_value_errors.add(id(block))
-            field.error_text = "Enter a valid JSON value."
+            field.error_text = translate("dialogues.enter_a_valid_json_value")
             return
 
         state.split_value_errors.discard(id(block))
@@ -1663,7 +1664,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
     def start_editing_function(function):
         if state.editing_block is not None or state.editing_function is not None:
             notify(
-                "Finish the current editing operation first.",
+                translate("dialogues.finish_the_current_editing_operation_first"),
                 error=True,
             )
             return
@@ -1782,7 +1783,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             and id(state.editing_block) in state.split_value_errors
         ):
             notify(
-                "Enter a valid JSON value before saving.",
+                translate("dialogues.enter_a_valid_json_value_before"),
                 error=True,
             )
             return
@@ -1851,7 +1852,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         if state.editing_block is not None:
             notify(
-                "Finish editing the current dialogue first.",
+                translate("dialogues.finish_editing_the_current_dialogue_first"),
                 error=True,
             )
             return
@@ -1930,14 +1931,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             or is_restricted_file
         ):
             notify(
-                "Commands cannot be added to this dialogue type.",
+                translate("dialogues.commands_cannot_be_added_to_this"),
                 error=True,
             )
             return
 
         if state.editing_block is not None:
             notify(
-                "Finish editing the current block first.",
+                translate("dialogues.finish_editing_the_current_block_first"),
                 error=True,
             )
             return
@@ -1985,7 +1986,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         page.update()
         page.run_task(scroll_to_new_dialogue, new_block)
 
-        notify(f"Command '{command}' added successfully.")
+        notify(translate("dialogues.command_command_added_successfully", command=command))
 
 
     def find_block_container(blocks, target):
@@ -2021,14 +2022,14 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         if state.editing_block is not None:
             notify(
-                "Finish editing the current dialogue first.",
+                translate("dialogues.finish_editing_the_current_dialogue_first"),
                 error=True,
             )
             return
 
         if state.selected_document.category in LEGACY_CATEGORIES:
             notify(
-                "New dialogue blocks cannot be added to legacy files.",
+                translate("dialogues.new_dialogue_blocks_cannot_be_added"),
                 error=True,
             )
             return
@@ -2079,7 +2080,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 ),
                 actions=[
                     ft.TextButton(
-                        "Close",
+                        translate("common.close"),
                         on_click=lambda e: page.pop_dialog(),
                     ),
                 ],
@@ -2095,7 +2096,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         if state.editing_block is block:
             notify(
-                "Finish editing this block before removing it.",
+                translate("dialogues.finish_editing_this_block_before_removing"),
                 error=True,
             )
             return
@@ -2160,11 +2161,11 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 ),
                 actions=[
                     ft.TextButton(
-                        "Cancel",
+                        translate("common.cancel"),
                         on_click=cancel_remove,
                     ),
                     ft.Button(
-                        content="Remove",
+                        content=translate("common.remove"),
                         on_click=confirm_remove,
                         bgcolor=theme.DANGER,
                         color=theme.DANGER_TEXT,
@@ -2177,20 +2178,20 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
     def remove_dialogue(block):
         remove_block(
             block,
-            "Remove Dialogue",
-            "Are you sure you want to remove this dialogue?",
-            "Dialogue removed from draft.",
+            translate("dialogues.remove_dialogue"),
+            translate("dialogues.are_you_sure_you_want_to_remove"),
+            translate("dialogues.dialogue_removed_from_draft"),
         )
 
 
     def remove_command(block):
-        name = block.command or "this block"
+        name = block.command or translate("dialogues.this_block")
 
         remove_block(
             block,
-            "Remove Command",
-            f"Are you sure you want to remove '{name}'?",
-            "Command removed from draft.",
+            translate("dialogues.remove_command"),
+            translate("dialogues.are_you_sure_you_want_to", name=name),
+            translate("dialogues.command_removed_from_draft"),
         )
 
 
@@ -2224,24 +2225,24 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         conversation = get_active_conversation()
 
         if conversation is None:
-            blocks_title.value = "Dialogue Blocks"
+            blocks_title.value = translate("dialogues.dialogue_blocks")
 
             blocks_column.controls.append(
                 ft.Text(
-                    "No conversation selected.",
+                    translate("dialogues.no_conversation_selected"),
                     color=theme.MUTED,
                 )
             )
             return
 
         blocks_title.value = (
-            f"Dialogue Blocks — {conversation.name}"
+            translate("dialogues.dialogue_blocks_name", name=conversation.name)
         )
 
         if not conversation.blocks:
             blocks_column.controls.append(
                 ft.Text(
-                    "This conversation contains no blocks.",
+                    translate("dialogues.this_conversation_contains_no_blocks"),
                     color=theme.MUTED,
                 )
             )
@@ -2274,7 +2275,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
         if state.editing_block is not None or state.editing_function is not None:
             notify(
-                "Finish editing the current block first.",
+                translate("dialogues.finish_editing_the_current_block_first"),
                 error=True,
             )
             return
@@ -2282,7 +2283,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         metadata = state.selected_model.metadata
 
         caption_field = ft.TextField(
-            label="Photo Caption",
+            label=translate("dialogues.photo_caption"),
             value=str(metadata.get("PHOTO_CAPTION", "")),
             multiline=True,
             min_lines=3,
@@ -2302,7 +2303,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             page.update()
 
             notify(
-                "Photo Caption updated. Save Changes to apply it to the file."
+                translate("dialogues.photo_caption_updated_save_changes_to")
             )
 
         def cancel_caption(e):
@@ -2313,7 +2314,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 modal=True,
                 bgcolor=theme.PANEL,
                 title=ft.Text(
-                    "Edit Photo Caption",
+                    translate("dialogues.edit_photo_caption"),
                     color=theme.TEXT,
                 ),
                 content=ft.Container(
@@ -2322,12 +2323,12 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 ),
                 actions=[
                     ft.TextButton(
-                        "Cancel",
+                        translate("common.cancel"),
                         style=ft.ButtonStyle(color=theme.MUTED),
                         on_click=cancel_caption,
                     ),
                     ft.Button(
-                        content="Save",
+                        content=translate("common.save"),
                         bgcolor=theme.BUTTON,
                         color=theme.TEXT,
                         on_click=save_caption,
@@ -2344,7 +2345,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         if state.selected_model is None:
             conversation_row.controls.append(
                 ft.Text(
-                    "No conversations available.",
+                    translate("dialogues.no_conversations_available"),
                     color=theme.MUTED,
                     size=12,
                 )
@@ -2359,7 +2360,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                     lambda e, name=conversation.name: (
                         select_conversation(name)
                     ),
-                    subtitle=f"{len(conversation.blocks)} blocks",
+                    subtitle=translate("dialogues.count_blocks", count=len(conversation.blocks)),
                 )
             )
 
@@ -2370,7 +2371,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         ):
             conversation_row.controls.append(
                 ft.Button(
-                    content="Photo Caption",
+                    content=translate("dialogues.photo_caption"),
                     bgcolor=theme.BUTTON,
                     color=theme.TEXT,
                     on_click=lambda e: open_photo_caption_dialog(),
@@ -2386,7 +2387,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 ft.IconButton(
                     icon=ft.Icons.ADD_ROUNDED,
                     icon_color=theme.ACCENT,
-                    tooltip="Add Character Conversation",
+                    tooltip=translate("dialogues.add_character_conversation"),
                     bgcolor=theme.BUTTON,
                     on_click=lambda e: open_add_conversation_dialog(),
                 )
@@ -2414,7 +2415,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             update_save_controls()
 
         else:
-            status_label.value = "Parsing errors"
+            status_label.value = translate("dialogues.parsing_errors")
             status_label.color = theme.ERROR
             save_changes_button.disabled = True
             restore_previous_button.disabled = True
@@ -2436,7 +2437,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         if not filtered:
             file_row.controls.append(
                 ft.Text(
-                    "No dialogue files found.",
+                    translate("dialogues.no_dialogue_files_found"),
                     color=theme.MUTED,
                     size=12,
                 )
@@ -2449,9 +2450,9 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                     state.selected_document is document,
                     lambda e, item=document: select_document(item),
                     subtitle=(
-                        "Ready"
+                        translate("dialogues.ready")
                         if document.valid
-                        else "Parsing errors"
+                        else translate("dialogues.parsing_errors")
                     ),
                 )
             )
@@ -2480,8 +2481,8 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         discard_changes_button.disabled = True
         add_dialogue_button.disabled = True
 
-        document_label.value = "No file selected"
-        status_label.value = "Read-only layout"
+        document_label.value = translate("dialogues.no_file_selected")
+        status_label.value = translate("dialogues.read_only_layout")
         status_label.color = theme.MUTED
 
         render_files()
@@ -2509,7 +2510,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                     lambda e, category=name: (
                         select_category(category)
                     ),
-                    subtitle=f"{count} files",
+                    subtitle=translate("dialogues.count_files", count=count),
                 )
             )
 
@@ -2551,7 +2552,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
                     ft.Text(
-                        "Dialogue Editor",
+                        translate("dialogues.dialogue_editor"),
                         color=theme.TEXT,
                         size=26,
                         weight=ft.FontWeight.BOLD,
@@ -2562,7 +2563,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                         controls=[
                             ft.IconButton(
                                 icon=ft.Icons.MENU_BOOK,
-                                tooltip="Documentation",
+                                tooltip=translate("common.documentation"),
                                 icon_color=theme.ACCENT,
                                 on_click=lambda e: (
                                     show_documentation()
@@ -2571,7 +2572,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                             ),
 
                             action_button(
-                                "Back to Guard",
+                                translate("common.back_to_guard"),
                                 lambda e: back_to_guard(),
                             ),
                         ],
@@ -2587,7 +2588,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
             # file selector
             ft.Text(
-                "Dialogue Files",
+                translate("dialogues.dialogue_files"),
                 color=theme.ACCENT,
                 size=12,
                 weight=ft.FontWeight.BOLD,
@@ -2599,7 +2600,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
             # conversation selector
             ft.Text(
-                "Conversations",
+                translate("dialogues.conversations"),
                 color=theme.ACCENT,
                 size=12,
                 weight=ft.FontWeight.BOLD,

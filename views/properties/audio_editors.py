@@ -1,5 +1,6 @@
 import flet as ft
 
+from core.localization_manager import translate
 import theme
 
 
@@ -13,7 +14,7 @@ def make_audio_editor(value, disabled=False, on_change=None, on_play=None, on_pa
         or not 0 <= value[1] <= 1
     ):
         return ft.Text(
-            "Invalid audio configuration.",
+            translate("properties_audio_editors.invalid_audio_configuration"),
             color=ft.Colors.RED,
             size=12,
         )
@@ -22,8 +23,8 @@ def make_audio_editor(value, disabled=False, on_change=None, on_play=None, on_pa
 
     filename_field = ft.TextField(
         value=filename,
-        label="Audio Filename",
-        hint_text="example.ogg",
+        label=translate("properties_audio_editors.audio_filename"),
+        hint_text=translate("properties_audio_editors.example_ogg"),
         disabled=disabled,
         dense=True,
         text_size=14,
@@ -31,6 +32,9 @@ def make_audio_editor(value, disabled=False, on_change=None, on_play=None, on_pa
         focused_border_color=theme.ACCENT,
         color=theme.TEXT,
         expand=True,
+        label_style=ft.TextStyle(
+            color=theme.MUTED,
+        ),
     )
 
     volume_label = ft.Text(
@@ -99,19 +103,19 @@ def make_audio_editor(value, disabled=False, on_change=None, on_play=None, on_pa
         alignment=ft.MainAxisAlignment.CENTER,
         controls=[
             ft.Button(
-                content="Play",
+                content=translate("common.play"),
                 icon=ft.Icons.PLAY_ARROW,
                 disabled=disabled,
                 on_click=handle_play,
             ),
             ft.Button(
-                content="Pause",
+                content=translate("common.pause"),
                 icon=ft.Icons.PAUSE,
                 disabled=disabled,
                 on_click=handle_pause,
             ),
             ft.Button(
-                content="Stop",
+                content=translate("common.stop"),
                 icon=ft.Icons.STOP,
                 disabled=disabled,
                 on_click=handle_stop,
@@ -128,7 +132,7 @@ def make_audio_editor(value, disabled=False, on_change=None, on_play=None, on_pa
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
                     ft.Text(
-                        "Volume",
+                        translate("common.volume"),
                         color=theme.MUTED,
                         size=12,
                     ),
@@ -145,7 +149,7 @@ def make_audio_editor(value, disabled=False, on_change=None, on_play=None, on_pa
 def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, on_pause=None, on_stop=None, loop_cache=None):
     if not isinstance(value, list):
         return ft.Text(
-            "Invalid music list configuration.",
+            translate("properties_audio_editors.invalid_music_list_configuration"),
             color=ft.Colors.RED,
             size=12,
         )
@@ -155,14 +159,14 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
     for item in value:
         if not isinstance(item, list) or len(item) not in (5, 6):
             return ft.Text(
-                "Invalid music entry configuration.",
+                translate("properties_audio_editors.invalid_music_entry_configuration"),
                 color=ft.Colors.RED,
                 size=12,
             )
 
         if not all(isinstance(item[i], str) for i in (0, 1, 3, 4)):
             return ft.Text(
-                "Invalid music entry fields.",
+                translate("properties_audio_editors.invalid_music_entry_fields"),
                 color=ft.Colors.RED,
                 size=12,
             )
@@ -172,7 +176,7 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
             or not isinstance(item[2], (int, float))
         ):
             return ft.Text(
-                "Invalid BPM value.",
+                translate("properties_audio_editors.invalid_bpm_value"),
                 color=ft.Colors.RED,
                 size=12,
             )
@@ -187,7 +191,7 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
                 )
             ):
                 return ft.Text(
-                    "Invalid loop configuration.",
+                    translate("properties_audio_editors.invalid_loop_configuration"),
                     color=ft.Colors.RED,
                     size=12,
                 )
@@ -234,52 +238,82 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
 
         name_field = ft.TextField(
             value=name,
-            label="Display Name",
+            label=translate("properties_audio_editors.display_name"),
             disabled=disabled,
             dense=True,
             text_size=14,
             expand=True,
+            border_color=theme.ACCENT,
+            focused_border_color=theme.ACCENT,
+            cursor_color=theme.ACCENT,
+            label_style=ft.TextStyle(
+                color=theme.MUTED,
+            ),
         )
 
         filename_field = ft.TextField(
             value=filename,
-            label="Audio Filename",
-            hint_text="example.ogg",
+            label=translate("properties_audio_editors.audio_filename"),
+            hint_text=translate("properties_audio_editors.example_ogg"),
             disabled=disabled,
             dense=True,
             text_size=14,
             expand=True,
+            border_color=theme.ACCENT,
+            focused_border_color=theme.ACCENT,
+            cursor_color=theme.ACCENT,
+            label_style=ft.TextStyle(
+                color=theme.MUTED,
+            ),
         )
 
         bpm_field = ft.TextField(
             value=str(bpm),
-            label="BPM",
+            label=translate("properties_audio_editors.bpm"),
             keyboard_type=ft.KeyboardType.NUMBER,
             disabled=disabled,
             dense=True,
             text_size=14,
+            border_color=theme.ACCENT,
+            focused_border_color=theme.ACCENT,
+            cursor_color=theme.ACCENT,
+            label_style=ft.TextStyle(
+                color=theme.MUTED,
+            ),
         )
 
         original_field = ft.TextField(
             value=original_name,
-            label="Original Name",
+            label=translate("properties_audio_editors.original_name"),
             disabled=disabled,
             dense=True,
             text_size=14,
             expand=True,
+            border_color=theme.ACCENT,
+            focused_border_color=theme.ACCENT,
+            cursor_color=theme.ACCENT,
+            label_style=ft.TextStyle(
+                color=theme.MUTED,
+            ),
         )
 
         source_field = ft.TextField(
             value=source,
-            label="Original Source",
+            label=translate("properties_audio_editors.original_source"),
             disabled=disabled,
             dense=True,
             text_size=14,
             expand=True,
+            border_color=theme.ACCENT,
+            focused_border_color=theme.ACCENT,
+            cursor_color=theme.ACCENT,
+            label_style=ft.TextStyle(
+                color=theme.MUTED,
+            ),
         )
 
         card_title = ft.Text(
-            f"{name or 'New Music'} - {original_name or 'Untitled'}",
+            f"{name or translate("properties_audio_editors.new_music")} - {original_name or translate("properties_audio_editors.untitled")}",
             color=theme.TEXT,
             size=15,
             weight=ft.FontWeight.BOLD,
@@ -292,8 +326,8 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
 
             if position in (0, 3):
                 card_title.value = (
-                    f"{music_items[index][0] or 'New Music'} - "
-                    f"{music_items[index][3] or 'Untitled'}"
+                    f"{music_items[index][0] or translate("properties_audio_editors.new_music")} - "
+                    f"{music_items[index][3] or translate("properties_audio_editors.untitled")}"
                 )
                 card_title.update()
 
@@ -319,7 +353,7 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
                 notify_change()
 
             except ValueError:
-                e.control.error_text = "Enter a valid BPM."
+                e.control.error_text = translate("properties_audio_editors.enter_a_valid_bpm")
 
             e.control.update()
 
@@ -328,20 +362,32 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
 
         loop_start = ft.TextField(
             value=str(loop_cache[index][0]),
-            label="Loop Start",
+            label=translate("properties_audio_editors.loop_start"),
             disabled=disabled or not loop_enabled,
             dense=True,
             text_size=14,
             expand=True,
+            border_color=theme.ACCENT,
+            focused_border_color=theme.ACCENT,
+            cursor_color=theme.ACCENT,
+            label_style=ft.TextStyle(
+                color=theme.MUTED,
+            ),
         )
 
         loop_end = ft.TextField(
             value=str(loop_cache[index][1]),
-            label="Loop End",
+            label=translate("properties_audio_editors.loop_end"),
             disabled=disabled or not loop_enabled,
             dense=True,
             text_size=14,
             expand=True,
+            border_color=theme.ACCENT,
+            focused_border_color=theme.ACCENT,
+            cursor_color=theme.ACCENT,
+            label_style=ft.TextStyle(
+                color=theme.MUTED,
+            ),
         )
 
         def update_loop(position, field, e):
@@ -362,7 +408,7 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
                 notify_change()
 
             except ValueError:
-                field.error_text = "Enter a valid number."
+                field.error_text = translate("common.enter_a_valid_number")
 
             field.update()
 
@@ -411,19 +457,19 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
             alignment=ft.MainAxisAlignment.CENTER,
             controls=[
                 ft.Button(
-                    content="Play",
+                    content=translate("common.play"),
                     icon=ft.Icons.PLAY_ARROW,
                     disabled=disabled,
                     on_click=handle_play,
                 ),
                 ft.Button(
-                    content="Pause",
+                    content=translate("common.pause"),
                     icon=ft.Icons.PAUSE,
                     disabled=disabled,
                     on_click=handle_pause,
                 ),
                 ft.Button(
-                    content="Stop",
+                    content=translate("common.stop"),
                     icon=ft.Icons.STOP,
                     disabled=disabled,
                     on_click=handle_stop,
@@ -531,7 +577,7 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         ft.Text(
-                            "Loop",
+                            translate("properties_audio_editors.loop"),
                             color=theme.TEXT,
                             weight=ft.FontWeight.BOLD,
                         ),
@@ -574,7 +620,7 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
 
         music_column.controls.append(
             ft.Button(
-                "Add Music",
+                translate("properties_audio_editors.add_music"),
                 icon=ft.Icons.ADD,
                 on_click=add_music,
                 disabled=disabled,

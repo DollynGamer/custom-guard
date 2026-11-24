@@ -21,8 +21,8 @@
         "DISABLED_BUTTON": "#E5E6EB",
         "DISABLED_TEXT": "#999BA5",
         "BORDER": "#D0D3DD",
-        "DIALOG_NAME": "#252735",
-        "DIALOG_TEXT": "#FFFFFF",
+        "DIALOG_NAME": "#FFFFFF",
+        "DIALOG_TEXT": "#000000",
         "CODEBLOCK_BACKGROUND": "#E8EDF7",
         "CODEBLOCK_TEXT": "#344B75",
         "BLOCKQUOTE_BORDER": "#526FA8"

@@ -4,6 +4,7 @@ import flet as ft
 
 import theme
 from core.character_manager import get_character_icon as get_guard_icon, UNKNOWN_ICON, ASSETS_ROOT
+from core.localization_manager import translate
 
 ANIMATRONICS_ICONS = {
     "balloon boy": "balloon_boy.png",
@@ -25,18 +26,14 @@ def get_speaker_icon(speaker, project_path):
     project_path = Path(project_path)
     project_name = project_path.name
 
-    if isinstance(speaker, str):
-        normalized = " ".join(
-            speaker.strip().casefold().split()
-        )
-    else:
-        normalized = ""
+    normalized = (
+        " ".join(speaker.strip().casefold().split())
+        if isinstance(speaker, str)
+        else ""
+    )
 
     if normalized in ("self", project_name.casefold()):
         icon_path = project_path / "icon.png"
-
-        if not icon_path.is_file():
-            icon_path = UNKNOWN_ICON
 
     else:
         animatronic_icon = ANIMATRONICS_ICONS.get(normalized)
@@ -48,18 +45,17 @@ def get_speaker_icon(speaker, project_path):
                 / "animatronics"
                 / animatronic_icon
             )
-
-            if not icon_path.is_file():
-                icon_path = UNKNOWN_ICON
-
         else:
             icon_path = get_guard_icon(speaker)
+
+    if not Path(icon_path).is_file():
+        icon_path = UNKNOWN_ICON
 
     return ft.Image(
         src=str(icon_path),
         width=38,
         height=38,
-        fit="contain",
+        fit=ft.BoxFit.CONTAIN,
     )
 
 
@@ -79,6 +75,9 @@ def make_dialogue_single_editor(
         text_size=14,
         expand=True,
         on_change=lambda e: on_change(e.control.value),
+        border_color=theme.BORDER,
+        focused_border_color=theme.ACCENT,
+        cursor_color=theme.ACCENT,
     )
 
     return field
@@ -163,7 +162,7 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
                     border_radius=8,
                     bgcolor=theme.BORDER,
                     content=ft.Text(
-                        "No dialogue lines yet.",
+                        translate("properties_dialogue_editors.no_dialogue_lines_yet"),
                         color=theme.TEXT,
                         size=12,
                     ),
@@ -176,7 +175,7 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
 
             text_field = ft.TextField(
                 value=str(text_value),
-                hint_text="Dialogue text",
+                hint_text=translate("properties_dialogue_editors.dialogue_text"),
                 disabled=disabled,
                 multiline=True,
                 min_lines=2,
@@ -189,20 +188,8 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
                     0,
                     e.control.value,
                 ),
-            )
-
-            speaker_field = ft.TextField(
-                value=str(speaker_value),
-                hint_text="Character",
-                disabled=disabled,
-                dense=True,
-                text_size=12,
-                width=145,
-                on_change=lambda e, current=line: update_line(
-                    current,
-                    1,
-                    e.control.value,
-                ),
+                border_color=theme.ACCENT,
+                cursor_color=theme.ACCENT,
             )
 
             speaker_icon = ft.Container(
@@ -217,7 +204,7 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
 
             speaker_field = ft.TextField(
                 value=str(speaker_value),
-                hint_text="Character",
+                hint_text=translate("properties_dialogue_editors.character"),
                 disabled=disabled,
                 dense=True,
                 text_size=12,
@@ -227,6 +214,8 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
                     e.control.value,
                     icon,
                 ),
+                border_color=theme.ACCENT,
+                cursor_color=theme.ACCENT,
             )
 
             controls = [
@@ -249,7 +238,7 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
                             ft.IconButton(
                                 icon=ft.Icons.ARROW_UPWARD,
                                 icon_size=17,
-                                tooltip="Move up",
+                                tooltip=translate("common.move_up"),
                                 disabled=(index == 0),
                                 on_click=lambda e, i=index: move_line(
                                     i,
@@ -259,7 +248,7 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
                             ft.IconButton(
                                 icon=ft.Icons.ARROW_DOWNWARD,
                                 icon_size=17,
-                                tooltip="Move down",
+                                tooltip=translate("common.move_down"),
                                 disabled=(index == len(lines) - 1),
                                 on_click=lambda e, i=index: move_line(
                                     i,
@@ -270,7 +259,7 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
                                 icon=ft.Icons.DELETE_OUTLINE,
                                 icon_size=17,
                                 icon_color=ft.Colors.RED_400,
-                                tooltip="Remove line",
+                                tooltip=translate("properties_dialogue_editors.remove_line"),
                                 on_click=lambda e, i=index: remove_line(i),
                             ),
                         ],
@@ -301,7 +290,7 @@ def make_dialogue_list_editor(page, project_path, value, on_change, disabled=Fal
                                 ft.Icons.ADD,
                                 size=16,
                             ),
-                            ft.Text("Add Dialogue Line"),
+                            ft.Text(translate("properties_dialogue_editors.add_dialogue_line")),
                         ],
                     ),
                     on_click=add_line,

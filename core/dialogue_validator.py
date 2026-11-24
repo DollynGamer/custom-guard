@@ -8,6 +8,7 @@ from core.dialogue_commands import (
     KNOWN_COMMANDS,
     KNOWN_FUNCTIONS,
 )
+from core.localization_manager import translate
 
 
 @dataclass
@@ -72,7 +73,7 @@ def validate_parameter_value(value, parameter, result, location):
             result.add(
                 "warning",
                 location,
-                f"Parameter '{name}' has an unrecognized value: {value!r}.",
+                translate("dialogue_validator.parameter_name_has_an_unrecognized_value", name=name, value=value),
             )
             return
     elif parameter_type == "list":
@@ -82,8 +83,7 @@ def validate_parameter_value(value, parameter, result, location):
         result.add(
             "warning",
             location,
-            f"Parameter '{name}' should be {parameter_type}; "
-            f"received {type(value).__name__}. Its original value will be preserved.",
+            translate("dialogue_validator.parameter_name_should_be_parameter_type", name=name, parameter_type=parameter_type, name_2=type(value).__name__),
         )
         return
 
@@ -95,13 +95,13 @@ def validate_parameter_value(value, parameter, result, location):
             result.add(
                 "warning",
                 location,
-                f"Parameter '{name}' is below the documented minimum ({minimum}).",
+                translate("dialogue_validator.parameter_name_is_below_the_documented", name=name, minimum=minimum),
             )
         if maximum is not None and value > maximum:
             result.add(
                 "warning",
                 location,
-                f"Parameter '{name}' is above the documented maximum ({maximum}).",
+                translate("dialogue_validator.parameter_name_is_above_the_documented", name=name, maximum=maximum),
             )
 
 
@@ -118,8 +118,7 @@ def validate_parameters(arguments, definition, result, location):
                 result.add(
                     "warning",
                     parameter_location,
-                    f"Missing parameter '{parameter.get('name', index)}'. "
-                    "The editor will leave it absent and preserve the original structure.",
+                    translate("dialogue_validator.missing_parameter_get_the_editor_will", get=parameter.get('name', index)),
                 )
             continue
 
@@ -135,8 +134,7 @@ def validate_parameters(arguments, definition, result, location):
         result.add(
             "warning",
             location,
-            f"Found {extra_count} additional parameter(s) not defined by the original game. "
-            "They will be preserved without editable fields.",
+            translate("dialogue_validator.found_extra_count_additional_parameter_s", extra_count=extra_count),
         )
 
 
@@ -150,7 +148,7 @@ def validate_function(function, result, location):
         result.add(
             "error",
             location,
-            "Function must be a non-empty array starting with its name.",
+            translate("dialogue_validator.function_must_be_a_non_empty"),
         )
         return
 
@@ -161,7 +159,7 @@ def validate_function(function, result, location):
         result.add(
             "warning",
             location,
-            f"Unknown function: {name}. It cannot be edited, but its original data will be preserved.",
+            translate("dialogue_validator.unknown_function_name_it_cannot_be", name=name),
         )
         return
 
@@ -173,7 +171,7 @@ def validate_function(function, result, location):
         result.add(
             "warning",
             location,
-            f"Function '{name}' has no confirmed parameter definition. Its arguments will be preserved.",
+            translate("dialogue_validator.function_name_has_no_confirmed_parameter", name=name),
         )
         return
 
@@ -187,26 +185,26 @@ def validate_function(function, result, location):
             result.add(
                 "warning",
                 f"{location}.pose_focus",
-                "switchActor expects [pose, focus]. The original list will be preserved.",
+                translate("dialogue_validator.switchactor_expects_pose_focus_the_original"),
             )
         else:
             if not is_integer(pose_focus[0]):
                 result.add(
                     "warning",
                     f"{location}.pose_focus.pose",
-                    "The pose value should be an integer. The original value will be preserved.",
+                    translate("dialogue_validator.the_pose_value_should_be_an"),
                 )
             if not is_integer(pose_focus[1]) or pose_focus[1] not in (0, 1):
                 result.add(
                     "warning",
                     f"{location}.pose_focus.focus",
-                    "The focus value should be 0 or 1. The original value will be preserved.",
+                    translate("dialogue_validator.the_focus_value_should_be_0"),
                 )
 
 
 def validate_entries(entries, result, location="DIALOGUE"):
     if not isinstance(entries, list):
-        result.add("error", location, "Dialogue entries must be an array.")
+        result.add("error", location, translate("dialogue_validator.dialogue_entries_must_be_an_array"))
         return
 
     previous_dialogue = False
@@ -217,7 +215,7 @@ def validate_entries(entries, result, location="DIALOGUE"):
         current = f"{location}[{index}]"
 
         if not isinstance(entry, list) or not entry:
-            result.add("error", current, "Entry must be a non-empty array.")
+            result.add("error", current, translate("dialogue_validator.entry_must_be_a_non_empty"))
             previous_dialogue = False
             previous_skip = False
             previous_func = False
@@ -226,7 +224,7 @@ def validate_entries(entries, result, location="DIALOGUE"):
         identifier = entry[0]
 
         if not isinstance(identifier, str):
-            result.add("error", current, "Entry identifier must be a string.")
+            result.add("error", current, translate("dialogue_validator.entry_identifier_must_be_a_string"))
             previous_dialogue = False
             previous_skip = False
             previous_func = False
@@ -237,8 +235,7 @@ def validate_entries(entries, result, location="DIALOGUE"):
                 result.add(
                     "error",
                     current,
-                    "Dialogue requires text and a string speaker. "
-                    "An empty speaker is allowed for narration.",
+                    translate("dialogue_validator.dialogue_requires_text_and_a_string"),
                 )
             previous_dialogue = True
             previous_skip = False
@@ -249,7 +246,7 @@ def validate_entries(entries, result, location="DIALOGUE"):
             result.add(
                 "warning",
                 current,
-                f"Unknown command: {identifier}. It cannot be edited, but its original data will be preserved.",
+                translate("dialogue_validator.unknown_command_identifier_it_cannot_be", identifier=identifier),
             )
             previous_dialogue = False
             previous_skip = False
@@ -265,8 +262,7 @@ def validate_entries(entries, result, location="DIALOGUE"):
                 result.add(
                     "warning",
                     current,
-                    "_skip accepts no parameters or one optional boolean parameter. "
-                    "The original values will be preserved.",
+                    translate("dialogue_validator.skip_accepts_no_parameters_or_one"),
                 )
 
         elif identifier == "_delay":
@@ -283,13 +279,13 @@ def validate_entries(entries, result, location="DIALOGUE"):
                 result.add(
                     "warning",
                     current,
-                    "_effect endingChar should not be before startingChar. The original values will be preserved.",
+                    translate("dialogue_validator.effect_endingchar_should_not_be_before"),
                 )
             if not previous_dialogue:
                 result.add(
                     "warning",
                     current,
-                    "_effect should follow a dialogue line or another effect applied to that line.",
+                    translate("dialogue_validator.effect_should_follow_a_dialogue_line"),
                 )
 
         elif identifier == "_lock":
@@ -297,28 +293,28 @@ def validate_entries(entries, result, location="DIALOGUE"):
                 result.add(
                     "warning",
                     current,
-                    "_lock does not accept parameters. Additional values will be preserved.",
+                    translate("dialogue_validator.lock_does_not_accept_parameters_additional"),
                 )
             if not previous_skip:
-                result.add("warning", current, "_lock is documented for use with _skip.")
+                result.add("warning", current, translate("dialogue_validator.lock_is_documented_for_use_with"))
 
         elif identifier == "_buffer":
             if len(entry) > 1:
                 result.add(
                     "warning",
                     current,
-                    "_buffer does not accept parameters. Additional values will be preserved.",
+                    translate("dialogue_validator.buffer_does_not_accept_parameters_additional"),
                 )
 
         elif identifier == "_func":
             if len(entry) < 2 or not isinstance(entry[1], list):
-                result.add("error", current, "_func requires an array of functions.")
+                result.add("error", current, translate("common.func_requires_an_array_of_functions"))
             else:
                 if len(entry) > 2:
                     result.add(
                         "warning",
                         current,
-                        "_func contains additional values outside its function array. They will be preserved.",
+                        translate("dialogue_validator.func_contains_additional_values_outside_its"),
                     )
                 for function_index, function in enumerate(entry[1]):
                     validate_function(
@@ -330,7 +326,7 @@ def validate_entries(entries, result, location="DIALOGUE"):
                     result.add(
                         "warning",
                         current,
-                        "Consecutive _func commands should be separated by _buffer.",
+                        translate("dialogue_validator.consecutive_func_commands_should_be_separated"),
                     )
 
         elif identifier == "_split":
@@ -344,7 +340,7 @@ def validate_entries(entries, result, location="DIALOGUE"):
                 result.add(
                     "error",
                     current,
-                    "Invalid _split structure. Expected three parameters and two branch arrays.",
+                    translate("dialogue_validator.invalid_split_structure_expected_three_parameters"),
                 )
             else:
                 validate_parameters(entry[1:4], COMMAND_DEFINITIONS[identifier], result, current)
@@ -352,7 +348,7 @@ def validate_entries(entries, result, location="DIALOGUE"):
                     result.add(
                         "warning",
                         current,
-                        "_split contains additional values beyond its documented structure. They will be preserved.",
+                        translate("dialogue_validator.split_contains_additional_values_beyond_its"),
                     )
                 validate_entries(entry[4], result, f"{current}.equal")
                 validate_entries(entry[5], result, f"{current}.different")
@@ -382,33 +378,33 @@ def validate_document_data(data: Any, category: str, filename: str):
     result = ValidationResult()
 
     if not isinstance(data, dict):
-        result.add("error", "root", "Document root must be an object.")
+        result.add("error", "root", translate("dialogue_validator.document_root_must_be_an_object"))
         return result
 
     if category == "bar":
         if filename == "receive.txt" and "GENERIC" not in data:
-            result.add("error", "GENERIC", "Receive dialogue requires a GENERIC fallback.")
+            result.add("error", "GENERIC", translate("dialogue_validator.receive_dialogue_requires_a_generic_fallback"))
 
         for character, entries in data.items():
             if not isinstance(character, str) or not character:
-                result.add("error", "root", "Conversation names must be non-empty strings.")
+                result.add("error", "root", translate("dialogue_validator.conversation_names_must_be_non_empty"))
                 continue
             validate_entries(entries, result, character)
         return result
 
     if "DIALOGUE" not in data:
-        result.add("error", "DIALOGUE", "Missing DIALOGUE field.")
+        result.add("error", "DIALOGUE", translate("common.missing_dialogue_field"))
         return result
 
     entries = data["DIALOGUE"]
 
     if category in {"opening_legacy", "ending_legacy"}:
         if not isinstance(entries, list):
-            result.add("error", "DIALOGUE", "Legacy dialogue must be an array.")
+            result.add("error", "DIALOGUE", translate("common.legacy_dialogue_must_be_an_array"))
         else:
             for index, entry in enumerate(entries):
                 if not isinstance(entry, str):
-                    result.add("error", f"DIALOGUE[{index}]", "Legacy dialogue entry must be a string.")
+                    result.add("error", f"DIALOGUE[{index}]", translate("dialogue_validator.legacy_dialogue_entry_must_be_a"))
         return result
 
     validate_entries(entries, result)

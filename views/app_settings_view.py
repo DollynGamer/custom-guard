@@ -13,8 +13,8 @@ def show_app_settings(page: ft.Page, show_home, open_theme_editor=None):
 
     # available themes
     theme_options = [
-        ft.DropdownOption(key="Dark", text="Dark"),
-        ft.DropdownOption(key="White", text="White"),
+        ft.DropdownOption(key="Dark", text=translate("app_settings.theme_dark")),
+        ft.DropdownOption(key="White", text=translate("app_settings.theme_white")),
     ]
 
     custom_themes = list_custom_themes()
@@ -119,20 +119,19 @@ def show_app_settings(page: ft.Page, show_home, open_theme_editor=None):
         dialog = ft.AlertDialog(
             modal=True,
             bgcolor=theme.BACKGROUND,
-            title=ft.Text("Delete Theme"),
+            title=ft.Text(translate("app_settings.delete_theme")),
             content=ft.Text(
-                f'Are you sure you want to delete "{custom["name"]}"? '
-                "This action cannot be undone."
+                translate("app_settings.are_you_sure_you_want_to", name=custom["name"])
             ),
             actions=[
                 ft.Button(
-                    content="Cancel",
+                    content=translate("common.cancel"),
                     bgcolor=theme.BUTTON,
                     color=theme.TEXT,
                     on_click=lambda e: page.pop_dialog(),
                 ),
                 ft.Button(
-                    content="Delete",
+                    content=translate("app_settings.delete"),
                     bgcolor=theme.BUTTON,
                     color=theme.TEXT,
                     on_click=delete_theme,
@@ -159,7 +158,7 @@ def show_app_settings(page: ft.Page, show_home, open_theme_editor=None):
                                 color=theme.TEXT,
                             ),
                             ft.Text(
-                                "Custom theme",
+                                translate("app_settings.custom_theme"),
                                 size=12,
                                 color=theme.MUTED,
                             ),
@@ -170,7 +169,7 @@ def show_app_settings(page: ft.Page, show_home, open_theme_editor=None):
                         controls=[
                             ft.IconButton(
                                 icon=ft.Icons.EDIT_OUTLINED,
-                                tooltip="Edit theme",
+                                tooltip=translate("app_settings.edit_theme"),
                                 icon_color=theme.ACCENT,
                                 on_click=lambda e, name=custom["name"]: (
                                     edit_custom_theme(name)
@@ -178,7 +177,7 @@ def show_app_settings(page: ft.Page, show_home, open_theme_editor=None):
                             ),
                             ft.IconButton(
                                 icon=ft.Icons.DELETE_OUTLINE,
-                                tooltip="Delete theme",
+                                tooltip=translate("app_settings.delete_theme_2"),
                                 icon_color=theme.ERROR,
                                 on_click=lambda e, item=custom: (
                                     confirm_delete_theme(item)
@@ -205,11 +204,11 @@ def show_app_settings(page: ft.Page, show_home, open_theme_editor=None):
         options=[
             ft.DropdownOption(
                 key="en",
-                text="English",
+                text=translate("app_settings.english"),
             ),
             ft.DropdownOption(
                 key="pt_br",
-                text="Português (Brasil)",
+                text=translate("app_settings.portugu_s_brasil"),
             ),
         ],
         on_select=change_language,
@@ -257,7 +256,7 @@ def show_app_settings(page: ft.Page, show_home, open_theme_editor=None):
                 theme_dropdown,
 
                 action_button(
-                    "Customize Themes",
+                    translate("app_settings.customize_themes"),
                     lambda e: (
                         open_theme_editor()
                         if open_theme_editor else None
@@ -266,7 +265,7 @@ def show_app_settings(page: ft.Page, show_home, open_theme_editor=None):
 
                 ft.Divider(color=theme.BUTTON),
 
-                title("My Custom Themes", 20),
+                title(translate("app_settings.my_custom_themes"), 20),
 
                 (
                     ft.Column(
@@ -275,7 +274,7 @@ def show_app_settings(page: ft.Page, show_home, open_theme_editor=None):
                     )
                     if custom_theme_controls
                     else ft.Text(
-                        "No custom themes created yet.",
+                        translate("app_settings.no_custom_themes_created_yet"),
                         color=theme.MUTED,
                     )
                 ),

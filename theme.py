@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+from core.localization_manager import translate
 
 
 # Default palette
@@ -75,7 +76,7 @@ def load_theme(path):
     colors = data.get("colors", {})
 
     if not isinstance(colors, dict):
-        raise ValueError("Invalid theme color configuration.")
+        raise ValueError(translate("theme.invalid_theme_color_configuration"))
 
     apply_theme(colors)
 
@@ -87,5 +88,5 @@ def __getattr__(name):
         return COLORS[name]
 
     raise AttributeError(
-        f"module 'theme' has no attribute '{name}'"
+        translate("theme.module_theme_has_no_attribute_name", name=name)
     )

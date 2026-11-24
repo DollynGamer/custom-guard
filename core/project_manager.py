@@ -7,6 +7,7 @@ import zipfile
 
 from datetime import datetime
 from pathlib import Path
+from core.localization_manager import translate
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -120,29 +121,29 @@ def create_project(name, destination):
     name = name.strip()
 
     if not name:
-        raise ValueError("Enter the Night Guard's name.")
+        raise ValueError(translate("project_manager.enter_the_night_guard_s_name"))
 
     if name in (".", "..") or re.search(r'[<>:"/\\|?*\x00-\x1f]', name):
-        raise ValueError("The name contains invalid characters.")
+        raise ValueError(translate("project_manager.the_name_contains_invalid_characters"))
 
     if name.endswith((".", " ")):
-        raise ValueError("The name cannot end with a period or a space.")
+        raise ValueError(translate("project_manager.the_name_cannot_end_with_a"))
 
     if not TEMPLATE_PATH.is_file():
         raise FileNotFoundError(
-            "The official template was not found."
+            translate("project_manager.the_official_template_was_not_found")
         )
 
     destination = Path(destination).expanduser().resolve()
 
     if not destination.is_dir():
-        raise ValueError("The destination folder does not exist.")
+        raise ValueError(translate("project_manager.the_destination_folder_does_not_exist"))
 
     project_path = destination / name
 
     if project_path.exists():
         raise FileExistsError(
-            "A folder with this name already exists at the destination."
+            translate("project_manager.a_folder_with_this_name_already")
         )
 
     # extract to a temporary folder before creating the project
@@ -162,7 +163,7 @@ def create_project(name, destination):
                     or ":" in member.filename
                 ):
                     raise ValueError(
-                        "The template contains an unsafe file path."
+                        translate("project_manager.the_template_contains_an_unsafe_file")
                     )
 
                 # Reject symbolic links and special files.
@@ -170,7 +171,7 @@ def create_project(name, destination):
 
                 if file_type not in (0, 0o040000, 0o100000):
                     raise ValueError(
-                        "The template contains an unsupported file type."
+                        translate("project_manager.the_template_contains_an_unsupported_file")
                     )
 
             archive.extractall(temp_path)
@@ -196,7 +197,7 @@ def create_project(name, destination):
 
         if source is None:
             raise ValueError(
-                "A valid Custom Night Guard template was not found."
+                translate("project_manager.a_valid_custom_night_guard_template")
             )
 
         shutil.copytree(source, project_path)
@@ -211,7 +212,7 @@ def import_project(path):
 
     if not validate_project(path):
         raise ValueError(
-            "This folder does not appear to contain a valid Night Guard."
+            translate("project_manager.this_folder_does_not_appear_to")
         )
 
     # importing does not copy or modify the original files

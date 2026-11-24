@@ -1,6 +1,7 @@
 import flet as ft
 
 from core.project_manager import import_project
+from core.localization_manager import translate
 from components.common import action_button, title
 
 import theme
@@ -14,15 +15,15 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
     file_picker = ft.FilePicker()
 
     path_field = ft.TextField(
-        label="Night Guard Folder Path",
-        hint_text="Select the Guard's main folder",
-        border=ft.OutlineInputBorder(
-            side=ft.BorderSide(
-                color=theme.ACCENT,
-                width=1,
-            ),
-        ),
+        label=translate("import.night_guard_folder_path"),
+        hint_text=translate("import.select_the_guard_s_main_folder"),
+        border_color=theme.BORDER,
+        focused_border_color=theme.ACCENT,
+        cursor_color=theme.ACCENT,
         expand=True,
+        label_style=ft.TextStyle(
+            color=theme.MUTED,
+        ),
     )
 
     async def browse_folder(e):
@@ -30,7 +31,7 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
 
         try:
             selected_directory = await file_picker.get_directory_path(
-                dialog_title="Select Existing Guard Folder",
+                dialog_title=translate("import.select_existing_guard_folder"),
                 initial_directory=path_field.value or None,
             )
 
@@ -52,7 +53,7 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
 
             if not selected_path:
                 notify(
-                    "Please select a Guard folder first.",
+                    translate("import.please_select_a_guard_folder_first"),
                     error=True,
                 )
                 return
@@ -73,13 +74,13 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         action_button(
-                            "Back",
+                            translate("common.back"),
                             lambda e: show_home(),
                         ),
 
                         ft.IconButton(
                             icon=ft.Icons.MENU_BOOK,
-                            tooltip="Documentation",
+                            tooltip=translate("common.documentation"),
                             icon_color=theme.ACCENT,
                             on_click=lambda e: (
                                 show_documentation()
@@ -89,11 +90,10 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
                     ],
                 ),
 
-                title("Import Night Guard"),
+                title(translate("import.import_night_guard")),
 
                 ft.Text(
-                    "Importing a project does not modify or copy "
-                    "its original files.",
+                    translate("import.importing_a_project_does_not_modify"),
                     color=theme.MUTED,
                 ),
 
@@ -103,7 +103,7 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
                         path_field,
 
                         ft.Button(
-                            content="Browse...",
+                            content=translate("common.browse"),
                             icon=ft.Icons.FOLDER_OPEN,
                             on_click=browse_folder,
                             bgcolor=theme.BUTTON,
@@ -114,7 +114,7 @@ def show_import(page: ft.Page, show_home, open_project, notify, show_documentati
                 ),
 
                 action_button(
-                    "Import Project",
+                    translate("import.import_project"),
                     confirm,
                 ),
             ],

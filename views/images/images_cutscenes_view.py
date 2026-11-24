@@ -20,6 +20,7 @@ from core.cutscene_manager import (
     remove_extra_cutscene,
 )
 from core.project_manager import TEMPLATE_PATH
+from core.localization_manager import translate
 import theme
 
 
@@ -68,11 +69,11 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         background_path = get_background_path(asset)
 
         if not image_path.is_file():
-            show_error("The Cutscene image does not exist.")
+            show_error(translate("images_images_cutscenes.the_cutscene_image_does_not_exist"))
             return
 
         if background_path is None:
-            show_error("This image does not have a preview background.")
+            show_error(translate("images_images_cutscenes.this_image_does_not_have_a"))
             return
 
         is_conversation = asset["filename"] == "conversation.png"
@@ -84,7 +85,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
             if not background_path.is_file():
                 raise FileNotFoundError(
-                    f"Background image not found: {background_path.name}"
+                    translate("images_images_cutscenes.background_image_not_found_name", name=background_path.name)
                 )
 
             with Image.open(background_path) as background_file:
@@ -100,9 +101,12 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
                 if background.size != overlay.size:
                     raise ValueError(
-                        "Conversation preview has an unexpected resolution.\n\n"
-                        f"Background: {background.width} x {background.height}\n"
-                        f"Frame: {overlay.width} x {overlay.height}"
+                        translate("images_images_cutscenes.conversation_preview_has_an_unexpected_resolution", 
+                                width=background.width, 
+                                height=background.height, 
+                                width_2=overlay.width, 
+                                height_2=overlay.height
+                            )
                     )
 
                 background.alpha_composite(overlay)
@@ -110,14 +114,15 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             elif filename == "gameover.png":
                 if background.size != (640, 360):
                     raise ValueError(
-                        "Game Over background must be 640 x 360px.\n\n"
-                        f"Got: {background.width} x {background.height}"
+                        translate("images_images_cutscenes.game_over_background_must_be_640", 
+                                width=background.width, 
+                                height=background.height
+                            )
                     )
 
                 if overlay.size != (240, 232):
                     raise ValueError(
-                        "Game Over image must be 240 x 232px.\n\n"
-                        f"Got: {overlay.width} x {overlay.height}"
+                        translate("images_images_cutscenes.game_over_image_must_be_240", width=overlay.width, height=overlay.height)
                     )
 
                 background.alpha_composite(
@@ -128,10 +133,12 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             else:
                 if background.size != overlay.size:
                     raise ValueError(
-                        "The Cutscene image and its background have "
-                        "different resolutions.\n\n"
-                        f"Background: {background.width} x {background.height}\n"
-                        f"Cutscene: {overlay.width} x {overlay.height}"
+                        translate("images_images_cutscenes.the_cutscene_image_and_its_background", 
+                                width=background.width, 
+                                height=background.height, 
+                                width_2=overlay.width, 
+                                height_2=overlay.height
+                            )
                     )
 
                 background.alpha_composite(overlay)
@@ -168,7 +175,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 icon_size=36,
                 icon_color=theme.TEXT,
                 bgcolor=theme.PANEL,
-                tooltip="Previous pose",
+                tooltip=translate("images_images_cutscenes.previous_pose"),
                 on_click=lambda e: change_frame(-1),
             )
 
@@ -177,7 +184,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 icon_size=36,
                 icon_color=theme.TEXT,
                 bgcolor=theme.PANEL,
-                tooltip="Next pose",
+                tooltip=translate("images_images_cutscenes.next_pose"),
                 on_click=lambda e: change_frame(1),
             )
 
@@ -231,8 +238,9 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         dialog = ft.AlertDialog(
             modal=True,
+            bgcolor=theme.BACKGROUND,
             title=ft.Text(
-                f"{asset['label']} - Preview",
+                translate("common.label_preview", label=asset['label']),
                 color=theme.TEXT,
             ),
             content=ft.Container(
@@ -245,8 +253,12 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             ),
             actions=[
                 ft.TextButton(
-                    "Close",
+                    translate("common.close"),
                     on_click=close_preview,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
             ],
         )
@@ -259,7 +271,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         file_picker = ft.FilePicker()
 
         selected_file = ft.Text(
-            "No image selected.",
+            translate("common.no_image_selected"),
             color=theme.MUTED,
             size=13,
             selectable=True,
@@ -286,7 +298,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
             try:
                 files = await file_picker.pick_files(
-                    dialog_title=f"Select {asset['label']}",
+                    dialog_title=translate("common.select_label", label=asset['label']),
                     allow_multiple=False,
                     file_type=ft.FilePickerFileType.CUSTOM,
                     allowed_extensions=["png"],
@@ -299,16 +311,14 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
                 if not file.path:
                     show_error(
-                        "The selected file has no local path. "
-                        "Please use the desktop application."
+                        translate("common.the_selected_file_has_no_local")
                     )
                     return
 
                 selected_path = Path(file.path)
 
                 selected_file.value = (
-                    f"Selected: {file.name}\n"
-                    f"{selected_path}"
+                    translate("common.selected_name_selected_path", name=file.name, selected_path=selected_path)
                 )
 
                 update_import_button(True)
@@ -318,7 +328,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         def confirm(e):
             if selected_path is None:
-                show_error("Please select a PNG image first.")
+                show_error(translate("common.please_select_a_png_image_first"))
                 return
 
             try:
@@ -334,7 +344,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
             page.pop_dialog()
             refresh()
-            notify("Cutscene imported successfully.")
+            notify(translate("images_images_cutscenes.cutscene_imported_successfully"))
 
         def cancel(e):
             page.pop_dialog()
@@ -342,7 +352,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         import_button = ft.Button(
             content=ft.Text(
-                "Import Image",
+                translate("common.import_image"),
                 color=theme.DISABLED_TEXT,
                 weight=ft.FontWeight.W_500,
             ),
@@ -354,8 +364,9 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         dialog = ft.AlertDialog(
             modal=True,
+            bgcolor=theme.PANEL,
             title=ft.Text(
-                f"Import {asset['label']}",
+                translate("common.import_label", label=asset['label']),
                 color=theme.TEXT,
             ),
             content=ft.Column(
@@ -363,14 +374,11 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 spacing=15,
                 controls=[
                     ft.Text(
-                        f"Select a PNG image to replace "
-                        f"the current image.\n\n"
-                        f"Required resolution: "
-                        f"{asset['width']} x {asset['height']}px.",
+                        translate("images_images_cutscenes.select_a_png_image_to_replace", width=asset['width'], height=asset['height']),
                         color=theme.TEXT,
                     ),
                     ft.Button(
-                        content="Browse...",
+                        content=translate("common.browse"),
                         icon=ft.Icons.FOLDER_OPEN,
                         on_click=browse_image,
                         bgcolor=theme.BUTTON,
@@ -381,8 +389,12 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=cancel,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
                 import_button,
             ],
@@ -398,7 +410,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             )
 
             refresh()
-            notify("Previous Cutscene restored successfully.")
+            notify(translate("images_images_cutscenes.previous_cutscene_restored_successfully"))
 
         except Exception as exc:
             show_error(str(exc))
@@ -423,28 +435,30 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
             page.pop_dialog()
             refresh()
-            notify("Default Cutscene restored successfully.")
+            notify(translate("images_images_cutscenes.default_cutscene_restored_successfully"))
 
         dialog = ft.AlertDialog(
             modal=True,
+            bgcolor=theme.PANEL,
             title=ft.Text(
-                "Restore Default Cutscene?",
+                translate("images_images_cutscenes.restore_default_cutscene"),
                 color=theme.TEXT,
             ),
             content=ft.Text(
-                f"This will replace {asset['label']} with "
-                "the original template image.\n\n"
-                "The current image will be preserved as "
-                "the previous version when possible.",
+                translate("common.this_will_replace_label_with_the", label=asset['label']),
                 color=theme.TEXT,
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=cancel,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
                 ft.Button(
-                    content="Restore Default",
+                    content=translate("common.restore_default"),
                     bgcolor=theme.DANGER,
                     color=theme.DANGER_TEXT,
                     on_click=confirm,
@@ -459,13 +473,13 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         file_picker = ft.FilePicker()
 
         label = (
-            "Extra Michael"
+            translate("images_images_cutscenes.extra_michael")
             if extra_type == "extramichael"
-            else "Extra Vanny"
+            else translate("images_images_cutscenes.extra_vanny")
         )
 
         selected_file = ft.Text(
-            "No image selected.",
+            translate("common.no_image_selected"),
             color=theme.MUTED,
             size=13,
             selectable=True,
@@ -492,7 +506,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
             try:
                 files = await file_picker.pick_files(
-                    dialog_title=f"Select {label}",
+                    dialog_title=translate("common.select_label", label=label),
                     allow_multiple=False,
                     file_type=ft.FilePickerFileType.CUSTOM,
                     allowed_extensions=["png"],
@@ -505,16 +519,14 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
                 if not file.path:
                     show_error(
-                        "The selected file has no local path. "
-                        "Please use the desktop application."
+                        translate("common.the_selected_file_has_no_local")
                     )
                     return
 
                 selected_path = Path(file.path)
 
                 selected_file.value = (
-                    f"Selected: {file.name}\n"
-                    f"{selected_path}"
+                    translate("common.selected_name_selected_path", name=file.name, selected_path=selected_path)
                 )
 
                 update_add_button(True)
@@ -524,7 +536,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         def confirm(e):
             if selected_path is None:
-                show_error("Please select a PNG image first.")
+                show_error(translate("common.please_select_a_png_image_first"))
                 return
 
             try:
@@ -540,7 +552,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
             page.pop_dialog()
             refresh()
-            notify(f"{label} added successfully.")
+            notify(translate("images_images_cutscenes.label_added_successfully", label=label))
 
         def cancel(e):
             page.pop_dialog()
@@ -548,7 +560,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         add_button = ft.Button(
             content=ft.Text(
-                "Add Image",
+                translate("images_images_cutscenes.add_image"),
                 color=theme.DISABLED_TEXT,
                 weight=ft.FontWeight.W_500,
             ),
@@ -560,8 +572,9 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         dialog = ft.AlertDialog(
             modal=True,
+            bgcolor=theme.PANEL,
             title=ft.Text(
-                f"Add {label}",
+                translate("images_images_cutscenes.add_label", label=label),
                 color=theme.TEXT,
             ),
             content=ft.Column(
@@ -569,12 +582,11 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 spacing=15,
                 controls=[
                     ft.Text(
-                        "Select a PNG image to add to your project.\n\n"
-                        "Required resolution: 640 x 256px.",
+                        translate("images_images_cutscenes.select_a_png_image_to_add"),
                         color=theme.TEXT,
                     ),
                     ft.Button(
-                        content="Browse...",
+                        content=translate("common.browse"),
                         icon=ft.Icons.FOLDER_OPEN,
                         on_click=browse_image,
                         bgcolor=theme.BUTTON,
@@ -585,8 +597,12 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=cancel,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
                 add_button,
             ],
@@ -599,7 +615,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
         file_picker = ft.FilePicker()
 
         selected_file = ft.Text(
-            "No image selected.",
+            translate("common.no_image_selected"),
             color=theme.MUTED,
             size=13,
             selectable=True,
@@ -626,7 +642,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
             try:
                 files = await file_picker.pick_files(
-                    dialog_title=f"Replace {asset['label']}",
+                    dialog_title=translate("images_images_cutscenes.replace_label", label=asset['label']),
                     allow_multiple=False,
                     file_type=ft.FilePickerFileType.CUSTOM,
                     allowed_extensions=["png"],
@@ -639,16 +655,17 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
                 if not file.path:
                     show_error(
-                        "The selected file has no local path. "
-                        "Please use the desktop application."
+                        translate("common.the_selected_file_has_no_local")
                     )
                     return
 
                 selected_path = Path(file.path)
 
                 selected_file.value = (
-                    f"Selected: {file.name}\n"
-                    f"{selected_path}"
+                    translate("common.selected_name_selected_path", 
+                            name=file.name, 
+                            selected_path=selected_path
+                        )
                 )
 
                 update_import_button(True)
@@ -658,7 +675,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         def confirm(e):
             if selected_path is None:
-                show_error("Please select a PNG image first.")
+                show_error(translate("common.please_select_a_png_image_first"))
                 return
 
             try:
@@ -674,7 +691,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
             page.pop_dialog()
             refresh()
-            notify("Extra replaced successfully.")
+            notify(translate("images_images_cutscenes.extra_replaced_successfully"))
 
         def cancel(e):
             page.pop_dialog()
@@ -682,7 +699,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         import_button = ft.Button(
             content=ft.Text(
-                "Replace Image",
+                translate("images_images_cutscenes.replace_image"),
                 color=theme.DISABLED_TEXT,
                 weight=ft.FontWeight.W_500,
             ),
@@ -694,8 +711,9 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
         dialog = ft.AlertDialog(
             modal=True,
+            bgcolor=theme.PANEL,
             title=ft.Text(
-                f"Replace {asset['label']}",
+                translate("images_images_cutscenes.replace_label", label=asset['label']),
                 color=theme.TEXT,
             ),
             content=ft.Column(
@@ -703,14 +721,11 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 spacing=15,
                 controls=[
                     ft.Text(
-                        "Select a new PNG image.\n\n"
-                        "Required resolution: 640 x 256px.\n"
-                        "The current image will be saved as "
-                        "the previous version.",
+                        translate("images_images_cutscenes.select_a_new_png_image_required"),
                         color=theme.TEXT,
                     ),
                     ft.Button(
-                        content="Browse...",
+                        content=translate("common.browse"),
                         icon=ft.Icons.FOLDER_OPEN,
                         on_click=browse_image,
                         bgcolor=theme.BUTTON,
@@ -721,8 +736,12 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=cancel,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
                 import_button,
             ],
@@ -738,7 +757,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             )
 
             refresh()
-            notify("Previous Extra restored successfully.")
+            notify(translate("images_images_cutscenes.previous_extra_restored_successfully"))
 
         except Exception as exc:
             show_error(str(exc))
@@ -762,28 +781,30 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
             page.pop_dialog()
             refresh()
-            notify("Extra removed successfully.")
+            notify(translate("images_images_cutscenes.extra_removed_successfully"))
 
         dialog = ft.AlertDialog(
             modal=True,
+            bgcolor=theme.PANEL,
             title=ft.Text(
-                "Remove Extra?",
+                translate("images_images_cutscenes.remove_extra"),
                 color=theme.TEXT,
             ),
             content=ft.Text(
-                f"Are you sure you want to remove "
-                f"{asset['filename']}?\n\n"
-                "This will permanently remove the image "
-                "and its previous-version backup.",
+                translate("images_images_cutscenes.are_you_sure_you_want_to", filename=asset['filename']),
                 color=theme.TEXT,
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=cancel,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
                 ft.Button(
-                    content="Remove Image",
+                    content=translate("images_images_cutscenes.remove_image"),
                     bgcolor=theme.DANGER,
                     color=theme.DANGER_TEXT,
                     on_click=confirm,
@@ -817,9 +838,9 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             )
 
         background_text = (
-            f"Background: {asset['background']}"
+            translate("common.background_background", background=asset['background'])
             if asset["background"]
-            else "No background"
+            else translate("images_images_cutscenes.no_background")
         )
 
         return ft.Container(
@@ -846,14 +867,16 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                     ),
 
                     ft.Text(
-                        "Available" if exists else "Missing",
+                        translate("common.available") if exists else translate("common.missing"),
                         color=theme.AVAILABLE if exists else theme.MISSING,
                         size=12,
                     ),
 
                     ft.Text(
-                        f"Resolution: {asset['width']} x "
-                        f"{asset['height']}px",
+                        translate("images_images_cutscenes.resolution_width_x_height_px", 
+                                width=asset['width'], 
+                                height=asset['height']
+                            ),
                         color=theme.MUTED,
                         size=12,
                     ),
@@ -875,7 +898,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                 *(
                                     [
                                         ft.Button(
-                                            content="Preview",
+                                            content=translate("common.preview"),
                                             on_click=lambda e, a=asset: preview_cutscene(a),
                                             disabled=not exists,
                                             bgcolor=theme.BUTTON if exists else theme.DISABLED_BUTTON,
@@ -888,7 +911,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                 ),
 
                                 ft.Button(
-                                    content="Import Image",
+                                    content=translate("common.import_image"),
                                     on_click=lambda e, a=asset: open_import_dialog(a),
                                     bgcolor=theme.BUTTON,
                                     color=theme.TEXT,
@@ -901,7 +924,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
                                 ft.Button(
                                     content=ft.Text(
-                                        "Restore Previous",
+                                        translate("common.restore_previous"),
                                         color=theme.TEXT if has_backup else theme.DISABLED_TEXT,
                                         weight=ft.FontWeight.W_500,
                                     ),
@@ -917,7 +940,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                 ),
 
                                 ft.Button(
-                                    content="Restore Default",
+                                    content=translate("common.restore_default"),
                                     on_click=lambda e, a=asset: restore_asset(a),
                                     bgcolor=theme.DANGER,
                                     color=theme.DANGER_TEXT,
@@ -983,7 +1006,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
                     # resolution
                     ft.Text(
-                        "Resolution: 640 x 256px",
+                        translate("images_images_cutscenes.resolution_640_x_256px"),
                         color=theme.MUTED,
                         size=12,
                     ),
@@ -998,7 +1021,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                             controls=[
                                 ft.Button(
-                                    content="Replace Image",
+                                    content=translate("images_images_cutscenes.replace_image"),
                                     on_click=lambda e, a=asset:
                                         open_import_extra_dialog(a),
                                     bgcolor=theme.BUTTON,
@@ -1008,7 +1031,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
 
                                 ft.Button(
                                     content=ft.Text(
-                                        "Restore Previous",
+                                        translate("common.restore_previous"),
                                         color=(
                                             theme.TEXT if has_backup
                                             else theme.DISABLED_TEXT
@@ -1030,7 +1053,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                 ),
 
                                 ft.Button(
-                                    content="Remove Image",
+                                    content=translate("images_images_cutscenes.remove_image"),
                                     on_click=lambda e, a=asset:
                                         remove_extra(a),
                                     bgcolor=theme.DANGER,
@@ -1079,7 +1102,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
                     ft.Text(
-                        "Extra",
+                        translate("images_images_cutscenes.extra"),
                         size=22,
                         weight=ft.FontWeight.BOLD,
                         color=theme.TEXT,
@@ -1088,8 +1111,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             ),
 
             ft.Text(
-                "Manage custom Michael and Vanny images. "
-                "You can add as many as you want.",
+                translate("images_images_cutscenes.manage_custom_michael_and_vanny_images"),
                 color=theme.MUTED,
                 size=14,
             ),
@@ -1099,7 +1121,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 wrap=True,
                 controls=[
                     ft.Button(
-                        content="Add Extra Michael",
+                        content=translate("images_images_cutscenes.add_extra_michael"),
                         icon=ft.Icons.ADD,
                         on_click=lambda e:
                             open_add_extra_dialog("extramichael"),
@@ -1108,7 +1130,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                     ),
 
                     ft.Button(
-                        content="Add Extra Vanny",
+                        content=translate("images_images_cutscenes.add_extra_vanny"),
                         icon=ft.Icons.ADD,
                         on_click=lambda e:
                             open_add_extra_dialog("extravanny"),
@@ -1138,7 +1160,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                             color=theme.MUTED,
                         ),
                         ft.Text(
-                            "No extra images yet.",
+                            translate("images_images_cutscenes.no_extra_images_yet"),
                             color=theme.MUTED,
                             size=14,
                         ),
@@ -1156,14 +1178,14 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
-                        title("Cutscenes", 30),
+                        title(translate("common.cutscenes"), 30),
 
                         ft.Row(
                             spacing=10,
                             controls=[
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
-                                    tooltip="Documentation",
+                                    tooltip=translate("common.documentation"),
                                     icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
@@ -1172,7 +1194,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                 ),
 
                                 action_button(
-                                    "Back to Images",
+                                    translate("common.back_to_images"),
                                     back_to_images,
                                 ),
                             ],
@@ -1181,7 +1203,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 ),
 
                 ft.Text(
-                    "Manage your guard's cutscene images.",
+                    translate("common.manage_your_guard_s_cutscene_images"),
                     color=theme.MUTED,
                     size=14,
                 ),
@@ -1189,7 +1211,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                 ft.Divider(color=theme.BUTTON),
 
                 ft.Text(
-                    "Cutscenes",
+                    translate("common.cutscenes"),
                     size=22,
                     weight=ft.FontWeight.BOLD,
                     color=theme.TEXT,

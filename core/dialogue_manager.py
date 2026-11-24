@@ -5,6 +5,7 @@ from typing import Any
 import hashlib
 
 from core.dialogue_commands import KNOWN_COMMANDS, KNOWN_FUNCTIONS
+from core.localization_manager import translate
 
 LEGACY_FILES = {
     "opening_dialogue.txt": "opening_legacy",
@@ -167,7 +168,7 @@ def parse_blocks(entries, issues, location="DIALOGUE"):
             make_issue(
                 "error",
                 location,
-                "Expected an array of dialogue entries.",
+                translate("dialogue_manager.expected_an_array_of_dialogue_entries"),
             )
         )
         return blocks
@@ -180,7 +181,7 @@ def parse_blocks(entries, issues, location="DIALOGUE"):
                 make_issue(
                     "warning",
                     current,
-                    "Unrecognized dialogue entry structure.",
+                    translate("dialogue_manager.unrecognized_dialogue_entry_structure"),
                 )
             )
 
@@ -196,7 +197,7 @@ def parse_blocks(entries, issues, location="DIALOGUE"):
                 make_issue(
                     "warning",
                     current,
-                    "Entry does not start with a string.",
+                    translate("dialogue_manager.entry_does_not_start_with_a"),
                 )
             )
 
@@ -219,7 +220,7 @@ def parse_blocks(entries, issues, location="DIALOGUE"):
                     make_issue(
                         "warning",
                         current,
-                        "Dialogue should contain text and speaker.",
+                        translate("dialogue_manager.dialogue_should_contain_text_and_speaker"),
                     )
                 )
 
@@ -255,7 +256,7 @@ def parse_blocks(entries, issues, location="DIALOGUE"):
                     make_issue(
                         "error",
                         current,
-                        "Invalid _split structure.",
+                        translate("dialogue_manager.invalid_split_structure"),
                     )
                 )
 
@@ -278,7 +279,7 @@ def parse_blocks(entries, issues, location="DIALOGUE"):
                     make_issue(
                         "error",
                         current,
-                        "_func requires an array of functions.",
+                        translate("common.func_requires_an_array_of_functions"),
                     )
                 )
             else:
@@ -296,7 +297,7 @@ def parse_blocks(entries, issues, location="DIALOGUE"):
                             make_issue(
                                 "warning",
                                 function_location,
-                                "Unrecognized function structure.",
+                                translate("dialogue_manager.unrecognized_function_structure"),
                             )
                         )
                         continue
@@ -306,7 +307,7 @@ def parse_blocks(entries, issues, location="DIALOGUE"):
                             make_issue(
                                 "warning",
                                 function_location,
-                                f"Unknown function: {function[0]}",
+                                translate("dialogue_manager.unknown_function_value", value=function[0]),
                             )
                         )
 
@@ -325,7 +326,7 @@ def parse_blocks(entries, issues, location="DIALOGUE"):
                 make_issue(
                     "warning",
                     current,
-                    f"Unknown command: {first}",
+                    translate("dialogue_manager.unknown_command_first", first=first),
                 )
             )
 
@@ -344,7 +345,7 @@ def load_dialogue(project_path, file_path):
 
     if not path.is_relative_to(root):
         raise ValueError(
-            "Dialogue file must be inside the project folder."
+            translate("dialogue_manager.dialogue_file_must_be_inside_the")
         )
 
     relative = path.relative_to(root)
@@ -373,7 +374,7 @@ def load_dialogue(project_path, file_path):
         document.issues.append(
             make_issue(
                 "error",
-                f"Line {error.lineno}, column {error.colno}",
+                translate("dialogue_manager.line_lineno_column_colno", lineno=error.lineno, colno=error.colno),
                 error.msg,
             )
         )
@@ -384,7 +385,7 @@ def load_dialogue(project_path, file_path):
             make_issue(
                 "error",
                 "root",
-                "Expected a JSON object.",
+                translate("dialogue_manager.expected_a_json_object"),
             )
         )
         return document
@@ -412,7 +413,7 @@ def load_dialogue(project_path, file_path):
                 make_issue(
                     "warning",
                     "GENERIC",
-                    "Receive dialogue should include a GENERIC fallback.",
+                    translate("dialogue_manager.receive_dialogue_should_include_a_generic"),
                 )
             )
 
@@ -425,7 +426,7 @@ def load_dialogue(project_path, file_path):
             make_issue(
                 "error",
                 "DIALOGUE",
-                "Missing DIALOGUE field.",
+                translate("common.missing_dialogue_field"),
             )
         )
         return document
@@ -438,7 +439,7 @@ def load_dialogue(project_path, file_path):
                 make_issue(
                     "error",
                     "DIALOGUE",
-                    "Legacy dialogue must be an array.",
+                    translate("common.legacy_dialogue_must_be_an_array"),
                 )
             )
             return document
@@ -453,7 +454,7 @@ def load_dialogue(project_path, file_path):
                     make_issue(
                         "warning",
                         f"DIALOGUE[{index}]",
-                        "Expected a legacy dialogue string.",
+                        translate("dialogue_manager.expected_a_legacy_dialogue_string"),
                     )
                 )
 

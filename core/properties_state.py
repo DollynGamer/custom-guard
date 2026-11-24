@@ -5,6 +5,7 @@ import os
 import tempfile
 
 from pathlib import Path
+from core.localization_manager import translate
 
 
 STATE_VERSION = 1
@@ -42,24 +43,24 @@ def load_properties_state(project_path, filename=STATE_FILENAME):
 
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(
-            f"Could not read properties state: {exc}"
+            translate("properties_state.could_not_read_properties_state_exc", exc=exc)
         ) from exc
 
     if not isinstance(state, dict):
-        raise ValueError("Invalid properties state format.")
+        raise ValueError(translate("properties_state.invalid_properties_state_format"))
 
     properties = state.get("properties", {})
     disabled_properties = state.get("disabled_properties", [])
     disabled_fld = state.get("disabled_fld_parameters", [])
 
     if not isinstance(properties, dict):
-        raise ValueError("Invalid properties state data.")
+        raise ValueError(translate("properties_state.invalid_properties_state_data"))
 
     if not isinstance(disabled_properties, list):
-        raise ValueError("Invalid disabled properties list.")
+        raise ValueError(translate("properties_state.invalid_disabled_properties_list"))
 
     if not isinstance(disabled_fld, list):
-        raise ValueError("Invalid disabled FLD parameters list.")
+        raise ValueError(translate("properties_state.invalid_disabled_fld_parameters_list"))
 
     return {
         "version": STATE_VERSION,

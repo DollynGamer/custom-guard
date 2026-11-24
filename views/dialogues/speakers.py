@@ -1,5 +1,6 @@
 from core.character_manager import get_character, get_character_icon
 from core.project_info import get_guard_name, get_guard_icon_path
+from core.localization_manager import translate
 
 
 def resolve_speaker_info(speaker, project_path):
@@ -10,7 +11,7 @@ def resolve_speaker_info(speaker, project_path):
         return {
             "display_name": "",
             "icon_path": None,
-            "description": "Narration",
+            "description": translate("common.narration"),
             "show_nameplate": False,
         }
 
@@ -29,7 +30,7 @@ def resolve_speaker_info(speaker, project_path):
         return {
             "display_name": guard_name,
             "icon_path": guard_icon,
-            "description": "Your custom guard",
+            "description": translate("dialogues_speakers.your_custom_guard"),
             "show_nameplate": True,
         }
 
@@ -47,7 +48,7 @@ def resolve_speaker_info(speaker, project_path):
         description = f"{canonical_name} · {origin}"
 
         if is_alias:
-            description += f" · Alias: {raw_name}"
+            description += translate("dialogues_speakers.alias_raw_name", raw_name=raw_name)
 
         return {
             # keep the original name for the game preview
@@ -61,6 +62,6 @@ def resolve_speaker_info(speaker, project_path):
     return {
         "display_name": raw_name,
         "icon_path": get_character_icon(raw_name),
-        "description": "Unregistered character · Default icon",
+        "description": translate("dialogues_speakers.unregistered_character_default_icon"),
         "show_nameplate": True,
     }

@@ -8,9 +8,10 @@ STATE_FILE = APP_ROOT / "data" / "documentation_state.json"
 
 
 class DocumentationManager:
-    def __init__(self):
+    def __init__(self, language="en"):
         self.docs_root = DOCS_ROOT
         self.state_file = STATE_FILE
+        self.language = language
         self.state = self._load_state()
 
     def _load_state(self):
@@ -42,21 +43,27 @@ class DocumentationManager:
             )
 
     def get_documents(self):
-        # returns all Markdown files found in docs/
-        # the identifier for each document is its relative path
-        # without the .md extension
         documents = []
 
         if not self.docs_root.exists():
             return documents
 
-        for path in sorted(self.docs_root.rglob("*.md")):
+        suffix = f".{self.language}.md"
+
+        for path in sorted(self.docs_root.rglob(f"*{suffix}")):
             relative_path = path.relative_to(self.docs_root)
-            doc_id = relative_path.with_suffix("").as_posix()
+
+            doc_id = relative_path.name.removesuffix(suffix)
+
+            if len(relative_path.parts) > 1:
+                doc_id = (
+                    Path(*relative_path.parts[:-1], doc_id)
+                    .as_posix()
+                )
 
             documents.append({
                 "id": doc_id,
-                "title": self._title_from_path(path),
+                "title": self._title_from_path(Path(doc_id)),
                 "category": relative_path.parts[0]
                 if len(relative_path.parts) > 1 else "general",
                 "path": path,
@@ -64,23 +71,10 @@ class DocumentationManager:
 
         return documents
 
-    @staticmethod
-    def _title_from_path(path):
-        name = path.stem.replace("_", " ").replace("-", " ")
-        return name.title()
-
     def get_document(self, doc_id):
-        # loads a document by its identifier
-        relative_path = Path(f"{doc_id}.md")
-        path = (self.docs_root / relative_path).resolve()
+        path = self._get_document_path(doc_id)
 
-        # prevents a path outside the docs folder from being loaded
-        try:
-            path.relative_to(self.docs_root.resolve())
-        except ValueError:
-            return None
-
-        if not path.is_file():
+        if path is None or not path.is_file():
             return None
 
         try:
@@ -90,10 +84,15 @@ class DocumentationManager:
 
         return {
             "id": doc_id,
-            "title": self._title_from_path(path),
+            "title": self._title_from_path(Path(doc_id)),
             "path": path,
             "content": content,
         }
+
+    @staticmethod
+    def _title_from_path(path):
+        name = path.stem.replace("_", " ").replace("-", " ")
+        return name.title()
 
     def has_viewed(self, doc_id):
         return bool(self.state.get("viewed", {}).get(doc_id, False))
@@ -110,11 +109,9 @@ class DocumentationManager:
         ]
 
     def resolve_document_link(self, current_doc_id, target):
-        # resolves relative links between markdown documents
-        # example:
-        # [Audio](audio.md)
-        # [Getting started](../general/getting_started.md)
-        if not target or target.startswith(("http://", "https://", "app://")):
+        if not target or target.startswith(
+            ("http://", "https://", "app://")
+        ):
             return None
 
         target_path = target.split("#", 1)[0]
@@ -122,11 +119,19 @@ class DocumentationManager:
         if not target_path:
             return current_doc_id
 
-        current_file = self.docs_root / f"{current_doc_id}.md"
-        resolved = (current_file.parent / target_path).resolve()
+        current_file = self._get_document_path(current_doc_id)
+
+        if current_file is None:
+            return None
+
+        resolved = (
+            current_file.parent / target_path
+        ).resolve()
 
         try:
-            relative = resolved.relative_to(self.docs_root.resolve())
+            relative = resolved.relative_to(
+                self.docs_root.resolve()
+            )
         except ValueError:
             return None
 
@@ -134,6 +139,12 @@ class DocumentationManager:
             return None
 
         doc_id = relative.with_suffix("").as_posix()
+
+        # Remove the language suffix from the link target
+        suffix = f".{self.language}"
+
+        if doc_id.endswith(suffix):
+            doc_id = doc_id[:-len(suffix)]
 
         if self.get_document(doc_id):
             return doc_id
@@ -154,3 +165,14 @@ class DocumentationManager:
             return resolved
 
         return None
+
+    def _get_document_path(self, doc_id):
+        relative_path = Path(f"{doc_id}.{self.language}.md")
+        path = (self.docs_root / relative_path).resolve()
+
+        try:
+            path.relative_to(self.docs_root.resolve())
+        except ValueError:
+            return None
+
+        return path

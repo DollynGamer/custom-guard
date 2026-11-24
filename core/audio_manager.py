@@ -70,8 +70,11 @@ class AudioManager:
         self._notify_change()
 
     def _handle_complete(self, e):
-        self.position = 0.0
-        self._notify_change()
+        if self.loop_current:
+            return
+
+        if self.current_index == len(self.tracks) - 1:
+            self.page.run_task(self.play_track, 0)
 
     def _handle_error(self, e):
         self.is_playing = False
@@ -128,6 +131,15 @@ class AudioManager:
             return
 
         if index < 0 or index >= len(self.tracks):
+            return
+
+        if index == self.current_index:
+            await self.video.seek(ft.Duration(milliseconds=0))
+            self.position = 0.0
+
+            await self.video.play()
+            self.is_playing = True
+            self._notify_change()
             return
 
         self.current_index = index
@@ -208,7 +220,7 @@ class AudioManager:
 
         for step in range(1, steps + 1):
             if generation != self._fade_generation:
-                return
+                return False
 
             progress = step / steps
 
@@ -222,6 +234,7 @@ class AudioManager:
 
             await asyncio.sleep(interval)
 
+        return True
 
     def cancel_fade(self):
         self._fade_generation += 1

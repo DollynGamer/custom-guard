@@ -6,6 +6,7 @@ import flet as ft
 import json
 
 from core.dialogue_commands import COMMAND_DEFINITIONS, get_function_definition
+from core.localization_manager import translate
 from components.dialogue_preview import PREVIEW_WIDTH
 from views.dialogues.restrictions import (
     command_restriction_message,
@@ -29,7 +30,7 @@ def make_parameter_field(ctx, block, index, parameter):
 
     parameter_name = parameter.get(
         "name",
-        f"Parameter {index + 1}",
+        translate("dialogues_block_cards.parameter_value", value=index + 1),
     )
 
     # choice parameter
@@ -88,7 +89,7 @@ def make_parameter_field(ctx, block, index, parameter):
 
     else:
         return ft.Text(
-            f"Unsupported parameter type: {parameter_type}",
+            translate("dialogues_block_cards.unsupported_parameter_type_parameter_type", parameter_type=parameter_type),
             color=theme.ERROR,
             size=11,
         )
@@ -113,7 +114,7 @@ def make_command_editor(ctx, block):
 
     controls = [
         ft.Text(
-            "Command Parameters",
+            translate("dialogues_block_cards.command_parameters"),
             color=theme.ACCENT,
             size=12,
             weight=ft.FontWeight.BOLD,
@@ -132,11 +133,11 @@ def make_command_editor(ctx, block):
             alignment=ft.MainAxisAlignment.END,
             controls=[
                 ft.Button(
-                    content=ft.Text("Cancel"),
+                    content=ft.Text(translate("common.cancel")),
                     on_click=lambda e: ctx.cancel_editing(),
                 ),
                 ft.Button(
-                    content=ft.Text("Done"),
+                    content=ft.Text(translate("dialogues_block_cards.done")),
                     on_click=lambda e: ctx.save_editing(),
                 ),
             ],
@@ -224,28 +225,28 @@ def make_split_editor(ctx, block):
         ft.Divider(color=theme.BORDER),
 
         ft.Text(
-            "Split Condition",
+            translate("dialogues_block_cards.split_condition"),
             color=theme.ACCENT,
             size=12,
             weight=ft.FontWeight.BOLD,
         ),
 
         ft.Text(
-            "Global Scope",
+            translate("dialogues_block_cards.global_scope"),
             color=theme.TEXT,
             size=12,
         ),
         global_field,
 
         ft.Text(
-            "Data Name",
+            translate("dialogues_block_cards.data_name"),
             color=theme.TEXT,
             size=12,
         ),
         name_field,
 
         ft.Text(
-            "Value To Compare (JSON)",
+            translate("dialogues_block_cards.value_to_compare_json"),
             color=theme.TEXT,
             size=12,
         ),
@@ -255,11 +256,11 @@ def make_split_editor(ctx, block):
             alignment=ft.MainAxisAlignment.END,
             controls=[
                 ft.Button(
-                    content="Cancel",
+                    content=translate("common.cancel"),
                     on_click=lambda e: ctx.cancel_editing(),
                 ),
                 ft.Button(
-                    content="Done",
+                    content=translate("dialogues_block_cards.done"),
                     on_click=lambda e: ctx.save_editing(),
                 ),
             ],
@@ -278,7 +279,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
 
     parameter_name = parameter.get(
         "name",
-        f"Parameter {index + 1}",
+        translate("dialogues_block_cards.parameter_value", value=index + 1),
     )
 
     if parameter_type == "list":
@@ -292,7 +293,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
         for item_index, item in enumerate(items):
             item_name = item.get(
                 "name",
-                f"Item {item_index + 1}",
+                translate("dialogues_block_cards.item_value", value=item_index + 1),
             )
 
             item_type = item.get("type", "string")
@@ -380,7 +381,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
             else:
                 list_controls.append(
                     ft.Text(
-                        f"Unsupported list item type: {item_type}",
+                        translate("dialogues_block_cards.unsupported_list_item_type_item_type", item_type=item_type),
                         color=theme.ERROR,
                         size=11,
                     )
@@ -433,7 +434,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
                 ),
             border_color=theme.BORDER,
             filled=True,
-            bgcolor=theme.TEXTFIELD_BACKGROUND,
+            bgcolor=theme.EXTFIELD_BACKGROUND,
             fill_color=theme.TEXTFIELD_BACKGROUND,
             menu_style=ft.MenuStyle(
                 bgcolor=theme.TEXTFIELD_BACKGROUND,
@@ -494,7 +495,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
 
     else:
         return ft.Text(
-            f"Unsupported parameter type: {parameter_type}",
+            translate("dialogues_block_cards.unsupported_parameter_type_parameter_type", parameter_type=parameter_type),
             color=theme.ERROR,
             size=11,
         )
@@ -577,7 +578,7 @@ def make_function_editor(ctx, function):
 
     controls = [
         ft.Text(
-            "Function Parameters",
+            translate("dialogues_block_cards.function_parameters"),
             color=theme.ACCENT,
             size=12,
             weight=ft.FontWeight.BOLD,
@@ -599,11 +600,11 @@ def make_function_editor(ctx, function):
             alignment=ft.MainAxisAlignment.END,
             controls=[
                 ft.Button(
-                    content="Cancel",
+                    content=translate("common.cancel"),
                     on_click=lambda e: ctx.cancel_function_editing(),
                 ),
                 ft.Button(
-                    content="Done",
+                    content=translate("dialogues_block_cards.done"),
                     on_click=lambda e: ctx.save_function_editing(),
                 ),
             ],
@@ -646,20 +647,20 @@ def make_block_card(ctx, block, index, depth=0):
     speaker_field_width = dialogue_field_width - 58
 
     if block.kind == "dialogue":
-        heading = f"{index}. Dialogue"
-        speaker = block.speaker or "Narration"
+        heading = translate("dialogues_block_cards.index_dialogue", index=index)
+        speaker = block.speaker or translate("common.narration")
         description = f"{speaker}: {block.text}"
 
     elif block.kind == "legacy_dialogue":
-        heading = f"{index}. Legacy Dialogue"
+        heading = translate("dialogues_block_cards.index_legacy_dialogue", index=index)
         description = block.text
 
     elif block.kind == "split":
-        heading = f"{index}. _split"
-        description = f"Conditions: {short_value(block.arguments)}"
+        heading = translate("dialogues_block_cards.index_split", index=index)
+        description = translate("dialogues_block_cards.conditions_short_value", short_value=short_value(block.arguments))
 
     elif block.kind == "function":
-        heading = f"{index}. _func"
+        heading = translate("dialogues_block_cards.index_func", index=index)
         description = short_value([
             function.source
             for function in block.functions
@@ -670,7 +671,7 @@ def make_block_card(ctx, block, index, depth=0):
         description = short_value(block.arguments)
 
     else:
-        heading = f"{index}. Unknown Block"
+        heading = translate("dialogues_block_cards.index_unknown_block", index=index)
         description = short_value(block.source)
 
 
@@ -746,7 +747,7 @@ def make_block_card(ctx, block, index, depth=0):
 
             children.extend([
                 ft.Text(
-                    "Speaker",
+                    translate("dialogues_block_cards.speaker"),
                     color=theme.TEXT,
                     size=12,
                     weight=ft.FontWeight.BOLD,
@@ -790,7 +791,7 @@ def make_block_card(ctx, block, index, depth=0):
         if block.kind in ("dialogue", "legacy_dialogue"):
             children.extend([
                 ft.Text(
-                    "Dialogue Text",
+                    translate("dialogues_block_cards.dialogue_text"),
                     color=theme.TEXT,
                     size=12,
                     weight=ft.FontWeight.BOLD,
@@ -811,11 +812,11 @@ def make_block_card(ctx, block, index, depth=0):
                     alignment=ft.MainAxisAlignment.END,
                     controls=[
                         ft.Button(
-                            content=ft.Text("Cancel"),
+                            content=ft.Text(translate("common.cancel")),
                             on_click=lambda e: ctx.cancel_editing(),
                         ),
                         ft.Button(
-                            content=ft.Text("Done"),
+                            content=ft.Text(translate("dialogues_block_cards.done")),
                             on_click=lambda e: ctx.save_editing(),
                         ),
                     ],
@@ -843,7 +844,7 @@ def make_block_card(ctx, block, index, depth=0):
                             ft.Icons.EDIT,
                             size=14,
                         ),
-                        ft.Text("Editing" if is_editing else "Edit"),
+                        ft.Text(translate("dialogues_block_cards.editing") if is_editing else translate("dialogues_block_cards.edit")),
                     ],
                 ),
                 disabled=is_editing or state.editing_block is not None,
@@ -865,7 +866,7 @@ def make_block_card(ctx, block, index, depth=0):
                                     ft.Icons.EDIT,
                                     size=14,
                                 ),
-                                ft.Text("Edit"),
+                                ft.Text(translate("dialogues_block_cards.edit")),
                             ],
                         ),
                         disabled=state.editing_block is not None,
@@ -883,7 +884,7 @@ def make_block_card(ctx, block, index, depth=0):
                                 ft.Icons.DELETE_OUTLINE,
                                 size=14,
                             ),
-                            ft.Text("Remove"),
+                            ft.Text(translate("common.remove")),
                         ],
                     ),
                     bgcolor=theme.DANGER,
@@ -892,9 +893,9 @@ def make_block_card(ctx, block, index, depth=0):
                     on_click=lambda e, item=block:
                         ctx.remove_block(
                             item,
-                            "Remove Split",
-                            "Are you sure you want to remove this split?",
-                            "Split removed from draft.",
+                            translate("dialogues_block_cards.remove_split"),
+                            translate("dialogues_block_cards.are_you_sure_you_want_to"),
+                            translate("dialogues_block_cards.split_removed_from_draft"),
                         ),
                 )
             )
@@ -916,7 +917,7 @@ def make_block_card(ctx, block, index, depth=0):
                                 ft.Icons.DELETE_OUTLINE,
                                 size=14,
                             ),
-                            ft.Text("Remove"),
+                            ft.Text(translate("common.remove")),
                         ],
                     ),
                     bgcolor=theme.DANGER,
@@ -964,16 +965,16 @@ def make_block_card(ctx, block, index, depth=0):
                             size=20,
                         ),
                         ft.Text(
-                            "Collapse Function"
+                            translate("dialogues_block_cards.collapse_function")
                             if is_expanded
-                            else "Expand Function",
+                            else translate("dialogues_block_cards.expand_function"),
                             color=theme.ACCENT,
                             weight=ft.FontWeight.BOLD,
                             size=12,
                         ),
                         ft.Container(expand=True),
                         ft.Text(
-                            f"Functions: {function_count}",
+                            translate("dialogues_block_cards.functions_function_count", function_count=function_count),
                             color=theme.MUTED,
                             size=11,
                         ),
@@ -1014,7 +1015,7 @@ def make_block_card(ctx, block, index, depth=0):
                     warning_color = theme.AVAILABLE
                 else:
                     function_title = (
-                        function.name or "Unknown Function"
+                        function.name or translate("dialogues_block_cards.unknown_function")
                     )
                     function_description = short_value(
                         function.source
@@ -1046,7 +1047,7 @@ def make_block_card(ctx, block, index, depth=0):
                         icon=ft.Icons.EDIT,
                         icon_color=theme.ACCENT,
                         icon_size=18,
-                        tooltip="Edit Function",
+                        tooltip=translate("dialogues_block_cards.edit_function"),
                         disabled=(
                             state.editing_block is not None
                             or state.editing_function is not None
@@ -1056,12 +1057,12 @@ def make_block_card(ctx, block, index, depth=0):
                     )
                 else:
                     warning_tooltip = (
-                        "Known Function — No Parameters"
+                        translate("dialogues_block_cards.known_function_no_parameters")
                         if function.known and not function_has_parameters
                         else (
-                            "Function cannot be edited"
+                            translate("dialogues_block_cards.function_cannot_be_edited")
                             if function.known
-                            else "Unknown Function"
+                            else translate("dialogues_block_cards.unknown_function")
                         )
                     )
 
@@ -1073,9 +1074,9 @@ def make_block_card(ctx, block, index, depth=0):
                         on_click=lambda e, item=function:
                             ctx.show_restriction_notice(
                                 (
-                                    "Function cannot be edited"
+                                    translate("dialogues_block_cards.function_cannot_be_edited")
                                     if item.known
-                                    else "Unknown Function"
+                                    else translate("dialogues_block_cards.unknown_function")
                                 ),
                                 function_restriction_message(item),
                             ),
@@ -1085,7 +1086,7 @@ def make_block_card(ctx, block, index, depth=0):
                     icon=ft.Icons.DELETE_OUTLINE,
                     icon_color=theme.DANGER,
                     icon_size=18,
-                    tooltip="Remove Function",
+                    tooltip=translate("common.remove_function"),
                     disabled=(
                         state.editing_block is not None
                         or state.editing_function is not None
@@ -1146,7 +1147,7 @@ def make_block_card(ctx, block, index, depth=0):
 
             children.append(
                 ft.Text(
-                    "Functions",
+                    translate("dialogues_block_cards.functions"),
                     color=theme.ACCENT,
                     size=12,
                     weight=ft.FontWeight.BOLD,
@@ -1181,7 +1182,7 @@ def make_block_card(ctx, block, index, depth=0):
             else:
                 children.append(
                     ft.Text(
-                        "No functions added yet.",
+                        translate("dialogues_block_cards.no_functions_added_yet"),
                         color=theme.MUTED,
                         size=11,
                     )
@@ -1200,7 +1201,7 @@ def make_block_card(ctx, block, index, depth=0):
                                     ft.Icons.ADD,
                                     size=14,
                                 ),
-                                ft.Text("Add Function"),
+                                ft.Text(translate("common.add_function")),
                             ],
                         ),
                         disabled=(
@@ -1218,7 +1219,7 @@ def make_block_card(ctx, block, index, depth=0):
                                     ft.Icons.DELETE_OUTLINE,
                                     size=14,
                                 ),
-                                ft.Text("Remove"),
+                                ft.Text(translate("common.remove")),
                             ],
                         ),
                         bgcolor=theme.DANGER,
@@ -1230,9 +1231,9 @@ def make_block_card(ctx, block, index, depth=0):
                         on_click=lambda e, item=block:
                             ctx.remove_block(
                                 item,
-                                "Remove _func",
-                                "Are you sure you want to remove this _func and all its functions?",
-                                "_func removed from draft.",
+                                translate("dialogues_block_cards.remove_func"),
+                                translate("dialogues_block_cards.are_you_sure_you_want_to_remove"),
+                                translate("dialogues_block_cards.func_removed_from_draft"),
                             ),
                     ),
                 ],
@@ -1267,14 +1268,14 @@ def make_block_card(ctx, block, index, depth=0):
                             size=20,
                         ),
                         ft.Text(
-                            "Collapse Split" if is_expanded else "Expand Split",
+                            translate("dialogues_block_cards.collapse_split") if is_expanded else translate("dialogues_block_cards.expand_split"),
                             color=theme.ACCENT,
                             weight=ft.FontWeight.BOLD,
                             size=12,
                         ),
                         ft.Container(expand=True),
                         ft.Text(
-                            f"Equal: {equal_count} · Different: {different_count}",
+                            translate("dialogues_block_cards.equal_equal_count_different_different_count", equal_count=equal_count, different_count=different_count),
                             color=theme.MUTED,
                             size=11,
                         ),
@@ -1285,8 +1286,8 @@ def make_block_card(ctx, block, index, depth=0):
 
         if is_expanded:
             for branch_name, branch in (
-                ("Equal Branch", block.equal_branch),
-                ("Different Branch", block.different_branch),
+                (translate("common.equal_branch"), block.equal_branch),
+                (translate("common.different_branch"), block.different_branch),
             ):
                 children.append(
                     ft.Text(
@@ -1338,7 +1339,7 @@ def make_block_card(ctx, block, index, depth=0):
                                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 controls=[
                                     ft.Text(
-                                        "Empty branch",
+                                        translate("dialogues_block_cards.empty_branch"),
                                         color=theme.MUTED,
                                         size=11,
                                     ),
@@ -1350,7 +1351,7 @@ def make_block_card(ctx, block, index, depth=0):
                                                     ft.Icons.ADD,
                                                     size=14,
                                                 ),
-                                                ft.Text("Add Dialogue"),
+                                                ft.Text(translate("common.add_dialogue")),
                                             ],
                                         ),
                                         on_click=lambda e, target=branch:
@@ -1371,7 +1372,7 @@ def make_block_card(ctx, block, index, depth=0):
                             size=14,
                         ),
                         ft.Text(
-                            "Editing" if is_editing else "Edit"
+                            translate("dialogues_block_cards.editing") if is_editing else translate("dialogues_block_cards.edit")
                         ),
                     ],
                 ),
@@ -1390,7 +1391,7 @@ def make_block_card(ctx, block, index, depth=0):
                             ft.Icons.DELETE_OUTLINE,
                             size=14,
                         ),
-                        ft.Text("Remove"),
+                        ft.Text(translate("common.remove")),
                     ],
                 ),
                 bgcolor=theme.DANGER,
@@ -1399,9 +1400,9 @@ def make_block_card(ctx, block, index, depth=0):
                 on_click=lambda e, item=block:
                     ctx.remove_block(
                         item,
-                        "Remove Split",
-                        "Are you sure you want to remove this split?",
-                        "Split removed from draft.",
+                        translate("dialogues_block_cards.remove_split"),
+                        translate("dialogues_block_cards.are_you_sure_you_want_to"),
+                        translate("dialogues_block_cards.split_removed_from_draft"),
                     ),
             ),
         ]
@@ -1434,17 +1435,15 @@ def make_block_card(ctx, block, index, depth=0):
 
         if not is_editable:
             notice_title = (
-                "Command cannot be edited"
+                translate("dialogues_block_cards.command_cannot_be_edited")
                 if block.kind == "command"
-                else "Block cannot be edited"
+                else translate("dialogues_block_cards.block_cannot_be_edited")
             )
             notice_message = (
                 command_restriction_message(block)
                 if block.kind == "command"
                 else (
-                    "This block is not a documented dialogue entry. "
-                    "Its original data is preserved and cannot be edited. "
-                    "You can still reorder or remove it."
+                    translate("dialogues_block_cards.this_block_is_not_a_documented")
                 )
             )
             warning_color = (
@@ -1454,9 +1453,9 @@ def make_block_card(ctx, block, index, depth=0):
             )
 
             warning_tooltip = (
-                "Known Command — No Parameters"
+                translate("dialogues_block_cards.known_command_no_parameters")
                 if command_is_known and not command_has_parameters
-                else "Why this block cannot be edited"
+                else translate("dialogues_block_cards.why_this_block_cannot_be_edited")
             )
 
             actions.append(
@@ -1481,7 +1480,7 @@ def make_block_card(ctx, block, index, depth=0):
                                 size=14,
                             ),
                             ft.Text(
-                                "Editing" if is_editing else "Edit"
+                                translate("dialogues_block_cards.editing") if is_editing else translate("dialogues_block_cards.edit")
                             ),
                         ],
                     ),
@@ -1494,9 +1493,9 @@ def make_block_card(ctx, block, index, depth=0):
         if block.kind == "unknown":
             remove_action = lambda e, item=block: ctx.remove_block(
                 item,
-                "Remove Block",
-                "Are you sure you want to remove this unrecognized block?",
-                "Block removed from draft.",
+                translate("dialogues_block_cards.remove_block"),
+                translate("dialogues_block_cards.are_you_sure_you_want_to_remove_this"),
+                translate("dialogues_block_cards.block_removed_from_draft"),
             )
         else:
             remove_action = lambda e, item=block: ctx.remove_command(item)
@@ -1510,7 +1509,7 @@ def make_block_card(ctx, block, index, depth=0):
                             ft.Icons.DELETE_OUTLINE,
                             size=14,
                         ),
-                        ft.Text("Remove"),
+                        ft.Text(translate("common.remove")),
                     ],
                 ),
                 bgcolor=theme.DANGER,
@@ -1565,12 +1564,12 @@ def calculate_blocks_height(ctx, blocks, depth=0):
 
         if block.kind == "dialogue":
             description = (
-                f"{block.speaker or 'Narration'}: {block.text}"
+                f"{block.speaker or translate("common.narration")}: {block.text}"
             )
         elif block.kind == "legacy_dialogue":
             description = block.text
         elif block.kind == "split":
-            description = f"Conditions: {short_value(block.arguments)}"
+            description = translate("dialogues_block_cards.conditions_short_value", short_value=short_value(block.arguments))
         elif block.kind == "function":
             description = ""
         elif block.kind == "command":

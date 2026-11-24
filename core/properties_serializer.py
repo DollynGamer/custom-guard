@@ -8,6 +8,7 @@ from pathlib import Path
 
 from core.properties_parser import PropertiesDocument
 from core.backup_manager import register_backup
+from core.localization_manager import translate
 
 
 class PropertiesSerializeError(Exception):
@@ -29,12 +30,12 @@ def serialize_properties(
 
     if not isinstance(document, PropertiesDocument):
         raise TypeError(
-            "document must be a PropertiesDocument instance"
+            translate("properties_serializer.document_must_be_a_propertiesdocument_instance")
         )
 
     if not isinstance(document.data, dict):
         raise PropertiesSerializeError(
-            "Properties data must be a dictionary"
+            translate("properties_serializer.properties_data_must_be_a_dictionary")
         )
 
     output = {}
@@ -63,7 +64,7 @@ def serialize_properties(
 
     except (TypeError, ValueError) as exc:
         raise PropertiesSerializeError(
-            f"Could not serialize properties: {exc}"
+            translate("properties_serializer.could_not_serialize_properties_exc", exc=exc)
         ) from exc
 
 
@@ -105,7 +106,7 @@ def _create_properties_backup(
 
         if temporary_path.read_bytes() != source_bytes:
             raise PropertiesSerializeError(
-                "Properties backup verification failed."
+                translate("properties_serializer.properties_backup_verification_failed")
             )
 
         os.replace(temporary_path, backup_path)
@@ -146,12 +147,12 @@ def save_properties_file(
 
     if path.is_symlink():
         raise PropertiesSerializeError(
-            "Symbolic-link properties files are not supported."
+            translate("properties_serializer.symbolic_link_properties_files_are_not")
         )
 
     if not path.is_file():
         raise PropertiesSerializeError(
-            "Properties file does not exist."
+            translate("properties_serializer.properties_file_does_not_exist")
         )
 
     content = serialize_properties(
@@ -173,8 +174,7 @@ def save_properties_file(
             and current_hash != expected_current_sha256
         ):
             raise PropertiesConflictError(
-                "The properties file was modified externally. "
-                "Reload it before saving."
+                translate("properties_serializer.the_properties_file_was_modified_externally")
             )
 
         # no changes to the actual file: no backup is necessary
@@ -199,7 +199,7 @@ def save_properties_file(
 
             if temporary_path.read_bytes() != output_bytes:
                 raise PropertiesSerializeError(
-                    "Temporary properties file verification failed."
+                    translate("properties_serializer.temporary_properties_file_verification_failed")
                 )
 
             # preserve the current version before replacing it
@@ -212,13 +212,12 @@ def save_properties_file(
             # check again before replacing the source
             if path.read_bytes() != source_bytes:
                 raise PropertiesConflictError(
-                    "The properties file changed while saving. "
-                    "The backup has been preserved."
+                    translate("properties_serializer.the_properties_file_changed_while_saving")
                 )
 
             if path.is_symlink():
                 raise PropertiesConflictError(
-                    "Properties file became a symbolic link."
+                    translate("properties_serializer.properties_file_became_a_symbolic_link")
                 )
 
             os.replace(temporary_path, path)
@@ -226,7 +225,7 @@ def save_properties_file(
 
             if path.read_bytes() != output_bytes:
                 raise PropertiesSerializeError(
-                    "Saved properties verification failed."
+                    translate("properties_serializer.saved_properties_verification_failed")
                 )
 
         finally:
@@ -241,5 +240,5 @@ def save_properties_file(
 
     except (OSError, ValueError) as exc:
         raise PropertiesSerializeError(
-            f"Could not save properties file: {exc}"
+            translate("properties_serializer.could_not_save_properties_file_exc", exc=exc)
         ) from exc

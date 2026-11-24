@@ -11,6 +11,7 @@ from core.dialogue_manager import load_dialogue, remove_trailing_commas
 from core.dialogue_serializer import serialize_document
 from core.dialogue_validator import validate_document_data
 from core.project_info import get_guard_name
+from core.localization_manager import translate
 
 
 class DialogueSaveError(Exception):
@@ -24,7 +25,7 @@ class DialogueConflictError(DialogueSaveError):
 class DialogueValidationError(DialogueSaveError):
     def __init__(self, issues):
         self.issues = issues
-        super().__init__("Dialogue validation failed.")
+        super().__init__(translate("dialogue_save_manager.dialogue_validation_failed"))
 
 
 @dataclass
@@ -45,12 +46,12 @@ def _safe_source_path(project_path, file_path):
 
     if not source.is_relative_to(root):
         raise DialogueSaveError(
-            "Dialogue file must be inside the project."
+            translate("dialogue_save_manager.dialogue_file_must_be_inside_the")
         )
 
     if source.is_symlink():
         raise DialogueSaveError(
-            "Symbolic-link dialogue files are not supported."
+            translate("dialogue_save_manager.symbolic_link_dialogue_files_are_not")
         )
 
     relative = source.relative_to(root)
@@ -61,17 +62,17 @@ def _safe_source_path(project_path, file_path):
 
         if current.is_symlink():
             raise DialogueSaveError(
-                "Symbolic-link parent folders are not supported."
+                translate("dialogue_save_manager.symbolic_link_parent_folders_are_not")
             )
 
     if not source.resolve().is_relative_to(root.resolve()):
         raise DialogueSaveError(
-            "Dialogue file resolves outside the project."
+            translate("dialogue_save_manager.dialogue_file_resolves_outside_the_project")
         )
 
     if not source.is_file():
         raise DialogueSaveError(
-            "Dialogue source file does not exist."
+            translate("dialogue_save_manager.dialogue_source_file_does_not_exist")
         )
 
     return source
@@ -107,7 +108,7 @@ def _create_registered_backup(project_path, source_bytes, source_path):
 
         if temporary_path.read_bytes() != source_bytes:
             raise DialogueSaveError(
-                "Backup verification failed."
+                translate("dialogue_save_manager.backup_verification_failed")
             )
 
         # replace the previous backup for this dialogue
@@ -347,12 +348,12 @@ def save_dialogue(project_path, original_document, editor_model):
 
     if editor_model.path.resolve() != source.resolve():
         raise DialogueSaveError(
-            "Editor model does not match the source file."
+            translate("dialogue_save_manager.editor_model_does_not_match_the")
         )
 
     if editor_model.category != original_document.category:
         raise DialogueSaveError(
-            "Editor category does not match the source."
+            translate("dialogue_save_manager.editor_category_does_not_match_the")
         )
 
     # read and compare the actual source content
@@ -369,8 +370,7 @@ def save_dialogue(project_path, original_document, editor_model):
         or any(char not in "0123456789abcdef" for char in expected_hash)
     ):
         raise DialogueSaveError(
-            "Missing or invalid source snapshot. "
-            "Reload the dialogue before saving."
+            translate("dialogue_save_manager.missing_or_invalid_source_snapshot_reload")
         )
 
     source_bytes = source.read_bytes()
@@ -378,8 +378,7 @@ def save_dialogue(project_path, original_document, editor_model):
 
     if current_hash != expected_hash:
         raise DialogueConflictError(
-            "The source file was modified externally. "
-            "Reload it before saving."
+            translate("dialogue_save_manager.the_source_file_was_modified_externally")
         )
 
     try:
@@ -391,7 +390,7 @@ def save_dialogue(project_path, original_document, editor_model):
         )
     except (ValueError, TypeError, AttributeError) as error:
         raise DialogueSaveError(
-            f"Serialization failed: {error}"
+            translate("dialogue_save_manager.serialization_failed_error", error=error)
         ) from error
 
     # no structural change, preserve original formatting
@@ -415,7 +414,7 @@ def save_dialogue(project_path, original_document, editor_model):
         output_bytes = _encode_document(reconstructed)
     except (TypeError, ValueError) as error:
         raise DialogueSaveError(
-            f"JSON encoding failed: {error}"
+            translate("dialogue_save_manager.json_encoding_failed_error", error=error)
         ) from error
 
     # verify generated JSON before creating any backup
@@ -425,18 +424,18 @@ def save_dialogue(project_path, original_document, editor_model):
         )
     except (ValueError, UnicodeError) as error:
         raise DialogueSaveError(
-            f"Generated JSON verification failed: {error}"
+            translate("dialogue_save_manager.generated_json_verification_failed_error", error=error)
         ) from error
 
     if decoded != reconstructed:
         raise DialogueSaveError(
-            "Generated JSON differs from editor data."
+            translate("dialogue_save_manager.generated_json_differs_from_editor_data")
         )
 
     # check again before preparing the replacement
     if source.read_bytes() != source_bytes:
         raise DialogueConflictError(
-            "Source changed while preparing the save."
+            translate("dialogue_save_manager.source_changed_while_preparing_the_save")
         )
 
     temporary_path = None
@@ -460,7 +459,7 @@ def save_dialogue(project_path, original_document, editor_model):
 
         if temporary_path.read_bytes() != output_bytes:
             raise DialogueSaveError(
-                "Temporary file verification failed."
+                translate("dialogue_save_manager.temporary_file_verification_failed")
             )
 
         # the original must be backed up and registered before it can be replaced
@@ -472,13 +471,12 @@ def save_dialogue(project_path, original_document, editor_model):
 
         if source.read_bytes() != source_bytes:
             raise DialogueConflictError(
-                "Source changed before replacement. "
-                "The backup has been preserved."
+                translate("dialogue_save_manager.source_changed_before_replacement_the_backup")
             )
 
         if source.is_symlink():
             raise DialogueConflictError(
-                "Source became a symbolic link."
+                translate("common.source_became_a_symbolic_link")
             )
 
         os.replace(temporary_path, source)
@@ -487,8 +485,7 @@ def save_dialogue(project_path, original_document, editor_model):
         # verify the saved bytes and reload through the existing dialogue manager
         if source.read_bytes() != output_bytes:
             raise DialogueSaveError(
-                "Saved file verification failed. "
-                "The registered backup is available."
+                translate("dialogue_save_manager.saved_file_verification_failed_the_registered")
             )
 
         saved_document = load_dialogue(root, source)
@@ -498,8 +495,7 @@ def save_dialogue(project_path, original_document, editor_model):
             or saved_document.data != reconstructed
         ):
             raise DialogueSaveError(
-                "Saved dialogue failed reload verification. "
-                "The registered backup is available."
+                translate("dialogue_save_manager.saved_dialogue_failed_reload_verification_the")
             )
 
         return DialogueSaveResult(
@@ -551,14 +547,12 @@ def restore_previous_dialogue(project_path, original_document):
         or len(expected_hash) != 64
     ):
         raise DialogueSaveError(
-            "Missing or invalid source snapshot. "
-            "Reload the dialogue before restoring."
+            translate("dialogue_save_manager.missing_or_invalid_source_snapshot_reload_the")
         )
 
     if _hash_bytes(source.read_bytes()) != expected_hash:
         raise DialogueConflictError(
-            "The source file was modified externally. "
-            "Reload it before restoring."
+            translate("dialogue_save_manager.the_source_file_was_modified_externally_reload")
         )
 
     backup = get_registered_backup_for_source(
@@ -568,7 +562,7 @@ def restore_previous_dialogue(project_path, original_document):
 
     if backup is None:
         raise DialogueSaveError(
-            "No previous version is available."
+            translate("common.no_previous_version_is_available")
         )
 
     try:
@@ -606,7 +600,7 @@ def restore_previous_dialogue(project_path, original_document):
 
         if not restored_document.valid:
             raise DialogueSaveError(
-                "Restored dialogue failed validation."
+                translate("dialogue_save_manager.restored_dialogue_failed_validation")
             )
 
         return DialogueSaveResult(
@@ -627,7 +621,7 @@ def restore_previous_dialogue(project_path, original_document):
         UnicodeDecodeError,
     ) as error:
         raise DialogueSaveError(
-            f"Dialogue restoration failed: {error}"
+            translate("dialogue_save_manager.dialogue_restoration_failed_error", error=error)
         ) from error
 
 

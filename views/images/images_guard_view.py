@@ -16,6 +16,7 @@ from core.asset_manager import (
 
 from core.project_manager import TEMPLATE_PATH
 from core.backup_manager import get_asset_backup
+from core.localization_manager import translate
 import theme
 
 def show_guard_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
@@ -57,7 +58,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
         file_picker = ft.FilePicker()
 
         selected_file = ft.Text(
-            "No image selected.",
+            translate("common.no_image_selected"),
             color=theme.MUTED,
             size=13,
             selectable=True,
@@ -68,7 +69,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
 
             try:
                 files = await file_picker.pick_files(
-                    dialog_title=f"Select {definition.label}",
+                    dialog_title=translate("common.select_label", label=definition.label),
                     allow_multiple=False,
                     file_type=ft.FilePickerFileType.CUSTOM,
                     allowed_extensions=["png"],
@@ -82,16 +83,14 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
 
                 if not file.path:
                     show_error(
-                        "The selected file has no local path. "
-                        "Please use the desktop application."
+                        translate("common.the_selected_file_has_no_local")
                     )
                     return
 
                 selected_path = Path(file.path)
 
                 selected_file.value = (
-                    f"Selected: {file.name}\n"
-                    f"{selected_path}"
+                    translate("common.selected_name_selected_path", name=file.name, selected_path=selected_path)
                 )
 
                 import_button.disabled = False
@@ -106,7 +105,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
 
         def confirm(e):
             if selected_path is None:
-                show_error("Please select a PNG image first.")
+                show_error(translate("common.please_select_a_png_image_first"))
                 return
 
             try:
@@ -122,7 +121,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
 
             page.pop_dialog()
             refresh()
-            notify("Image imported successfully.")
+            notify(translate("images_images_guard.image_imported_successfully"))
 
         def cancel(e):
             page.pop_dialog()
@@ -130,7 +129,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
 
         import_button = ft.Button(
             content=ft.Text(
-                "Import Image",
+                translate("common.import_image"),
                 color=theme.DISABLED_TEXT,
                 weight=ft.FontWeight.W_500,
             ),
@@ -142,8 +141,9 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
 
         dialog = ft.AlertDialog(
             modal=True,
+            bgcolor=theme.PANEL,
             title=ft.Text(
-                f"Import {definition.label}",
+                translate("common.import_label", label=definition.label),
                 color=theme.TEXT,
             ),
             content=ft.Column(
@@ -151,13 +151,12 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                 spacing=15,
                 controls=[
                     ft.Text(
-                        "Select a PNG image to replace "
-                        "the current asset.",
+                        translate("images_images_guard.select_a_png_image_to_replace"),
                         color=theme.TEXT,
                     ),
 
                     ft.Button(
-                        content="Browse...",
+                        content=translate("common.browse"),
                         icon=ft.Icons.FOLDER_OPEN,
                         on_click=browse_image,
                         bgcolor=theme.BUTTON,
@@ -169,8 +168,12 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=cancel,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
                 import_button,
             ],
@@ -189,7 +192,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
             )
 
             refresh()
-            notify("Previous image restored successfully.")
+            notify(translate("images_images_guard.previous_image_restored_successfully"))
 
         except Exception as exc:
             show_error(str(exc))
@@ -216,28 +219,30 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
 
             page.pop_dialog()
             refresh()
-            notify("Default image restored successfully.")
+            notify(translate("images_images_guard.default_image_restored_successfully"))
 
         dialog = ft.AlertDialog(
             modal=True,
+            bgcolor=theme.PANEL,
             title=ft.Text(
-                "Restore Default Image?",
+                translate("images_images_guard.restore_default_image"),
                 color=theme.TEXT,
             ),
             content=ft.Text(
-                f"This will replace {definition.label} with "
-                "the original template image.\n\n"
-                "The current image will be preserved as "
-                "the previous version when possible.",
+                translate("common.this_will_replace_label_with_the", label=definition.label),
                 color=theme.TEXT,
             ),
             actions=[
                 ft.TextButton(
-                    "Cancel",
+                    translate("common.cancel"),
                     on_click=cancel,
+                    style=ft.ButtonStyle(
+                        bgcolor=theme.BUTTON,
+                        color=theme.TEXT,
+                    ),
                 ),
                 ft.Button(
-                    content="Restore Default",
+                    content=translate("common.restore_default"),
                     bgcolor=theme.DANGER,
                     color=theme.DANGER_TEXT,
                     on_click=confirm,
@@ -274,10 +279,10 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
             )
 
         if definition.width is None:
-            resolution = "Any resolution"
+            resolution = translate("images_images_guard.any_resolution")
         else:
             resolution = (
-                f"{definition.width} x {definition.height}px"
+                translate("images_images_guard.width_x_height_px", width=definition.width, height=definition.height)
             )
 
         return ft.Container(
@@ -303,9 +308,9 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                     ),
 
                     ft.Text(
-                        "Required"
+                        translate("images_images_guard.required")
                         if definition.required
-                        else "Optional",
+                        else translate("common.optional"),
                         color=theme.ACCENT
                         if definition.required
                         else theme.MUTED,
@@ -313,7 +318,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                     ),
 
                     ft.Text(
-                        "Available" if exists else "Missing",
+                        translate("common.available") if exists else translate("common.missing"),
                         color=theme.AVAILABLE if exists else theme.MISSING,
                         size=12,
                     ),
@@ -329,7 +334,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                         spacing=8,
                         controls=[
                             ft.Button(
-                                content="Import Image",
+                                content=translate("common.import_image"),
                                 on_click=lambda e, d=definition:
                                     open_import_dialog(d),
                                 bgcolor=theme.BUTTON,
@@ -339,7 +344,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
 
                             ft.Button(
                                 content=ft.Text(
-                                    "Restore Previous",
+                                    translate("common.restore_previous"),
                                     color=theme.TEXT if has_backup else theme.DISABLED_TEXT,
                                     weight=ft.FontWeight.W_500,
                                 ),
@@ -352,7 +357,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                             ),
 
                             ft.Button(
-                                content="Restore Default",
+                                content=translate("common.restore_default"),
                                 on_click=lambda e, d=definition:
                                     restore_asset(d),
                                 bgcolor=theme.DANGER,
@@ -389,14 +394,14 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                 ft.Row(
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
-                        title("Guard Images", 30),
+                        title(translate("images_images_guard.guard_images"), 30),
 
                         ft.Row(
                             spacing=10,
                             controls=[
                                 ft.IconButton(
                                     icon=ft.Icons.MENU_BOOK,
-                                    tooltip="Documentation",
+                                    tooltip=translate("common.documentation"),
                                     icon_color=theme.ACCENT,
                                     on_click=lambda e: (
                                         show_documentation()
@@ -405,7 +410,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                                 ),
 
                                 action_button(
-                                    "Back to Images",
+                                    translate("common.back_to_images"),
                                     back_to_images,
                                 ),
                             ],
@@ -414,7 +419,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                 ),
 
                 ft.Text(
-                    "Manage your guard's visual assets.",
+                    translate("common.manage_your_guard_s_visual_assets"),
                     color=theme.MUTED,
                     size=14,
                 ),

@@ -5,6 +5,7 @@ from flet_color_pickers import ColorPicker, PaletteType
 from components.common import title, action_button
 from core.theme_manager import COLOR_NAMES, save_custom_theme, update_custom_theme, list_custom_themes, apply_theme_file
 from core.app_settings_manager import load_app_settings, update_app_setting
+from core.localization_manager import translate
 import theme
 
 
@@ -28,7 +29,7 @@ def show_theme_editor(page: ft.Page, show_app_settings, theme_name=None):
     color_rows = {}
 
     name_field = ft.TextField(
-        label="Theme name",
+        label=translate("theme_editor.theme_name"),
         label_style=ft.TextStyle(
             color=theme.MUTED,
         ),
@@ -75,7 +76,7 @@ def show_theme_editor(page: ft.Page, show_app_settings, theme_name=None):
         dialog = ft.AlertDialog(
             modal=True,
             bgcolor=theme.BACKGROUND,
-            title=ft.Text(f"Choose {name}"),
+            title=ft.Text(translate("theme_editor.choose_name", name=name)),
             content=ft.Container(
                 width=520,
                 height=280,
@@ -91,13 +92,13 @@ def show_theme_editor(page: ft.Page, show_app_settings, theme_name=None):
             ),
             actions=[
                 ft.Button(
-                    content="Cancel",
+                    content=translate("common.cancel"),
                     bgcolor=theme.BUTTON,
                     color=theme.TEXT,
                     on_click=lambda e: page.pop_dialog(),
                 ),
                 ft.Button(
-                    content="Save",
+                    content=translate("common.save"),
                     bgcolor=theme.BUTTON,
                     color=theme.TEXT,
                     on_click=save_color,
@@ -134,7 +135,7 @@ def show_theme_editor(page: ft.Page, show_app_settings, theme_name=None):
 
         picker_button = ft.IconButton(
             icon=ft.Icons.COLORIZE,
-            tooltip="Choose color",
+            tooltip=translate("theme_editor.choose_color"),
             icon_color=theme.ACCENT,
             on_click=lambda e: open_color_picker(name),
         )
@@ -199,13 +200,13 @@ def show_theme_editor(page: ft.Page, show_app_settings, theme_name=None):
             error_dialog = ft.AlertDialog(
                 modal=True,
                 bgcolor=theme.BACKGROUND,
-                title=ft.Text("Unable to save theme"),
+                title=ft.Text(translate("theme_editor.unable_to_save_theme")),
                 content=ft.Text(str(error)),
                 actions=[
                     ft.Button(
                         bgcolor=theme.BUTTON,
                         color=theme.TEXT,
-                        content="Close",
+                        content=translate("common.close"),
                         on_click=lambda e: page.pop_dialog(),
                     ),
                 ],
@@ -217,10 +218,10 @@ def show_theme_editor(page: ft.Page, show_app_settings, theme_name=None):
     header = ft.Row(
         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         controls=[
-            title("Theme Editor", 28),
+            title(translate("theme_editor.theme_editor"), 28),
 
             action_button(
-                "Back",
+                translate("common.back"),
                 lambda e: show_app_settings(),
             ),
         ],
@@ -241,7 +242,7 @@ def show_theme_editor(page: ft.Page, show_app_settings, theme_name=None):
                 header,
 
                 ft.Text(
-                    "Customize the colors of your application.",
+                    translate("theme_editor.customize_the_colors_of_your_application"),
                     color=theme.MUTED,
                 ),
 
@@ -252,7 +253,7 @@ def show_theme_editor(page: ft.Page, show_app_settings, theme_name=None):
                         name_field,
 
                         action_button(
-                            "Save Theme",
+                            translate("theme_editor.save_theme"),
                             save_theme,
                         ),
                     ],
@@ -260,7 +261,7 @@ def show_theme_editor(page: ft.Page, show_app_settings, theme_name=None):
 
                 ft.Divider(color=theme.BUTTON),
 
-                title("Available Colors", 20),
+                title(translate("theme_editor.available_colors"), 20),
 
                 *color_controls,
 

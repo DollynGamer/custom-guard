@@ -1,6 +1,7 @@
 import json
 
 from pathlib import Path
+from core.localization_manager import translate
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -11,6 +12,7 @@ DEFAULT_SETTINGS = {
     "language": "en",
     "theme": "Dark",
     "fullscreen": False,
+    "spoiler_warning_accepted": False,
 }
 
 
@@ -29,7 +31,7 @@ def load_app_settings():
             data = json.load(file)
 
         if not isinstance(data, dict):
-            raise ValueError("Invalid settings file.")
+            raise ValueError(translate("app_settings_manager.invalid_settings_file"))
 
     except (OSError, json.JSONDecodeError, ValueError):
         data = {}
@@ -44,6 +46,9 @@ def load_app_settings():
 
     if isinstance(data.get("fullscreen"), bool):
         settings["fullscreen"] = data["fullscreen"]
+
+    if isinstance(data.get("spoiler_warning_accepted"), bool):
+        settings["spoiler_warning_accepted"] = data["spoiler_warning_accepted"]
 
     return settings
 
@@ -62,7 +67,7 @@ def save_app_settings(settings):
 
 def update_app_setting(name, value):
     if name not in DEFAULT_SETTINGS:
-        raise ValueError(f"Unknown application setting: {name}")
+        raise ValueError(translate("app_settings_manager.unknown_application_setting_name", name=name))
 
     settings = load_app_settings()
     settings[name] = value

@@ -1,31 +1,27 @@
 from core.dialogue_commands import COMMAND_DEFINITIONS, get_function_definition
+from core.localization_manager import translate
 
 
 def command_restriction_message(block):
     # explain why a command block has no parameter editor
 
-    name = block.command or "Unknown command"
+    name = block.command or translate("dialogues_restrictions.unknown_command")
     definition = COMMAND_DEFINITIONS.get(block.command)
 
     if definition is None:
         return (
-            f"'{name}' is not part of the documented command set. "
-            "Its parameters cannot be edited. "
-            "The original values are kept when you save. "
-            "You can still reorder or remove this block."
+            translate("dialogues_restrictions.name_is_not_part_of_the", name=name)
         )
 
     description = definition.get("description", "").strip()
 
     if definition.get("experimental"):
         detail = (
-            f"'{name}' is recognized, but its parameters are not documented. "
-            "The editor will not change them."
+            translate("dialogues_restrictions.name_is_recognized_but_its_parameters", name=name)
         )
     else:
         detail = (
-            f"'{name}' has no editable parameters. "
-            "The original structure is preserved."
+            translate("dialogues_restrictions.name_has_no_editable_parameters_the", name=name)
         )
 
     if description:
@@ -35,16 +31,12 @@ def command_restriction_message(block):
 
 
 def function_restriction_message(function):
-    name = function.name or "Unknown function"
+    name = function.name or translate("dialogues_restrictions.unknown_function")
     definition = get_function_definition(function.name)
 
     if definition is None:
         return (
-            f"'{name}' is not recognized by the original game's "
-            "documented function set. It may have been added by an "
-            "external modification. Its original call and arguments "
-            "are preserved when you save. You can still remove or "
-            "reorder this function."
+            translate("dialogues_restrictions.name_is_not_recognized_by_the", name=name)
         )
 
     description = definition.get("description", "").strip()
@@ -54,13 +46,11 @@ def function_restriction_message(function):
         True,
     ):
         detail = (
-            f"'{name}' is recognized, but it is not available "
-            "for editing. Its original arguments are preserved."
+            translate("dialogues_restrictions.name_is_recognized_but_it_is", name=name)
         )
     else:
         detail = (
-            f"'{name}' cannot be edited. "
-            "Its original arguments are preserved."
+            translate("dialogues_restrictions.name_cannot_be_edited_its_original", name=name)
         )
 
     if description:
@@ -68,21 +58,18 @@ def function_restriction_message(function):
 
     if not definition.get("parameters"):
         detail = (
-            f"'{name}' is recognized and does not accept arguments. "
-            "There are no parameters available to edit."
+            translate("dialogues_restrictions.name_is_recognized_and_does_not", name=name)
         )
     elif definition.get("experimental") or not definition.get(
         "available_in_selector",
         True,
     ):
         detail = (
-            f"'{name}' is recognized, but it is not available "
-            "for editing. Its original arguments are preserved."
+            translate("dialogues_restrictions.name_is_recognized_but_it_is", name=name)
         )
     else:
         detail = (
-            f"'{name}' cannot be edited. "
-            "Its original arguments are preserved."
+            translate("dialogues_restrictions.name_cannot_be_edited_its_original", name=name)
         )
 
     return detail

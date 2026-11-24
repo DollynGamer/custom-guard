@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Any
+from core.localization_manager import translate
 
 
 @dataclass
@@ -110,20 +111,20 @@ def get_preview_dialogues(conversation):
             # traverse conditional branch blocks recursively
             if block.kind == "split":
                 args_repr = ", ".join(str(arg) for arg in getattr(block, "arguments", []))
-                split_text = f"Split: {args_repr}" if args_repr else "Split"
+                split_text = translate("dialogue_navigation.split_args_repr", args_repr=args_repr) if args_repr else translate("dialogue_navigation.split")
 
                 if hasattr(block, "equal_branch") and block.equal_branch:
                     process_blocks(
                         block.equal_branch,
                         current_split_label=split_text,
-                        current_branch_label="Equal Branch",
+                        current_branch_label=translate("common.equal_branch"),
                     )
 
                 if hasattr(block, "different_branch") and block.different_branch:
                     process_blocks(
                         block.different_branch,
                         current_split_label=split_text,
-                        current_branch_label="Different Branch",
+                        current_branch_label=translate("common.different_branch"),
                     )
 
                 # reset pending commands after split branches

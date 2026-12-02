@@ -110,6 +110,8 @@ def _collect_export_files(
     clean=False,
     remove_extra_sprites=False,
     include_custom_readme=False,
+    remove_voicelines=False,
+    remove_songs=False,
 ):
     excluded_backups = _get_excluded_backups(project_path)
     files = []
@@ -125,6 +127,21 @@ def _collect_export_files(
             for directory in directories
             if directory != INTERNAL_FOLDER
         ]
+
+        if root == project_path:
+            excluded_directories = set()
+
+            if remove_voicelines:
+                excluded_directories.add("voicelines")
+
+            if remove_songs:
+                excluded_directories.add("songs")
+
+            directories[:] = [
+                directory
+                for directory in directories
+                if directory not in excluded_directories
+            ]
 
         if clean:
             directories[:] = [
@@ -201,6 +218,8 @@ def export_as_folder(
     clean=False,
     remove_extra_sprites=False,
     include_custom_readme=False,
+    remove_voicelines=False,
+    remove_songs=False,
 ):
     project_path, destination = _prepare_export(
         project_path,
@@ -212,6 +231,8 @@ def export_as_folder(
         clean=clean,
         remove_extra_sprites=remove_extra_sprites,
         include_custom_readme=include_custom_readme,
+        remove_voicelines=remove_voicelines,
+        remove_songs=remove_songs,
     )
 
     with tempfile.TemporaryDirectory(
@@ -253,6 +274,8 @@ def export_as_zip(
     clean=False,
     remove_extra_sprites=False,
     include_custom_readme=False,
+    remove_voicelines=False,
+    remove_songs=False,
 ):
     project_path, destination = _prepare_export(
         project_path,
@@ -270,6 +293,8 @@ def export_as_zip(
         clean=clean,
         remove_extra_sprites=remove_extra_sprites,
         include_custom_readme=include_custom_readme,
+        remove_voicelines=remove_voicelines,
+        remove_songs=remove_songs,
     )
 
     with tempfile.TemporaryDirectory(

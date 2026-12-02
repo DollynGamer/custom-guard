@@ -88,6 +88,10 @@ ANIMATRONICS = {
     84: "Reagent",
     85: "Ignited Freddy",
     86: "SpringBonnie",
+    87: "DJ Music Man",
+    88: "Ralph",
+    89: "Foxy.EXE",
+    90: "Endoplush",
 }
 
 GUARD_ABILITIES = {

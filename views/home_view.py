@@ -51,10 +51,11 @@ def show_home(
                         ),
                     ),
 
-                    ft.Icon(
-                        ft.Icons.SHIELD,
-                        size=35,
-                        color=theme.ACCENT,
+                    ft.Image(
+                        src="assets/icon/ucg_icon.png",
+                        width=35,
+                        height=35,
+                        fit=ft.BoxFit.CONTAIN,
                     ),
                 ],
             ),

@@ -488,6 +488,86 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
         )
 
 
+    def remove_conversation(conversation):
+        if state.selected_document is None or state.selected_model is None:
+            return
+
+        if state.editing_block is not None or state.editing_function is not None:
+            notify(
+                translate("dialogues.finish_editing_before_removing_conversation"),
+                error=True,
+            )
+            return
+
+        def confirm_remove(e):
+            page.pop_dialog()
+
+            if conversation not in state.selected_model.conversations:
+                return
+
+            was_selected = (
+                state.selected_conversation == conversation.name
+            )
+
+            state.selected_model.conversations.remove(conversation)
+
+            if was_selected:
+                state.selected_conversation = (
+                    state.selected_model.conversations[0].name
+                    if state.selected_model.conversations
+                    else None
+                )
+
+                state.selected_block = None
+                state.selected_dialogue_index = 0
+
+            render_conversations()
+            render_blocks()
+            render_preview()
+            update_navigation()
+            update_save_controls()
+
+            page.update()
+
+            notify(
+                translate(
+                    "dialogues.character_conversation_removed",
+                    name=conversation.name,
+                )
+            )
+
+        page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                bgcolor=theme.PANEL,
+                title=ft.Text(
+                    translate("dialogues.remove_character_conversation"),
+                    color=theme.TEXT,
+                ),
+                content=ft.Text(
+                    translate(
+                        "dialogues.confirm_remove_character_conversation",
+                        name=conversation.name,
+                    ),
+                    color=theme.MUTED,
+                ),
+                actions=[
+                    ft.TextButton(
+                        translate("common.cancel"),
+                        style=ft.ButtonStyle(color=theme.MUTED),
+                        on_click=lambda e: page.pop_dialog(),
+                    ),
+                    ft.Button(
+                        content=translate("common.remove"),
+                        bgcolor=theme.DANGER,
+                        color=theme.DANGER_TEXT,
+                        on_click=confirm_remove,
+                    ),
+                ],
+            )
+        )
+
+
     def show_command_selector():
         selected_command = {"value": None}
 
@@ -2352,7 +2432,26 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             )
             return
 
+        
         for conversation in state.selected_model.conversations:
+            delete_button = None
+
+            if state.selected_document.category == "bar":
+                delete_button = ft.IconButton(
+                    icon=ft.Icons.DELETE_OUTLINE,
+                    icon_color=theme.ERROR,
+                    icon_size=14,
+                    width=18,
+                    height=18,
+                    padding=0,
+                    tooltip=translate(
+                        "dialogues.remove_character_conversation"
+                    ),
+                    on_click=lambda e, item=conversation: (
+                        remove_conversation(item)
+                    ),
+                )
+
             conversation_row.controls.append(
                 make_tab(
                     conversation.name,
@@ -2360,7 +2459,11 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                     lambda e, name=conversation.name: (
                         select_conversation(name)
                     ),
-                    subtitle=translate("dialogues.count_blocks", count=len(conversation.blocks)),
+                    subtitle=translate(
+                        "dialogues.count_blocks",
+                        count=len(conversation.blocks),
+                    ),
+                    trailing=delete_button,
                 )
             )
 

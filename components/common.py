@@ -1,12 +1,30 @@
 from pathlib import Path
 
 import flet as ft
+import asyncio
 
 import theme
 
 
 def notify(page: ft.Page, message: str, error: bool = False):
-    # display notification
+
+    async def restore_focus(e):
+        field = getattr(
+            page,
+            "_last_dialogue_textfield",
+            None,
+        )
+
+        if field is None:
+            return
+
+        await asyncio.sleep(0.01)
+
+        try:
+            if field.page is not None:
+                await field.focus()
+        except RuntimeError:
+            pass
 
     page.show_dialog(
         ft.SnackBar(
@@ -30,6 +48,7 @@ def notify(page: ft.Page, message: str, error: bool = False):
             ),
             bgcolor=theme.ERROR if error else theme.PANEL,
             duration=4000,
+            on_dismiss=restore_focus,
         )
     )
 
@@ -76,16 +95,32 @@ def action_button(text: str, callback, disabled: bool = False):
     )
 
 
-def make_tab(label, selected, callback, subtitle=None):
-    controls = [
-        ft.Text(
-            label,
-            color=theme.ACCENT if selected else theme.TEXT,
-            size=13,
-            weight=ft.FontWeight.BOLD,
-            no_wrap=True,
+
+def make_tab(label, selected, callback, subtitle=None, trailing=None):
+    label_text = ft.Text(
+        label,
+        color=theme.ACCENT if selected else theme.TEXT,
+        size=13,
+        weight=ft.FontWeight.BOLD,
+        no_wrap=True,
+    )
+
+    controls = []
+
+    if trailing:
+        controls.append(
+            ft.Row(
+                spacing=8,
+                height=18,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                controls=[
+                    label_text,
+                    trailing,
+                ],
+            )
         )
-    ]
+    else:
+        controls.append(label_text)
 
     if subtitle:
         controls.append(

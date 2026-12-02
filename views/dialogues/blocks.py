@@ -36,6 +36,7 @@ def create_command_block(command):
         return EditorBlock(
             kind="function",
             source=["_func", []],
+            command="_func",
             functions=[],
             editable=False,
         )
@@ -63,17 +64,9 @@ def get_scene_actors(conversation, target_block, project_path=None):
     if conversation is None:
         return {}, None
 
-    selected_index = None
-
-    if target_block is not None:
-        for index, block in enumerate(conversation.blocks):
-            if block is target_block:
-                selected_index = index
-                break
-
     scene = build_scene_state(
         conversation.blocks,
-        selected_index=selected_index,
+        selected_block=target_block,
         project_path=project_path,
     )
 

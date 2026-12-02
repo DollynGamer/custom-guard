@@ -281,12 +281,7 @@ def execute_block(state, block):
         execute_function(state, function)
 
 
-def build_scene_state(blocks, selected_index=None, project_path=None):
-    # reconstruct the scene from the beginning up to selected_index
-    # if selected_index is None, process every top-level block
-    # conditional split branches are intentionally not executed,
-    # because their runtime conditions are not available here
-
+def build_scene_state(blocks, selected_block=None, project_path=None):
     state = SceneState(
         project_path=(
             Path(project_path).resolve()
@@ -295,22 +290,31 @@ def build_scene_state(blocks, selected_index=None, project_path=None):
         )
     )
 
-    if selected_index is None:
-        selected_index = len(blocks) - 1
+    def process_until_target(current_blocks, target):
+        for block in current_blocks:
 
-    selected_index = max(
-        -1,
-        min(selected_index, len(blocks) - 1),
-    )
+            if block is target:
+                return True
 
-    for index, block in enumerate(blocks):
-        if index > selected_index:
-            break
+            if block.kind == "function":
+                execute_block(state, block)
 
-        if block.kind == "split":
-            # do not guess which conditional branch executes
-            continue
+            elif block.kind == "split":
+                if process_until_target(block.equal_branch, target):
+                    return True
 
-        execute_block(state, block)
+                if process_until_target(block.different_branch, target):
+                    return True
+
+        return False
+
+    if selected_block is None:
+        for block in blocks:
+            if block.kind == "function":
+                execute_block(state, block)
+
+        return state
+
+    process_until_target(blocks, selected_block)
 
     return state

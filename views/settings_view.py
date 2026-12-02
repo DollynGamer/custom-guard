@@ -293,6 +293,18 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             active_color=theme.ACCENT,
         )
 
+        remove_voicelines_checkbox = ft.Checkbox(
+            label=translate("settings.remove_voicelines"),
+            value=False,
+            active_color=theme.ACCENT,
+        )
+
+        remove_songs_checkbox = ft.Checkbox(
+            label=translate("settings.remove_songs"),
+            value=False,
+            active_color=theme.ACCENT,
+        )
+
         file_picker = ft.FilePicker()
 
         selected_zip_path = None
@@ -496,6 +508,8 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                         clean=clean_export_checkbox.value,
                         remove_extra_sprites=remove_extra_sprites_checkbox.value,
                         include_custom_readme=include_custom_readme_checkbox.value,
+                        remove_voicelines=remove_voicelines_checkbox.value,
+                        remove_songs=remove_songs_checkbox.value,
                     ) or destination
 
                 else:
@@ -505,6 +519,8 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                         clean=clean_export_checkbox.value,
                         remove_extra_sprites=remove_extra_sprites_checkbox.value,
                         include_custom_readme=include_custom_readme_checkbox.value,
+                        remove_voicelines=remove_voicelines_checkbox.value,
+                        remove_songs=remove_songs_checkbox.value,
                     )
 
             except Exception as exc:
@@ -592,6 +608,22 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
 
                     ft.Text(
                         translate("settings.removes_internal_editor_documentation_and_unused"),
+                        color=theme.MUTED,
+                        size=12,
+                    ),
+
+                    remove_voicelines_checkbox,
+
+                    ft.Text(
+                        translate("settings.removes_the_voicelines_folder_from_the"),
+                        color=theme.MUTED,
+                        size=12,
+                    ),
+
+                    remove_songs_checkbox,
+
+                    ft.Text(
+                        translate("settings.removes_the_songs_folder_from_the"),
                         color=theme.MUTED,
                         size=12,
                     ),

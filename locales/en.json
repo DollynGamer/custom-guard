@@ -422,7 +422,11 @@
         "this_function_is_not_available_in": "This function is not available in the selector.",
         "unexpected_restore_error_error": "Unexpected restore error: {error}",
         "unexpected_save_error_error": "Unexpected save error: {error}",
-        "what_would_you_like_to_add": "What would you like to add?"
+        "what_would_you_like_to_add": "What would you like to add?",
+        "remove_character_conversation": "Remove Character Conversation",
+        "confirm_remove_character_conversation": "Are you sure you want to remove the conversation for {name}?",
+        "character_conversation_removed": "Conversation for {name} removed from draft.",
+        "finish_editing_before_removing_conversation": "Finish the current editing operation before removing a conversation."
     },
     "dialogues_block_cards": {
         "are_you_sure_you_want_to": "Are you sure you want to remove this split?",
@@ -858,7 +862,11 @@
         "total_size": "Total Size",
         "total_size_total_size": "Total size: {total_size}",
         "warning_do_not_enable_this_if": "Warning: Do not enable this if your Guard uses custom Extra Michael or Extra Vanny sprites. All files beginning with 'extramichael_' or 'extravanny_' will be excluded from the export.",
-        "you_will_no_longer_be_able": "You will no longer be able to use Restore Previous for these backups.\n\nCurrent images and original template files will not be deleted."
+        "you_will_no_longer_be_able": "You will no longer be able to use Restore Previous for these backups.\n\nCurrent images and original template files will not be deleted.",
+        "remove_voicelines": "Remove voicelines folder",
+        "remove_songs": "Remove songs folder",
+        "removes_the_voicelines_folder_from_the": "Removes the voicelines folder from the exported copy.",
+        "removes_the_songs_folder_from_the": "Removes the songs folder from the exported copy."
     },
     "theme": {
         "invalid_theme_color_configuration": "Invalid theme color configuration.",

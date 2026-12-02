@@ -88,7 +88,7 @@ def show_endscreen_images(page: ft.Page, project_path, open_project, notify, sho
                 import_button.disabled = False
                 import_button.bgcolor = theme.BUTTON
                 import_button.color = theme.TEXT
-                import_button.content.color = theme.EXT
+                import_button.content.color = theme.TEXT
 
                 page.update()
 

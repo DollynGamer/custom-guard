@@ -47,6 +47,8 @@ Ambos possuem 3 opções extras: "Incluir README Personalizado", "Exportação l
     - README_ForParameters.txt
     - SPOILER_README.txt
     - Image Bases (NOT USED INGAME)
+- `"Remover pasta de falas"`: Remove a pasta "**voicelines**" na sua exportação, util caso você queira manter os arquivos do template sem enviar para a versão final.
+- `"Remover pasta de músicas"`: Remove a pasta "**songs**" na sua exportação, util caso você queira manter os arquivos do template sem enviar para a versão final.
 - `"Remover sprites extras"`: Remove **TODOS** os arquivos com os nomes `extramichael_.png` e `extravanny_.png`. **NÃO** ative essa opção caso você tenha algum sprite extra personalizado.
 
 Ao exportar, evite ter duas pastas ou arquivos `.zip` com o mesmo nome. Normalmente, **Ultra Custom Guard** se recusa a exportar caso já exista um arquivo com o mesmo nome.

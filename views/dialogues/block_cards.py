@@ -75,6 +75,11 @@ def make_parameter_field(ctx, block, index, parameter):
             border_color=theme.BORDER,
             bgcolor=theme.TEXTFIELD_BACKGROUND,
             focused_border_color=theme.ACCENT,
+            on_focus=lambda e: setattr(
+                ctx.page,
+                "_last_dialogue_textfield",
+                e.control,
+            ),
             on_change=lambda e, item=block, i=index, kind=parameter_type:
                 ctx.update_edit_argument(
                     item,
@@ -194,6 +199,11 @@ def make_split_editor(ctx, block):
         border_color=theme.BORDER,
         bgcolor=theme.TEXTFIELD_BACKGROUND,
         focused_border_color=theme.ACCENT,
+        on_focus=lambda e: setattr(
+            ctx.page,
+            "_last_dialogue_textfield",
+            e.control,
+        ),
         on_change=lambda e, item=block:
             ctx.update_edit_speaker(
                 item,
@@ -213,6 +223,11 @@ def make_split_editor(ctx, block):
         border_color=theme.BORDER,
         bgcolor=theme.TEXTFIELD_BACKGROUND,
         focused_border_color=theme.ACCENT,
+        on_focus=lambda e: setattr(
+            ctx.page,
+            "_last_dialogue_textfield",
+            e.control,
+        ),
         on_change=lambda e, item=block:
             ctx.update_split_value_argument(
                 item,
@@ -360,6 +375,11 @@ def make_function_parameter_field(ctx, function, index, parameter):
                     border_color=theme.BORDER,
                     bgcolor=theme.TEXTFIELD_BACKGROUND,
                     focused_border_color=theme.ACCENT,
+                    on_focus=lambda e: setattr(
+                        ctx.page,
+                        "_last_dialogue_textfield",
+                        e.control,
+                    ),
                     on_change=lambda e, item=function,
                         parameter_i=index, item_i=item_index,
                         kind=item_type:
@@ -434,7 +454,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
                 ),
             border_color=theme.BORDER,
             filled=True,
-            bgcolor=theme.EXTFIELD_BACKGROUND,
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
             fill_color=theme.TEXTFIELD_BACKGROUND,
             menu_style=ft.MenuStyle(
                 bgcolor=theme.TEXTFIELD_BACKGROUND,
@@ -481,6 +501,11 @@ def make_function_parameter_field(ctx, function, index, parameter):
             border_color=theme.BORDER,
             bgcolor=theme.TEXTFIELD_BACKGROUND,
             focused_border_color=theme.ACCENT,
+            on_focus=lambda e: setattr(
+                ctx.page,
+                "_last_dialogue_textfield",
+                e.control,
+            ),
             on_change=lambda e, item=function, i=index, kind=parameter_type:
                 ctx.update_function_argument(
                     item,
@@ -764,6 +789,11 @@ def make_block_card(ctx, block, index, depth=0):
                                 ft.TextField(
                                     width=speaker_field_width,
                                     value=block.speaker,
+                                    on_focus=lambda e: setattr(
+                                        ctx.page,
+                                        "_last_dialogue_textfield",
+                                        e.control,
+                                    ),
                                     on_change=lambda e, item=block, icon=icon_container, label=info_label:
                                         ctx.update_edit_speaker(
                                             item,
@@ -802,6 +832,11 @@ def make_block_card(ctx, block, index, depth=0):
                     multiline=True,
                     min_lines=3,
                     max_lines=8,
+                    on_focus=lambda e: setattr(
+                        ctx.page,
+                        "_last_dialogue_textfield",
+                        e.control,
+                    ),
                     on_change=lambda e, item=block:
                         ctx.update_edit_text(item, e.control.value),
                     border_color=theme.BORDER,

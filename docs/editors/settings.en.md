@@ -47,6 +47,8 @@ Both options have 3 additional settings: "Include Custom README", "Clean Export"
     - README_ForParameters.txt
     - SPOILER_README.txt
     - Image Bases (NOT USED INGAME)
+- `"Remove voicelines folder"`: Removes the "**voicelines**" folder from your export, useful if you want to keep the template files without including them in the final version.
+- `"Remove songs folder"`: Removes the "**songs**" folder from your export, useful if you want to keep the template files without including them in the final version.
 - `"Remove Extra Sprites"`: Removes **ALL** files named `extramichael_.png` and `extravanny_.png`. **DO NOT** enable this option if you have any custom extra sprites.
 
 When exporting, avoid having two folders or `.zip` files with the same name. Normally, **Ultra Custom Guard** refuses to export if a file with the same name already exists.

@@ -43,6 +43,9 @@ async def main(page: ft.Page):
                 break
 
     page.title = translate("home.title")
+    page.window.icon = str(
+        Path(__file__).resolve().parent / "assets" / "icon" / "ucg_icon.ico"
+    )
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = theme.BACKGROUND
     page.padding = 24

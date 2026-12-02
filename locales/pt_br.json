@@ -422,7 +422,11 @@
         "this_function_is_not_available_in": "Esta função não está disponível no seletor.",
         "unexpected_restore_error_error": "Erro inesperado ao restaurar: {error}",
         "unexpected_save_error_error": "Erro inesperado ao salvar: {error}",
-        "what_would_you_like_to_add": "O que você gostaria de adicionar?"
+        "what_would_you_like_to_add": "O que você gostaria de adicionar?",
+        "remove_character_conversation": "Remover conversa do personagem",
+        "confirm_remove_character_conversation": "Tem certeza de que deseja remover a conversa de {name}?",
+        "character_conversation_removed": "Conversa de {name} removida do rascunho.",
+        "finish_editing_before_removing_conversation": "Finalize a edição atual antes de remover uma conversa."
     },
     "dialogues_block_cards": {
         "are_you_sure_you_want_to": "Tem certeza de que deseja remover esta divisão?",
@@ -858,7 +862,11 @@
         "total_size": "Tamanho Total",
         "total_size_total_size": "Tamanho total: {total_size}",
         "warning_do_not_enable_this_if": "Aviso: Não habilite esta opção se seu guarda utiliza sprites Extra Michael ou Extra Vanny personalizados. Todos os arquivos que começam com 'extramichael_' ou 'extravanny_' serão excluídos da exportação.",
-        "you_will_no_longer_be_able": "Você não poderá mais usar Restaurar Anterior para esses backups.\n\nAs imagens atuais e os arquivos originais do modelo não serão excluídos."
+        "you_will_no_longer_be_able": "Você não poderá mais usar Restaurar Anterior para esses backups.\n\nAs imagens atuais e os arquivos originais do modelo não serão excluídos.",
+        "remove_voicelines": "Remover pasta de falas",
+        "remove_songs": "Remover pasta de músicas",
+        "removes_the_voicelines_folder_from_the": "Remove a pasta de falas da cópia exportada.",
+        "removes_the_songs_folder_from_the": "Remove a pasta de músicas da cópia exportada."
     },
     "theme": {
         "invalid_theme_color_configuration": "Configuração de cores do tema inválida.",

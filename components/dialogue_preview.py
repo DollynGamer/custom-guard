@@ -5,8 +5,9 @@ from PIL import Image, ImageFont
 
 import theme
 from core.localization_manager import translate
+from core.paths import ASSETS_DIR
 
-ASSETS_ROOT = Path(__file__).resolve().parent.parent / "assets"
+ASSETS_ROOT = ASSETS_DIR
 DIALOG_PATH = ASSETS_ROOT / "dialog"
 
 TEXTBOX_MAIN = DIALOG_PATH / "TextBox_0.png"

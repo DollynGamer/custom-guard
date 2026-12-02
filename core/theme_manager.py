@@ -5,11 +5,7 @@ from pathlib import Path
 
 import theme
 from core.localization_manager import translate
-
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-THEMES_DIR = ROOT_DIR / "themes"
-CUSTOM_THEMES_DIR = THEMES_DIR / "custom"
+from core.paths import THEMES_DIR, CUSTOM_THEMES_DIR
 
 THEME_FILES = {
     "Dark": THEMES_DIR / "dark.json",

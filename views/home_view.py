@@ -3,6 +3,7 @@ import flet as ft
 
 from core.project_manager import get_recent_projects
 from core.localization_manager import translate
+from core.paths import ASSETS_DIR
 from components.common import get_image, title
 from components.project_card import project_card
 
@@ -52,7 +53,7 @@ def show_home(
                     ),
 
                     ft.Image(
-                        src="assets/icon/ucg_icon.png",
+                        src=str(ASSETS_DIR / "icon" / "ucg_icon.png"),
                         width=35,
                         height=35,
                         fit=ft.BoxFit.CONTAIN,

@@ -8,13 +8,11 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 from core.localization_manager import translate
+from core.paths import DATA_DIR, ASSETS_DIR, RECENT_PROJECTS_FILE
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-DATA_DIR = BASE_DIR / "data"
-TEMPLATE_PATH = BASE_DIR / "assets" / "templates" / "grike_template.zip"
-RECENTS_PATH = DATA_DIR / "recent_projects.json"
+TEMPLATE_PATH = ASSETS_DIR / "templates" / "grike_template.zip"
+RECENTS_PATH = RECENT_PROJECTS_FILE
 
 # core files required to identify a custom night guard
 REQUIRED_FILES = (

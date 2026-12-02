@@ -2,11 +2,9 @@ import json
 
 from pathlib import Path
 from core.localization_manager import translate
+from core.paths import DATA_DIR, APP_SETTINGS_FILE
 
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT_DIR / "data"
-SETTINGS_FILE = DATA_DIR / "app_settings.json"
+SETTINGS_FILE = APP_SETTINGS_FILE
 
 DEFAULT_SETTINGS = {
     "language": "en",

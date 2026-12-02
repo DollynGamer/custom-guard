@@ -1,11 +1,12 @@
 from dataclasses import dataclass, field
 from pathlib import Path
+
 from core.localization_manager import translate
+from core.paths import ASSETS_DIR
 
 
 POSES_DIRECTORY = (
-    Path(__file__).resolve().parent.parent
-    / "assets"
+    ASSETS_DIR
     / "characters"
     / "original"
     / "poses"

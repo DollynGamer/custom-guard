@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
 
+from core.paths import DOCS_DIR, DOCUMENTATION_STATE_FILE
 
-APP_ROOT = Path(__file__).resolve().parent.parent
-DOCS_ROOT = APP_ROOT / "docs"
-STATE_FILE = APP_ROOT / "data" / "documentation_state.json"
+DOCS_ROOT = DOCS_DIR
+STATE_FILE = DOCUMENTATION_STATE_FILE
 
 
 class DocumentationManager:

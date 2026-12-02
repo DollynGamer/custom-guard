@@ -7,6 +7,7 @@ from core.theme_manager import apply_theme_file, THEME_FILES, list_custom_themes
 from core.localization_manager import load_language, translate, get_language
 from core.audio_manager import AudioManager
 from core.playlist_manager import PlaylistManager
+from core.paths import ASSETS_DIR
 from components.common import notify as show_notification
 
 from views.home_view import show_home as render_home
@@ -44,7 +45,7 @@ async def main(page: ft.Page):
 
     page.title = translate("home.title")
     page.window.icon = str(
-        Path(__file__).resolve().parent / "assets" / "icon" / "ucg_icon.ico"
+        ASSETS_DIR / "icon" / "ucg_icon.ico"
     )
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = theme.BACKGROUND

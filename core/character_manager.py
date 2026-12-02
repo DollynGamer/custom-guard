@@ -1,10 +1,12 @@
 import json
 import re
 from pathlib import Path
+
 from core.localization_manager import translate
+from core.paths import ASSETS_DIR
 
 
-ASSETS_ROOT = Path(__file__).resolve().parent.parent / "assets"
+ASSETS_ROOT = ASSETS_DIR
 
 CHARACTERS_ROOT = ASSETS_ROOT / "characters"
 

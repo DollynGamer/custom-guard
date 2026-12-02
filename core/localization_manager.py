@@ -1,10 +1,6 @@
 import json
 
-from pathlib import Path
-
-
-ROOT_DIR = Path(__file__).resolve().parent.parent
-LOCALES_DIR = ROOT_DIR / "locales"
+from core.paths import LOCALES_DIR
 
 DEFAULT_LANGUAGE = "en"
 SUPPORTED_LANGUAGES = ("en", "pt_br")

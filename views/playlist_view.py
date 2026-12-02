@@ -41,13 +41,11 @@ def render_playlist(
     ]
 
     def get_music_path(playlist, filename):
-        if playlist.get("_is_default", False):
-            return playlist_manager.get_original_asset(
-                "musics",
-                filename,
-            )
-
-        return playlist_manager.get_custom_music_path(filename)
+        return playlist_manager.get_playlist_asset_path(
+            playlist,
+            "musics",
+            filename,
+        )
 
     selected_playlist = None
     playlist_tracks = []
@@ -744,8 +742,14 @@ def render_playlist(
         album_filename = playlist.get("album")
 
         if album_filename:
+            album_path = playlist_manager.get_playlist_asset_path(
+                playlist,
+                "albums",
+                album_filename,
+            )
+
             album_cover.content = ft.Image(
-                src=f"playlist/albums/{album_filename}",
+                src=str(album_path),
                 width=210,
                 height=210,
                 fit=ft.BoxFit.COVER,
@@ -761,8 +765,14 @@ def render_playlist(
         disc_filename = playlist.get("disc")
 
         if disc_filename:
+            disc_path = playlist_manager.get_playlist_asset_path(
+                playlist,
+                "discs",
+                disc_filename,
+            )
+
             disc.content = ft.Image(
-                src=f"playlist/discs/{disc_filename}",
+                src=str(disc_path),
                 width=190,
                 height=190,
                 fit=ft.BoxFit.COVER,

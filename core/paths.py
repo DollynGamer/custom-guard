@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 
@@ -13,23 +12,8 @@ def _get_app_root():
     if custom_root:
         return Path(custom_root).resolve()
 
-    storage_path = os.environ.get("FLET_APP_STORAGE_DATA")
-
-    if storage_path:
-        storage_parts = {
-            part.casefold()
-            for part in Path(storage_path).parts
-        }
-
-        # flet run development environment
-        if ".flet" in storage_parts:
-            return PROJECT_ROOT
-
-        # packaged application:
-        # Python files are located inside <app_root>/app/
-        return Path(__file__).resolve().parents[2]
-
-    # development: project root
+    # resources are stored alongside the Python application files,
+    # both in development and in the packaged application
     return PROJECT_ROOT
 
 

@@ -45,7 +45,7 @@ async def main(page: ft.Page):
 
     page.title = translate("home.title")
     page.window.icon = str(
-        ASSETS_DIR / "icon" / "ucg_icon.ico"
+        ASSETS_DIR / "icon_windows.ico"
     )
     page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = theme.BACKGROUND

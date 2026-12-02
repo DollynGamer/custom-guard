@@ -46,8 +46,10 @@ class PlaylistManager:
         if not CUSTOM_PLAYLISTS_FILE.exists():
             self.save_custom_playlists([])
 
-        if not DEFAULT_PLAYLISTS_FILE.exists():
-            self.save_default_playlists([])
+        if not DEFAULT_PLAYLISTS_FILE.is_file():
+            raise FileNotFoundError(
+                f"Default playlist file not found: {DEFAULT_PLAYLISTS_FILE}"
+            )
 
     @staticmethod
     def _is_uuid_filename(path):

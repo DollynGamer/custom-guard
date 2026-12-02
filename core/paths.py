@@ -55,7 +55,7 @@ CUSTOM_PLAYLISTS_FILE = (
 )
 
 DEFAULT_PLAYLISTS_FILE = (
-    PLAYLIST_DATA_DIR / "default_playlists.json"
+    ASSETS_DIR / "playlist" / "default_playlists.json"
 )
 
 CUSTOM_PLAYLIST_ASSETS_DIR = (

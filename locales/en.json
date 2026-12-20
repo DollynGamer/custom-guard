@@ -6,7 +6,9 @@
         "create": "Create New",
         "import": "Import",
         "documentation": "Documentation",
-        "settings": "Application Settings"
+        "settings": "Application Settings",
+        "app_version_update_warning": "Update available!",
+        "app_version_tooltip": "Click to open the GameBanana page"
     },
     "app_settings": {
         "title": "Application Settings",

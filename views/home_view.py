@@ -4,6 +4,7 @@ import flet as ft
 from core.project_manager import get_recent_projects
 from core.localization_manager import translate
 from core.paths import ASSETS_DIR
+from core.version_manager import APP_VERSION
 from components.common import get_image, title
 from components.project_card import project_card
 
@@ -18,6 +19,10 @@ def show_home(
     show_documentation=None,
     show_app_settings=None,
     show_playlist=None,
+    version=APP_VERSION,
+    update_available=False,
+    on_version_click=None,
+    on_version_control=None,
 ):
     # render the application home screen
 
@@ -135,6 +140,33 @@ def show_home(
             )
         )
 
+    # version indicator
+    version_text = (
+        f"{translate("home.app_version_update_warning")} (v{version})"
+        if update_available
+        else f"{translate("home.title")} v{version}"
+    )
+
+    version_label = ft.TextButton(
+        content=ft.Text(version_text),
+        on_click=on_version_click,
+        style=ft.ButtonStyle(
+            padding=ft.Padding.symmetric(
+                horizontal=12,
+                vertical=5,
+            ),
+            color=(
+                theme.ACCENT
+                if update_available
+                else theme.MUTED
+            ),
+        ),
+        tooltip=translate("home.app_version_tooltip"),
+    )
+
+    if on_version_control:
+        on_version_control(version_label)
+
     page.add(
         ft.Column(
             expand=True,
@@ -144,6 +176,13 @@ def show_home(
                 ft.Divider(color=theme.BUTTON),
                 title(translate("home.projects"), 21),
                 grid,
+
+                ft.Row(
+                    alignment=ft.MainAxisAlignment.END,
+                    controls=[
+                        version_label,
+                    ],
+                ),
             ],
         )
     )

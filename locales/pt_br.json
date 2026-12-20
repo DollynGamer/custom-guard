@@ -6,7 +6,9 @@
         "create": "Criar novo",
         "import": "Importar",
         "documentation": "Documentação",
-        "settings": "Configurações do aplicativo"
+        "settings": "Configurações do aplicativo",
+        "app_version_update_warning": "Atualização disponível!",
+        "app_version_tooltip": "Clique para abrir a página do GameBanana"
     },
     "app_settings": {
         "title": "Configurações do aplicativo",

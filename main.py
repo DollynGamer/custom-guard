@@ -8,6 +8,7 @@ from core.localization_manager import load_language, translate, get_language
 from core.audio_manager import AudioManager
 from core.playlist_manager import PlaylistManager
 from core.paths import ASSETS_DIR
+from core.version_manager import APP_VERSION, GAMEBANANA_URL, get_latest_version, is_newer_version
 from components.common import notify as show_notification
 
 from views.home_view import show_home as render_home
@@ -78,7 +79,13 @@ async def main(page: ft.Page):
     "restricted": False,
     "should_resume": False,
 }
+    
+    # application version state
+    url_launcher = ft.UrlLauncher()
+    page.services.append(url_launcher)
 
+    version_state = {"latest_version": None}
+    version_label_control = None
 
     async def change_audio_screen_state(restricted):
         if restricted:
@@ -127,8 +134,58 @@ async def main(page: ft.Page):
         page.clean()
 
 
+    def register_version_control(control):
+        nonlocal version_label_control
+        version_label_control = control
+
+    async def open_gamebanana(e):
+        await url_launcher.launch_url(GAMEBANANA_URL)
+
+    def refresh_version_label():
+        if version_label_control is None:
+            return
+
+        latest = version_state["latest_version"]
+
+        update_available = (
+            latest is not None
+            and is_newer_version(APP_VERSION, latest)
+        )
+
+        version_label_control.content = ft.Text(
+            f"{translate("home.app_version_update_warning")} (v{latest})"
+            if update_available
+            else f"{translate("home.title")} v{APP_VERSION}"
+        )
+
+        version_label_control.style = ft.ButtonStyle(
+            padding=ft.Padding.symmetric(
+                horizontal=12,
+                vertical=5,
+            ),
+            color=(
+                theme.ACCENT
+                if update_available
+                else theme.MUTED
+            ),
+        )
+
+        page.update()
+
+    async def check_for_updates():
+        latest = await get_latest_version()
+
+        if latest is None:
+            return
+
+        version_state["latest_version"] = latest
+        refresh_version_label()
+
+
     def show_home():
         set_audio_screen_state(False)
+
+        latest = version_state["latest_version"]
 
         render_home(
             page=page,
@@ -138,6 +195,13 @@ async def main(page: ft.Page):
             show_documentation=show_documentation,
             show_app_settings=show_app_settings,
             show_playlist=show_playlist,
+            version=latest or APP_VERSION,
+            update_available=(
+                latest is not None
+                and is_newer_version(APP_VERSION, latest)
+            ),
+            on_version_click=open_gamebanana,
+            on_version_control=register_version_control,
         )
 
     def accept_spoiler_warning():
@@ -398,5 +462,7 @@ async def main(page: ft.Page):
             on_continue=accept_spoiler_warning,
         )
 
+    # check for application updates in the background
+    page.run_task(check_for_updates)
 
 ft.run(main)

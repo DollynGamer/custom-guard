@@ -357,6 +357,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         )
 
         invalid_fields.clear()
+        music_loop_cache.clear()
 
         dirty = bool(dirty_documents)
 
@@ -694,7 +695,7 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
             )
 
         
-        if value_type in ("integer", "number", "string"):
+        if definition_type in ("integer", "number", "string"):
             definition = get_property_definition(name) or {}
 
             minimum = definition.get("min")
@@ -709,11 +710,38 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                 focused_border_color=theme.ACCENT,
                 color=theme.TEXT,
                 expand=True,
+                input_filter=(
+                    ft.InputFilter(
+                        allow=True,
+                        regex_string=r"^[0-9]*$",
+                        replacement_string="",
+                    )
+                    if definition_type == "integer"
+                    else None
+                ),
             )
 
             def handle_change(e):
-                invalid_fields.discard(name)
-                field.error_text = None
+                raw = e.control.value.strip()
+
+                try:
+                    if definition_type == "integer":
+                        int(raw)
+                    elif definition_type == "number":
+                        float(raw)
+
+                    invalid_fields.discard(name)
+                    field.error_text = None
+
+                except ValueError:
+                    invalid_fields.add(name)
+
+                    field.error_text = (
+                        translate("properties.this_field_cannot_be_empty")
+                        if not raw
+                        else translate("common.enter_a_valid_number")
+                    )
+
                 update_save_button()
                 field.update()
 
@@ -722,9 +750,9 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                 raw = e.control.value.strip()
 
                 try:
-                    if value_type == "integer":
+                    if definition_type == "integer":
                         new_value = int(raw)
-                    elif value_type == "number":
+                    elif definition_type == "number":
                         new_value = float(raw)
                     else:
                         return
@@ -748,7 +776,6 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                         else translate("common.enter_a_valid_number")
                     )
                     invalid_fields.add(name)
-                    mark_dirty()
 
                 update_save_button()
                 field.update()

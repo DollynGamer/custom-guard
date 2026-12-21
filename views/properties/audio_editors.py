@@ -280,6 +280,11 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
             label_style=ft.TextStyle(
                 color=theme.MUTED,
             ),
+            input_filter=ft.InputFilter(
+                allow=True,
+                regex_string=r"^[0-9]*\.?[0-9]*$",
+                replacement_string="",
+            ),
         )
 
         original_field = ft.TextField(
@@ -373,6 +378,11 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
             label_style=ft.TextStyle(
                 color=theme.MUTED,
             ),
+            input_filter=ft.InputFilter(
+                allow=True,
+                regex_string=r"^[0-9]*\.?[0-9]*$",
+                replacement_string="",
+            ),
         )
 
         loop_end = ft.TextField(
@@ -388,6 +398,11 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
             label_style=ft.TextStyle(
                 color=theme.MUTED,
             ),
+            input_filter=ft.InputFilter(
+                allow=True,
+                regex_string=r"^[0-9]*\.?[0-9]*$",
+                replacement_string="",
+            ),
         )
 
         def update_loop(position, field, e):
@@ -396,8 +411,6 @@ def make_music_list_editor(value, disabled=False, on_change=None, on_play=None, 
 
                 if new_value.is_integer():
                     new_value = int(new_value)
-
-                e.control.value = str(new_value)
 
                 loop_cache[index][position] = new_value
                 field.error_text = None

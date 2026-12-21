@@ -14,6 +14,7 @@ from views.dialogues.restrictions import (
 )
 from views.dialogues.speakers import resolve_speaker_info
 from views.dialogues.values import parse_numeric_value, short_value
+from views.dialogues.input_filters import get_parameter_input_filter
 import theme
 
 
@@ -72,6 +73,7 @@ def make_parameter_field(ctx, block, index, parameter):
                 else str(current_value)
             ),
             keyboard_type=keyboard_type,
+            input_filter=get_parameter_input_filter(parameter_type),
             border_color=theme.BORDER,
             bgcolor=theme.TEXTFIELD_BACKGROUND,
             focused_border_color=theme.ACCENT,
@@ -205,7 +207,7 @@ def make_split_editor(ctx, block):
             e.control,
         ),
         on_change=lambda e, item=block:
-            ctx.update_edit_speaker(
+            ctx.update_edit_argument(
                 item,
                 1,
                 e.control.value,
@@ -372,6 +374,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
                         if item_type in ("integer", "number")
                         else ft.KeyboardType.TEXT
                     ),
+                    input_filter=get_parameter_input_filter(item_type),
                     border_color=theme.BORDER,
                     bgcolor=theme.TEXTFIELD_BACKGROUND,
                     focused_border_color=theme.ACCENT,
@@ -498,6 +501,7 @@ def make_function_parameter_field(ctx, function, index, parameter):
                 else str(current_value)
             ),
             keyboard_type=keyboard_type,
+            input_filter=get_parameter_input_filter(parameter_type),
             border_color=theme.BORDER,
             bgcolor=theme.TEXTFIELD_BACKGROUND,
             focused_border_color=theme.ACCENT,

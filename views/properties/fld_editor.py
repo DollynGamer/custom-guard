@@ -264,6 +264,12 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
         return dropdown
 
     def make_numeric_editor(parameter, value, data_type, disabled=False):
+        input_regex = (
+            r"^-?[0-9]*$"
+            if data_type == "integer"
+            else r"^-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]*)?$"
+        )
+
         field = ft.TextField(
             value=str(value),
             dense=True,
@@ -275,6 +281,11 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
             disabled=disabled,
             keyboard_type=ft.KeyboardType.NUMBER,
             expand=True,
+            input_filter=ft.InputFilter(
+                allow=True,
+                regex_string=input_regex,
+                replacement_string="",
+            ),
         )
 
         def handle_change(e):

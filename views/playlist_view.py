@@ -5,6 +5,7 @@ from pathlib import Path
 from core.audio_manager import AudioManager
 from core.playlist_manager import PlaylistManager
 from core.localization_manager import translate
+from core.youtube_importer import get_video_info, download_audio
 import theme
 
 
@@ -46,6 +47,15 @@ def render_playlist(
             "musics",
             filename,
         )
+
+    def normalize_path(path):
+        if not path:
+            return ""
+
+        try:
+            return str(Path(path).resolve()).lower()
+        except (OSError, TypeError, ValueError):
+            return str(path).lower()
 
     selected_playlist = None
     playlist_tracks = []
@@ -146,20 +156,28 @@ def render_playlist(
     }
 
     async def rotate_disc():
-        while audio_manager.is_playing and audio_manager.current_track:
-            disc_rotation["angle"] += 0.04
+        try:
+            while audio_manager.is_playing and audio_manager.current_track:
+                disc_rotation["angle"] += 0.04
 
-            if disc_rotation["angle"] >= 6.28319:
-                disc_rotation["angle"] -= 6.28319
+                if disc_rotation["angle"] >= 6.28319:
+                    disc_rotation["angle"] -= 6.28319
 
-            disc.rotate = ft.Rotate(
-                angle=disc_rotation["angle"],
-            )
+                disc.rotate = ft.Rotate(
+                    angle=disc_rotation["angle"],
+                )
 
-            page.update()
-            await asyncio.sleep(0.05)
+                try:
+                    page.update()
+                except RuntimeError as error:
+                    if "destroyed session" in str(error).lower():
+                        return
+                    raise
 
-        disc_rotation["running"] = False
+                await asyncio.sleep(0.05)
+
+        finally:
+            disc_rotation["running"] = False
 
     def start_disc_rotation():
         if (
@@ -200,6 +218,7 @@ def render_playlist(
     )
 
 
+    saving_playlist = False
     creation_state = {
         "album": None,
         "disc": None,
@@ -208,7 +227,20 @@ def render_playlist(
 
     editing_playlist = {
         "value": None,
+        "dialog": None,
     }
+
+    def close_playlist_dialog():
+        dialog = editing_playlist["dialog"]
+
+        if dialog:
+            dialog.open = False
+            page.update()
+
+            editing_playlist["dialog"] = None
+            editing_playlist["value"] = None
+
+            playlist_manager.cleanup_unused_assets()
 
     playlist_name_field = ft.TextField(
         label=translate("playlist.playlist_name"),
@@ -271,257 +303,657 @@ def render_playlist(
         tracks_editor.controls.remove(track_control)
         page.update()
 
-    async def pick_tracks(e):
-        files = await tracks_picker.pick_files(
-            allow_multiple=True,
-            file_type=ft.FilePickerFileType.CUSTOM,
-            allowed_extensions=[
-                "mp3", "wav", "ogg", "m4a", "flac",
+    def add_track_to_editor(title, artist="", path=None, filename=None, update=True,):
+        title_field = ft.TextField(
+            label=translate("playlist.track_title"),
+            value=title,
+            expand=1,
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
+            border_color=theme.BORDER,
+            focused_border_color=theme.ACCENT,
+            color=theme.TEXT,
+            label_style=ft.TextStyle(color=theme.MUTED),
+        )
+
+        composer_field = ft.TextField(
+            label=translate("playlist.composer"),
+            value=artist,
+            hint_text=translate("common.optional"),
+            expand=1,
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
+            border_color=theme.BORDER,
+            focused_border_color=theme.ACCENT,
+            color=theme.TEXT,
+            label_style=ft.TextStyle(color=theme.MUTED),
+            hint_style=ft.TextStyle(color=theme.MUTED),
+        )
+
+        track_item = {
+            "title_field": title_field,
+            "composer_field": composer_field,
+        }
+
+        if path:
+            track_item["path"] = str(path)
+
+        if filename:
+            track_item["file"] = filename
+
+        creation_state["tracks"].append(track_item)
+
+        track_row = ft.Row(
+            [
+                title_field,
+                composer_field,
+                ft.IconButton(
+                    icon=ft.Icons.DELETE,
+                    tooltip=translate("playlist.remove_track"),
+                    icon_color=theme.DANGER,
+                ),
             ],
         )
 
-        if not files:
-            return
+        track_control = ft.Column(
+            [
+                ft.Text(
+                    Path(path).name if path else filename,
+                    size=12,
+                    color=ft.Colors.GREY_400,
+                ),
+                track_row,
+            ],
+            spacing=4,
+        )
 
-        for file in files:
-            if not file.path:
-                continue
+        track_row.controls[2].on_click = (
+            lambda e, item=track_item, control=track_control:
+            remove_track(item, control)
+        )
 
-            title_field = ft.TextField(
-                label=translate("playlist.track_title"),
-                value=Path(file.name).stem,
-                expand=1,
-                bgcolor=theme.TEXTFIELD_BACKGROUND,
-                border_color=theme.BORDER,
-                focused_border_color=theme.ACCENT,
-                color=theme.TEXT,
-                label_style=ft.TextStyle(color=theme.MUTED),
-            )
+        tracks_editor.controls.append(track_control)
 
-            composer_field = ft.TextField(
-                label=translate("playlist.composer"),
-                hint_text=translate("common.optional"),
-                expand=1,
-                bgcolor=theme.TEXTFIELD_BACKGROUND,
-                border_color=theme.BORDER,
-                focused_border_color=theme.ACCENT,
-                color=theme.TEXT,
-                label_style=ft.TextStyle(color=theme.MUTED),
-                hint_style=ft.TextStyle(color=theme.MUTED),
-            )
+        if update:
+            page.update()
 
-            creation_state["tracks"].append({
-                "path": file.path,
-                "title_field": title_field,
-                "composer_field": composer_field,
-            })
-
-            track_item = creation_state["tracks"][-1]
-
-            track_row = ft.Row(
-                [
-                    title_field,
-                    composer_field,
-                    ft.IconButton(
-                        icon=ft.Icons.DELETE,
-                        tooltip=translate("playlist.remove_track"),
-                        icon_color=theme.DANGER,
-                        on_click=lambda e, item=track_item, control=None: None,
-                    ),
-                ],
-            )
-
-            track_control = ft.Column(
-                [
-                    ft.Text(
-                        file.name,
-                        size=12,
-                        color=ft.Colors.GREY_400,
-                    ),
-                    track_row,
-                ],
-                spacing=4,
-            )
-
-            track_row.controls[2].on_click = (
-                lambda e, item=track_item, control=track_control:
-                remove_track(item, control)
-            )
-
-            tracks_editor.controls.append(track_control)
-
-        page.update()
-
-    async def save_new_playlist(e):
-        name = (playlist_name_field.value or "").strip()
-
-        if not name:
-            notify(translate("playlist.enter_a_playlist_name"), error=True)
-            return
-
-        original = editing_playlist["value"]
-
-        if not original and not creation_state["album"]:
-            notify(translate("playlist.select_an_album_cover"), error=True)
-            return
-
-        if not original and not creation_state["disc"]:
-            notify(translate("playlist.select_a_disc_image"), error=True)
-            return
-
-        if not creation_state["tracks"]:
-            notify(translate("playlist.add_at_least_one_music_track"), error=True)
-            return
-
+    async def pick_tracks(e):
         try:
-            album = (
-                playlist_manager.import_custom_file(
-                    creation_state["album"], "albums"
-                )
-                if creation_state["album"]
-                else original.get("album")
+            files = await tracks_picker.pick_files(
+                allow_multiple=True,
+                file_type=ft.FilePickerFileType.CUSTOM,
+                allowed_extensions=[
+                    "mp3", "wav", "ogg", "m4a", "flac",
+                ],
             )
 
-            disc_filename = (
-                playlist_manager.import_custom_file(
-                    creation_state["disc"], "discs"
-                )
-                if creation_state["disc"]
-                else original.get("disc")
-            )
+            if not files:
+                return
 
-            tracks = []
-
-            for item in creation_state["tracks"]:
-                title = item["title_field"].value.strip()
-
-                if not title:
-                    notify(translate("playlist.every_track_needs_a_title"), error=True)
-                    return
-
-                if item.get("path"):
-                    filename = playlist_manager.import_custom_file(
-                        item["path"], "musics"
-                    )
-                else:
-                    filename = item["file"]
-
-                tracks.append({
-                    "title": title,
-                    "composer": (
-                        item["composer_field"].value.strip()
-                        or translate("playlist.unknown_composer")
-                    ),
-                    "file": filename,
-                })
-
-            is_current_playlist = False
-            current_file = None
-            current_position = audio_manager.position
-            was_playing = audio_manager.is_playing
-
-            if original:
-                def normalize_path(path):
-                    if not path:
-                        return ""
-                    return str(Path(path).resolve()).lower()
-
-                current_files = [
-                    normalize_path(track.get("file"))
-                    for track in audio_manager.tracks
-                ]
-
-                original_files = []
-
-                for track in original.get("tracks", []):
-                    filename = track.get("file")
-                    if filename:
-                        path = playlist_manager.get_custom_music_path(filename)
-                        if path.is_file():
-                            original_files.append(normalize_path(path))
-
-                is_current_playlist = (
-                    bool(original_files)
-                    and current_files == original_files
-                )
-
-                current_track = audio_manager.current_track
-
-                if current_track and current_track.get("file"):
-                    current_file = normalize_path(current_track["file"])
-
-                playlist = playlist_manager.update_custom_playlist(
-                    original["id"],
-                    {
-                        "name": name,
-                        "album": album,
-                        "disc": disc_filename,
-                        "tracks": tracks,
-                    },
-                )
-
-            else:
-                playlist = playlist_manager.create_custom_playlist(
-                    name=name,
-                    album=album,
-                    disc=disc_filename,
-                    tracks=tracks,
-                )
-
-            # build the updated queue from the saved playlist data
-            updated_audio_tracks = []
-
-            for track in playlist.get("tracks", []):
-                filename = track.get("file")
-                if not filename:
+            for file in files:
+                if not file.path:
                     continue
 
-                music_path = get_music_path(playlist, filename)
-
-                if music_path.is_file():
-                    updated_audio_tracks.append({
-                        **track,
-                        "file": str(music_path),
-                    })
-
-            # only replace the audio queue if the edited playlist
-            # is the one currently loaded in the player
-            if original and is_current_playlist:
-                await audio_manager.set_playlist(updated_audio_tracks)
-
-                new_index = next(
-                    (
-                        index
-                        for index, track in enumerate(updated_audio_tracks)
-                        if normalize_path(track["file"]) == current_file
-                    ),
-                    -1,
+                add_track_to_editor(
+                    title=Path(file.name).stem,
+                    path=file.path,
                 )
 
-                if new_index >= 0:
-                    await audio_manager.play_track(new_index)
-                    await audio_manager.seek(current_position)
-
-                    if not was_playing:
-                        await audio_manager.pause()
-
-            playlist_manager.cleanup_unused_assets()
-            editing_playlist["value"] = None
-            page.pop_dialog()
-
-            refresh_playlists()
-
-            # update the screen without replacing the current audio queue
-            await select_playlist(playlist, start_playback=True)
-
+        except Exception as error:
             notify(
-                translate("playlist.playlist_updated_successfully")
-                if original
-                else translate("playlist.playlist_created_successfully")
+                translate(
+                    "playlist.could_not_select_music_files_error",
+                    error=error,
+                ),
+                error=True,
             )
 
-        except Exception as error:
-            notify(translate("playlist.could_not_save_playlist_error", error=error), error=True)
+    def open_youtube_import(e):
+        url_field = ft.TextField(
+            label=translate("playlist.youtube_url"),
+            hint_text="https://www.youtube.com/watch?v=...",
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
+            border_color=theme.BORDER,
+            focused_border_color=theme.ACCENT,
+            color=theme.TEXT,
+            label_style=ft.TextStyle(color=theme.MUTED),
+            hint_style=ft.TextStyle(color=theme.MUTED),
+        )
+
+        status_text = ft.Text(
+            "",
+            size=12,
+            color=theme.MUTED,
+        )
+
+        metadata = {
+            "value": None,
+        }
+
+        import_state = {
+            "cancelled": False,
+        }
+
+        verification_id = {
+            "value": 0,
+        }
+
+        verify_button = ft.Button(
+            content=translate("playlist.verify"),
+            icon=ft.Icons.SEARCH,
+            style=ft.ButtonStyle(
+                bgcolor={
+                    ft.ControlState.DEFAULT: theme.BUTTON,
+                    ft.ControlState.DISABLED: theme.PANEL,
+                },
+                color={
+                    ft.ControlState.DEFAULT: theme.TEXT,
+                    ft.ControlState.DISABLED: theme.MUTED,
+                },
+            ),
+        )
+
+        import_button = ft.Button(
+            content=translate("playlist.import"),
+            icon=ft.Icons.DOWNLOAD,
+            disabled=True,
+            style=ft.ButtonStyle(
+                bgcolor={
+                    ft.ControlState.DEFAULT: theme.BUTTON,
+                    ft.ControlState.DISABLED: theme.PANEL,
+                },
+                color={
+                    ft.ControlState.DEFAULT: theme.TEXT,
+                    ft.ControlState.DISABLED: theme.MUTED,
+                },
+            ),
+        )
+
+        def invalidate_metadata(e):
+            verification_id["value"] += 1
+            metadata["value"] = None
+
+            import_button.disabled = True
+            status_text.value = ""
+
+            page.update()
+
+        url_field.on_change = invalidate_metadata
+
+        async def verify_video(e):
+            url = (url_field.value or "").strip()
+            current_verification = verification_id["value"]
+
+            if not url:
+                notify(translate("playlist.youtube_invalid_url"), error=True)
+                return
+
+            verify_button.disabled = True
+            import_button.disabled = True
+            metadata["value"] = None
+            url_field.disabled = True
+
+            status_text.value = translate("playlist.retrieving_information")
+            page.update()
+
+            try:
+                result = await asyncio.to_thread(
+                    get_video_info,
+                    url,
+                )
+
+                if current_verification != verification_id["value"]:
+                    return
+
+                if url.strip() != (url_field.value or "").strip():
+                    return
+
+                if import_state["cancelled"]:
+                    return
+
+                metadata["value"] = {
+                    "url": url,
+                    **result,
+                }
+
+                status_text.value = (
+                    f"{translate('playlist.youtube_import_video_title')}: "
+                    f"{result['title']}\n"
+                    f"{translate('playlist.youtube_import_artist')}: "
+                    f"{result['artist'] or translate('playlist.unknown_composer')}"
+                )
+
+                import_button.disabled = False
+
+            except Exception as error:
+                if (
+                    current_verification == verification_id["value"]
+                    and not import_state["cancelled"]
+                ):
+                    status_text.value = ""
+                    notify(
+                        f"{translate('playlist.youtube_metadata_error')}: {error}",
+                        error=True,
+                    )
+
+            finally:
+                if (
+                    current_verification == verification_id["value"]
+                    and not import_state["cancelled"]
+                ):
+                    url_field.disabled = False
+                    verify_button.disabled = False
+                    import_button.disabled = metadata["value"] is None
+
+                    page.update()
+
+        async def import_video(e):
+            if not metadata["value"]:
+                return
+
+            import_button.disabled = True
+            verify_button.disabled = True
+            url_field.disabled = True
+
+            status_text.value = translate("playlist.downloading_audio")
+            page.update()
+
+            progress_state = {
+                "status": "downloading",
+                "percentage": None,
+            }
+
+            try:
+                result = metadata["value"]
+
+                def on_download_progress(status, percentage):
+                    progress_state["status"] = status
+                    progress_state["percentage"] = round(percentage)
+
+                download_task = asyncio.create_task(
+                    asyncio.to_thread(
+                        download_audio,
+                        result["url"],
+                        progress_callback=on_download_progress,
+                    )
+                )
+
+                dots = 0
+
+                while not download_task.done():
+                    if progress_state["status"] == "converting":
+                        status_text.value = (
+                            translate("playlist.converting_audio")
+                            + "." * dots
+                        )
+                    else:
+                        percentage = progress_state["percentage"]
+                        progress_label = (
+                            f" {percentage}%"
+                            if percentage is not None
+                            else ""
+                        )
+
+                        status_text.value = (
+                            translate("playlist.downloading_audio")
+                            + "." * dots
+                            + progress_label
+                        )
+                    page.update()
+
+                    dots = (dots + 1) % 4
+
+                    await asyncio.sleep(0.5)
+
+                audio_path = await download_task
+
+                # the dialog may have been cancelled while downloading
+                if import_state["cancelled"]:
+                    audio_path.unlink(missing_ok=True)
+                    return
+
+                add_track_to_editor(
+                    title=result["title"],
+                    artist=result["artist"],
+                    filename=audio_path.name,
+                )
+
+                dialog.open = False
+                page.update()
+
+                notify(translate("playlist.youtube_import_success"))
+
+            except Exception as error:
+                if import_state["cancelled"]:
+                    return
+
+                notify(
+                    f"{translate('playlist.youtube_import_error')}: {error}",
+                    error=True,
+                )   
+
+                url_field.disabled = False
+                verify_button.disabled = False
+                import_button.disabled = metadata["value"] is not None
+                status_text.value = ""
+
+                page.update()
+
+        def cancel_youtube_import(e):
+            import_state["cancelled"] = True
+
+            dialog.open = False
+            page.update()
+
+        verify_button.on_click = verify_video
+        import_button.on_click = import_video
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            bgcolor=theme.PANEL,
+            title=ft.Text(
+                translate("playlist.youtube_import_title"),
+                color=theme.TEXT,
+            ),
+            content=ft.Container(
+                width=450,
+                content=ft.Column(
+                    [
+                        url_field,
+                        verify_button,
+                        ft.Divider(color=theme.BORDER),
+                        status_text,
+                    ],
+                    tight=True,
+                    spacing=12,
+                ),
+            ),
+            actions=[
+                ft.TextButton(
+                    translate("common.cancel"),
+                    on_click=cancel_youtube_import,
+                    style=ft.ButtonStyle(color=theme.MUTED),
+                ),
+                import_button,
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+        )
+
+        page.show_dialog(dialog)
+
+    def open_add_tracks(e):
+        async def select_local_files(e):
+            page.pop_dialog()
+            await pick_tracks(e)
+
+        def select_youtube(e):
+            page.pop_dialog()
+            open_youtube_import(e)
+
+        def cancel_add_tracks(e):
+            page.pop_dialog()
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            bgcolor=theme.PANEL,
+            title=ft.Text(
+                translate("playlist.add_tracks"),
+                color=theme.TEXT,
+            ),
+            content=ft.Row(
+                [
+                    ft.Button(
+                        content=translate("playlist.local_files"),
+                        icon=ft.Icons.FOLDER_OPEN,
+                        on_click=select_local_files,
+                        style=ft.ButtonStyle(
+                            bgcolor=theme.BUTTON,
+                            color=theme.TEXT,
+                        ),
+                        expand=True,
+                    ),
+                    ft.Button(
+                        content=translate("playlist.youtube"),
+                        icon=ft.Icons.LINK,
+                        on_click=select_youtube,
+                        style=ft.ButtonStyle(
+                            bgcolor=theme.BUTTON,
+                            color=theme.TEXT,
+                        ),
+                        expand=True,
+                    ),
+                ],
+                spacing=10,
+                tight=True,
+            ),
+            actions=[
+                ft.TextButton(
+                    translate("common.cancel"),
+                    on_click=cancel_add_tracks,
+                    style=ft.ButtonStyle(color=theme.MUTED),
+                ),
+            ],
+        )
+
+        page.show_dialog(dialog)
+
+    async def save_new_playlist(e):
+        nonlocal saving_playlist
+
+        if saving_playlist:
+            return
+
+        saving_playlist = True
+
+        try:
+            name = (playlist_name_field.value or "").strip()
+
+            if not name:
+                notify(translate("playlist.enter_a_playlist_name"), error=True)
+                return
+
+            original = editing_playlist["value"]
+
+            if not original and not creation_state["album"]:
+                notify(translate("playlist.select_an_album_cover"), error=True)
+                return
+
+            if not original and not creation_state["disc"]:
+                notify(translate("playlist.select_a_disc_image"), error=True)
+                return
+
+            if not creation_state["tracks"]:
+                notify(translate("playlist.add_at_least_one_music_track"), error=True)
+                return
+
+            try:
+                # validate all tracks before copying any files
+                prepared_tracks = []
+
+                for item in creation_state["tracks"]:
+                    title = (item["title_field"].value or "").strip()
+
+                    if not title:
+                        notify(
+                            translate("playlist.every_track_needs_a_title"),
+                            error=True,
+                        )
+                        return
+
+                    if not item.get("file") and not item.get("path"):
+                        continue
+
+                    if item.get("path") and not Path(item["path"]).is_file():
+                        notify(
+                            translate("playlist.selected_music_file_no_longer_exists"),
+                            error=True,
+                        )
+                        return
+
+                    if item.get("file"):
+                        music_path = playlist_manager.get_custom_music_path(item["file"])
+
+                        if not music_path.is_file():
+                            notify(
+                                translate("playlist.selected_music_file_no_longer_exists"),
+                                error=True,
+                            )
+                            return
+
+                    composer = (
+                        (item["composer_field"].value or "").strip()
+                        or translate("playlist.unknown_composer")
+                    )
+
+                    prepared_tracks.append({
+                        "title": title,
+                        "composer": composer,
+                        "file": item.get("file"),
+                        "path": item.get("path"),
+                    })
+
+                if not prepared_tracks:
+                    notify(
+                        translate("playlist.add_at_least_one_music_track"),
+                        error=True,
+                    )
+                    return
+
+                # all validation passed, files can now be copied
+                album = (
+                    playlist_manager.import_custom_file(
+                        creation_state["album"], "albums"
+                    )
+                    if creation_state["album"]
+                    else original.get("album")
+                )
+
+                disc_filename = (
+                    playlist_manager.import_custom_file(
+                        creation_state["disc"], "discs"
+                    )
+                    if creation_state["disc"]
+                    else original.get("disc")
+                )
+
+                tracks = []
+
+                for item in prepared_tracks:
+                    if item["file"]:
+                        filename = item["file"]
+
+                    else:
+                        filename = playlist_manager.import_custom_file(
+                            item["path"], "musics"
+                        )
+
+                    tracks.append({
+                        "title": item["title"],
+                        "composer": item["composer"],
+                        "file": filename,
+                    })
+
+                is_current_playlist = False
+                current_file = None
+                current_position = audio_manager.position
+                was_playing = audio_manager.is_playing
+
+                if original:
+                    current_files = [
+                        normalize_path(track.get("file"))
+                        for track in audio_manager.tracks
+                    ]
+
+                    original_files = []
+
+                    for track in original.get("tracks", []):
+                        filename = track.get("file")
+                        if filename:
+                            path = playlist_manager.get_custom_music_path(filename)
+                            if path.is_file():
+                                original_files.append(normalize_path(path))
+
+                    is_current_playlist = (
+                        bool(original_files)
+                        and current_files == original_files
+                    )
+
+                    current_track = audio_manager.current_track
+
+                    if current_track and current_track.get("file"):
+                        current_file = normalize_path(current_track["file"])
+
+                    playlist = playlist_manager.update_custom_playlist(
+                        original["id"],
+                        {
+                            "name": name,
+                            "album": album,
+                            "disc": disc_filename,
+                            "tracks": tracks,
+                        },
+                    )
+
+                else:
+                    playlist = playlist_manager.create_custom_playlist(
+                        name=name,
+                        album=album,
+                        disc=disc_filename,
+                        tracks=tracks,
+                    )
+
+                # build the updated queue from the saved playlist data
+                updated_audio_tracks = []
+
+                for track in playlist.get("tracks", []):
+                    filename = track.get("file")
+                    if not filename:
+                        continue
+
+                    music_path = get_music_path(playlist, filename)
+
+                    if music_path.is_file():
+                        updated_audio_tracks.append({
+                            **track,
+                            "file": str(music_path),
+                        })
+
+                # only replace the audio queue if the edited playlist
+                # is the one currently loaded in the player
+                if original and is_current_playlist:
+                    await audio_manager.set_playlist(updated_audio_tracks)
+
+                    new_index = next(
+                        (
+                            index
+                            for index, track in enumerate(updated_audio_tracks)
+                            if normalize_path(track["file"]) == current_file
+                        ),
+                        -1,
+                    )
+
+                    if new_index >= 0:
+                        await audio_manager.play_track(new_index)
+                        await audio_manager.seek(current_position)
+
+                        if not was_playing:
+                            await audio_manager.pause()
+
+                close_playlist_dialog()
+
+                refresh_playlists()
+
+                # update the screen without replacing the current audio queue
+                await select_playlist(playlist, start_playback=False)
+
+                notify(
+                    translate("playlist.playlist_updated_successfully")
+                    if original
+                    else translate("playlist.playlist_created_successfully")
+                )
+
+            except Exception as error:
+                notify(translate("playlist.could_not_save_playlist_error", error=error), error=True)
+
+        finally:
+            saving_playlist = False
 
     def open_create_playlist(e, playlist=None):
         editing_playlist["value"] = playlist
@@ -545,68 +977,12 @@ def render_playlist(
             )
 
             for track in playlist.get("tracks", []):
-                title_field = ft.TextField(
-                    label=translate("playlist.track_title"),
-                    value=track.get("title", ""),
-                    expand=1,
-                    bgcolor=theme.TEXTFIELD_BACKGROUND,
-                    border_color=theme.BORDER,
-                    focused_border_color=theme.ACCENT,
-                    color=theme.TEXT,
-                    label_style=ft.TextStyle(color=theme.MUTED),
+                add_track_to_editor(
+                    title=track.get("title", ""),
+                    artist=track.get("composer", ""),
+                    filename=track.get("file"),
+                    update=False,
                 )
-
-                composer_field = ft.TextField(
-                    label=translate("playlist.composer"),
-                    value=track.get("composer", ""),
-                    hint_text=translate("common.optional"),
-                    expand=1,
-                    bgcolor=theme.TEXTFIELD_BACKGROUND,
-                    border_color=theme.BORDER,
-                    focused_border_color=theme.ACCENT,
-                    color=theme.TEXT,
-                    label_style=ft.TextStyle(color=theme.MUTED),
-                    hint_style=ft.TextStyle(color=theme.MUTED),
-                )
-
-                creation_state["tracks"].append({
-                    "file": track.get("file"),
-                    "title_field": title_field,
-                    "composer_field": composer_field,
-                })
-
-                track_item = creation_state["tracks"][-1]
-
-                track_row = ft.Row(
-                    [
-                        title_field,
-                        composer_field,
-                        ft.IconButton(
-                            icon=ft.Icons.DELETE,
-                            tooltip=translate("playlist.remove_track"),
-                            icon_color=theme.DANGER,
-                        ),
-                    ],
-                )
-
-                track_control = ft.Column(
-                    [
-                        ft.Text(
-                            track.get("file", ""),
-                            size=12,
-                            color=theme.MUTED,
-                        ),
-                        track_row,
-                    ],
-                    spacing=4,
-                )
-
-                track_row.controls[2].on_click = (
-                    lambda e, item=track_item, control=track_control:
-                    remove_track(item, control)
-                )
-
-                tracks_editor.controls.append(track_control)
 
         else:
             album_file_label.value = translate("playlist.no_album_cover_selected")
@@ -667,7 +1043,7 @@ def render_playlist(
                                 ft.Button(
                                     content=translate("playlist.add_tracks"),
                                     icon=ft.Icons.ADD,
-                                    on_click=pick_tracks,
+                                    on_click=open_add_tracks,
                                     style=ft.ButtonStyle(
                                         bgcolor=theme.BUTTON,
                                         color=theme.TEXT,
@@ -686,10 +1062,7 @@ def render_playlist(
             actions=[
                 ft.TextButton(
                     translate("common.cancel"),
-                    on_click=lambda e: (
-                        editing_playlist.update({"value": None}),
-                        page.pop_dialog(),
-                    ),
+                    on_click=lambda e: close_playlist_dialog(),
                     style=ft.ButtonStyle(color=theme.MUTED),
                 ),
                 ft.Button(
@@ -704,6 +1077,8 @@ def render_playlist(
             ],
             actions_alignment=ft.MainAxisAlignment.END,
         )
+
+        editing_playlist["dialog"] = dialog
 
         page.show_dialog(dialog)
 
@@ -805,10 +1180,6 @@ def render_playlist(
 
         # the queue only changes when the user selects a different playlist
         # when restoring the screen, we preserve the current queue and position
-        def normalize_path(path):
-            if not path:
-                return ""
-            return str(Path(path).resolve()).lower()
 
         current_files = [
             normalize_path(track.get("file"))
@@ -866,7 +1237,6 @@ def render_playlist(
                 )
 
         update_player()
-        page.update()
 
     def refresh_playlists():
         nonlocal default_playlists, custom_playlists
@@ -947,14 +1317,14 @@ def render_playlist(
 
             try:
                 current_files = {
-                    str(Path(track.get("file", "")).resolve()).lower()
+                    normalize_path(track.get("file"))
                     for track in audio_manager.tracks
                 }
 
                 removed_files = {
-                    str(
-                        playlist_manager.get_custom_music_path(track["file"]).resolve()
-                    ).lower()
+                    normalize_path(
+                        playlist_manager.get_custom_music_path(track["file"])
+                    )
                     for track in playlist_to_remove.get("tracks", [])
                     if track.get("file")
                 }
@@ -1058,15 +1428,6 @@ def render_playlist(
 
         if not current_tracks:
             return
-
-        def normalize_path(path):
-            if not path:
-                return ""
-
-            try:
-                return str(Path(path).resolve()).lower()
-            except (OSError, TypeError, ValueError):
-                return str(path).lower()
 
         current_files = [
             normalize_path(track.get("file"))

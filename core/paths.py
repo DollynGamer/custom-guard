@@ -30,6 +30,15 @@ THEMES_DIR = APP_ROOT / "themes"
 BUILTIN_THEMES_DIR = THEMES_DIR
 
 
+# EXTERNAL TOOLS
+
+FFMPEG_DIR = ASSETS_DIR / "tools" / "ffmpeg"
+FFMPEG_BIN_DIR = FFMPEG_DIR / "bin"
+
+FFMPEG_EXECUTABLE = FFMPEG_BIN_DIR / "ffmpeg.exe"
+FFPROBE_EXECUTABLE = FFMPEG_BIN_DIR / "ffprobe.exe"
+
+
 # APPLICATION DATA
 
 _flet_storage = os.environ.get("FLET_APP_STORAGE_DATA")

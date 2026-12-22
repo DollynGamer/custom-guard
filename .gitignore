@@ -12,3 +12,5 @@ custom
 custom_playlists.json
 build
 .flet
+assets/tools/ffmpeg/bin/ffmpeg.exe
+assets/tools/ffmpeg/bin/ffprobe.exe

@@ -20,7 +20,7 @@ from views.properties.ability_editor import make_ability_editor
 import theme
 
 
-def show_properties(page: ft.Page, project_path, open_project, notify, show_documentation=None):
+def show_properties(page: ft.Page, project_path, open_project, notify, show_documentation=None, show_playlist=None):
     path = Path(project_path).resolve()
 
     properties_path = path / "properties.txt"
@@ -125,6 +125,15 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
     disabled_fld_parameters = set(
         properties_state["disabled_fld_parameters"]
+    )
+
+    original_disabled_properties = {
+        key: set(values)
+        for key, values in disabled_properties.items()
+    }
+
+    original_disabled_fld_parameters = set(
+        disabled_fld_parameters
     )
 
     invalid_fields = set()
@@ -289,7 +298,30 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
 
     def update_save_button():
         update_save_controls()
+    
 
+    def has_unsaved_changes():
+        if invalid_fields:
+            return True
+
+        if dirty_documents:
+            return True
+
+        # detect changes in document data
+        for key, current_document in documents.items():
+            if current_document.data != original_data[key]:
+                return True
+
+        # detect changes in property activation states
+        for key, current_disabled in disabled_properties.items():
+            if current_disabled != original_disabled_properties[key]:
+                return True
+
+        # detect changes in FLD parameter activation states
+        if disabled_fld_parameters != original_disabled_fld_parameters:
+            return True
+
+        return False
 
     
     def reload_properties_document():
@@ -354,6 +386,17 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
         disabled_fld_parameters.clear()
         disabled_fld_parameters.update(
             properties_state["disabled_fld_parameters"]
+        )
+
+        original_disabled_properties.clear()
+        original_disabled_properties.update({
+            key: set(values)
+            for key, values in disabled_properties.items()
+        })
+
+        original_disabled_fld_parameters.clear()
+        original_disabled_fld_parameters.update(
+            disabled_fld_parameters
         )
 
         invalid_fields.clear()
@@ -1125,6 +1168,16 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                     )
                 )
 
+                original_disabled_properties[key] = set(
+                    current_disabled
+                )
+
+                if key == "properties":
+                    original_disabled_fld_parameters.clear()
+                    original_disabled_fld_parameters.update(
+                        current_disabled_fld
+                    )
+
                 dirty_documents.discard(key)
 
         except Exception as exc:
@@ -1174,8 +1227,17 @@ def show_properties(page: ft.Page, project_path, open_project, notify, show_docu
                         tooltip=translate("common.documentation"),
                         icon_color=theme.ACCENT,
                         on_click=lambda e: (
-                            show_documentation()
+                            show_documentation(has_unsaved_changes)
                             if show_documentation else None
+                        ),
+                    ),
+                    ft.IconButton(
+                        icon=ft.Icons.QUEUE_MUSIC,
+                        tooltip=translate("playlist.playlists"),
+                        icon_color=theme.ACCENT,
+                        on_click=lambda e: (
+                            show_playlist(has_unsaved_changes)
+                            if show_playlist else None
                         ),
                     ),
                     action_button(

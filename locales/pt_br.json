@@ -215,7 +215,10 @@
         "unknown": "Desconhecido",
         "unsaved_changes": "Alterações não salvas",
         "unsaved_changes_discarded": "Alterações não salvas descartadas.",
-        "volume": "Volume"
+        "volume": "Volume",
+        "unsaved_changes_title": "Alterações não salvas",
+        "unsaved_changes_message": "Você possui alterações não salvas. Deseja descartá-las e continuar?",
+        "discard_and_continue": "Descartar e continuar"
     },
     "create": {
         "a_new_project_will_be_created": "Um novo projeto será criado usando o modelo oficial.",

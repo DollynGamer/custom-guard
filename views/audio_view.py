@@ -27,7 +27,7 @@ AUDIO_EXTENSIONS = {
 }
 
 
-def render_audio(page: ft.Page, project_path, open_project, notify, show_documentation=None):
+def render_audio(page: ft.Page, project_path, open_project, notify, show_documentation=None, show_playlist=None):
     project_path = Path(project_path).resolve()
 
     audio_cache_dir = Path(
@@ -353,6 +353,10 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
     
     def subtitles_have_changes():
         return subtitle_entries != subtitle_original_entries
+
+
+    def has_unsaved_changes():
+        return subtitles_have_changes()
 
 
     def update_subtitle_buttons():
@@ -1307,8 +1311,18 @@ def render_audio(page: ft.Page, project_path, open_project, notify, show_documen
                         tooltip=translate("common.documentation"),
                         icon_color=theme.ACCENT,
                         on_click=lambda e: (
-                            show_documentation()
+                            show_documentation(has_unsaved_changes)
                             if show_documentation else None
+                        ),
+                    ),
+
+                    ft.IconButton(
+                        icon=ft.Icons.QUEUE_MUSIC,
+                        tooltip=translate("playlist.playlists"),
+                        icon_color=theme.ACCENT,
+                        on_click=lambda e: (
+                            show_playlist(has_unsaved_changes)
+                            if show_playlist else None
                         ),
                     ),
 

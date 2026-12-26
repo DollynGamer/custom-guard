@@ -8,7 +8,7 @@ from core.localization_manager import translate
 import theme
 
 
-def show_settings(page: ft.Page, project_path, open_project, notify, show_documentation=None):
+def show_settings(page: ft.Page, project_path, open_project, notify, show_documentation=None, show_playlist=None):
     project_path = Path(project_path)
 
     page.clean()
@@ -45,6 +45,7 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
             open_project=open_project,
             notify=notify,
             show_documentation=show_documentation,
+            show_playlist=show_playlist,
         )
 
     
@@ -803,12 +804,26 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
         ),
     )
 
+    original_readme = readme_field.value or ""
+
+    def has_unsaved_changes():
+        return (
+            project_name_field.value.strip() != project_path.name
+            or (readme_field.value or "") != original_readme
+        )
+
     def save_readme(e):
+        nonlocal original_readme
+
         try:
+            content = readme_field.value or ""
+
             save_custom_readme(
                 project_path,
-                readme_field.value or "",
+                content,
             )
+
+            original_readme = content
 
             notify(translate("settings.custom_readme_saved_successfully"))
 
@@ -892,8 +907,18 @@ def show_settings(page: ft.Page, project_path, open_project, notify, show_docume
                                     tooltip=translate("common.documentation"),
                                     icon_color=theme.ACCENT,
                                     on_click=lambda e: (
-                                        show_documentation()
+                                        show_documentation(has_unsaved_changes)
                                         if show_documentation else None
+                                    ),
+                                ),
+
+                                ft.IconButton(
+                                    icon=ft.Icons.QUEUE_MUSIC,
+                                    tooltip=translate("playlist.playlists"),
+                                    icon_color=theme.ACCENT,
+                                    on_click=lambda e: (
+                                        show_playlist(has_unsaved_changes)
+                                        if show_playlist else None
                                     ),
                                 ),
 

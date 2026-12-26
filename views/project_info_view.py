@@ -172,7 +172,7 @@ def _save_info_file(
             temporary_path.unlink()
 
 
-def show_project_info(page: ft.Page, project_path, open_project, notify, show_documentation=None):
+def show_project_info(page: ft.Page, project_path, open_project, notify, show_documentation=None, show_playlist=None):
     path = Path(project_path).resolve()
     info_path = path / "extras_info.txt"
     portrait_path = path / "portrait.png"
@@ -532,8 +532,18 @@ def show_project_info(page: ft.Page, project_path, open_project, notify, show_do
                         tooltip=translate("common.documentation"),
                         icon_color=theme.ACCENT,
                         on_click=lambda e: (
-                            show_documentation()
+                            show_documentation(has_changes)
                             if show_documentation else None
+                        ),
+                    ),
+
+                    ft.IconButton(
+                        icon=ft.Icons.QUEUE_MUSIC,
+                        tooltip=translate("playlist.playlists"),
+                        icon_color=theme.ACCENT,
+                        on_click=lambda e: (
+                            show_playlist(has_changes)
+                            if show_playlist else None
                         ),
                     ),
 

@@ -24,7 +24,7 @@ from core.localization_manager import translate
 import theme
 
 
-def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
+def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show_documentation=None, show_playlist=None):
     project_path = Path(project_path)
 
     page.clean()
@@ -38,6 +38,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             open_project,
             notify,
             show_documentation,
+            show_playlist,
         )
 
     def refresh():
@@ -47,6 +48,7 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
             open_project=open_project,
             notify=notify,
             show_documentation=show_documentation,
+            show_playlist=show_playlist,
         )
 
     def show_error(message):
@@ -1188,8 +1190,18 @@ def show_cutscene_images(page: ft.Page, project_path, open_project, notify, show
                                     tooltip=translate("common.documentation"),
                                     icon_color=theme.ACCENT,
                                     on_click=lambda e: (
-                                        show_documentation()
+                                        show_documentation(lambda: False)
                                         if show_documentation else None
+                                    ),
+                                ),
+
+                                ft.IconButton(
+                                    icon=ft.Icons.QUEUE_MUSIC,
+                                    tooltip=translate("playlist.playlists"),
+                                    icon_color=theme.ACCENT,
+                                    on_click=lambda e: (
+                                        show_playlist(lambda: False)
+                                        if show_playlist else None
                                     ),
                                 ),
 

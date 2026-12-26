@@ -215,7 +215,10 @@
         "unknown": "Unknown",
         "unsaved_changes": "Unsaved changes",
         "unsaved_changes_discarded": "Unsaved changes discarded.",
-        "volume": "Volume"
+        "volume": "Volume",
+        "unsaved_changes_title": "Unsaved changes",
+        "unsaved_changes_message": "You have unsaved changes. Do you want to discard them and continue?",
+        "discard_and_continue": "Discard and continue"
     },
     "create": {
         "a_new_project_will_be_created": "A new project will be created using the official template.",

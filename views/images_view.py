@@ -9,7 +9,7 @@ from core.localization_manager import translate
 import theme
 
 
-def show_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
+def show_images(page: ft.Page, project_path, open_project, notify, show_documentation=None, show_playlist=None):
     project_path = Path(project_path)
 
     page.clean()
@@ -21,6 +21,7 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
             open_project,
             notify,
             show_documentation=show_documentation,
+            show_playlist=show_playlist,
         )
 
 
@@ -31,6 +32,7 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
             open_project,
             notify,
             show_documentation=show_documentation,
+            show_playlist=show_playlist,
         )
 
 
@@ -41,6 +43,7 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
             open_project,
             notify,
             show_documentation=show_documentation,
+            show_playlist=show_playlist,
         )
 
     def create_category(image_path, name, description, on_click, image_size=48, image_fit=ft.BoxFit.CONTAIN,):
@@ -118,8 +121,17 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
                                     tooltip=translate("common.documentation"),
                                     icon_color=theme.ACCENT,
                                     on_click=lambda e: (
-                                        show_documentation()
+                                        show_documentation(lambda: False)
                                         if show_documentation else None
+                                    ),
+                                ),
+                                ft.IconButton(
+                                    icon=ft.Icons.QUEUE_MUSIC,
+                                    tooltip=translate("playlist.playlists"),
+                                    icon_color=theme.ACCENT,
+                                    on_click=lambda e: (
+                                        show_playlist(lambda: False)
+                                        if show_playlist else None
                                     ),
                                 ),
                                 action_button(

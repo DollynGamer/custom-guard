@@ -35,7 +35,7 @@ from views.dialogues.speakers import resolve_speaker_info
 from views.dialogues.state import EditorState
 import theme
 
-def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documentation=None):
+def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documentation=None, show_playlist=None):
     # unified dialogue editor layout (read-only stage)
 
     root = Path(project_path).resolve()
@@ -325,6 +325,20 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             )
 
             button.update()
+
+
+    def has_unsaved_changes():
+        # an active editing operation may contain changes that have not yet been committed to the dialogue model
+        if (
+            state.editing_block is not None
+            or state.editing_function is not None
+        ):
+            return True
+
+        if state.selected_document is None:
+            return False
+
+        return draft_manager.has_changes(state.selected_document)
 
 
     def open_add_menu():
@@ -2669,8 +2683,18 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
                                 tooltip=translate("common.documentation"),
                                 icon_color=theme.ACCENT,
                                 on_click=lambda e: (
-                                    show_documentation()
+                                    show_documentation(has_unsaved_changes)
                                     if show_documentation else None
+                                ),
+                            ),
+
+                            ft.IconButton(
+                                icon=ft.Icons.QUEUE_MUSIC,
+                                tooltip=translate("playlist.playlists"),
+                                icon_color=theme.ACCENT,
+                                on_click=lambda e: (
+                                    show_playlist(has_unsaved_changes)
+                                    if show_playlist else None
                                 ),
                             ),
 

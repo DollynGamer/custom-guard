@@ -19,7 +19,7 @@ from core.backup_manager import get_asset_backup
 from core.localization_manager import translate
 import theme
 
-def show_guard_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
+def show_guard_images(page: ft.Page, project_path, open_project, notify, show_documentation=None, show_playlist=None):
     project_path = Path(project_path)
 
     page.clean()
@@ -33,6 +33,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
             open_project,
             notify,
             show_documentation,
+            show_playlist,
         )
 
 
@@ -44,6 +45,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
             open_project=open_project,
             notify=notify,
             show_documentation=show_documentation,
+            show_playlist=show_playlist,
         )
 
 
@@ -404,8 +406,18 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
                                     tooltip=translate("common.documentation"),
                                     icon_color=theme.ACCENT,
                                     on_click=lambda e: (
-                                        show_documentation()
+                                        show_documentation(lambda: False)
                                         if show_documentation else None
+                                    ),
+                                ),
+
+                                ft.IconButton(
+                                    icon=ft.Icons.QUEUE_MUSIC,
+                                    tooltip=translate("playlist.playlists"),
+                                    icon_color=theme.ACCENT,
+                                    on_click=lambda e: (
+                                        show_playlist(lambda: False)
+                                        if show_playlist else None
                                     ),
                                 ),
 
@@ -432,7 +444,7 @@ def show_guard_images(page: ft.Page, project_path, open_project, notify, show_do
     )
 
 
-def show_images(page: ft.Page, project_path, open_project, notify, show_documentation=None):
+def show_images(page: ft.Page, project_path, open_project, notify, show_documentation=None, show_playlist=None):
     from views.images_view import show_images as render_images
 
     render_images(
@@ -441,4 +453,5 @@ def show_images(page: ft.Page, project_path, open_project, notify, show_document
         open_project=open_project,
         notify=notify,
         show_documentation=show_documentation,
+        show_playlist=show_playlist,
     )

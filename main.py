@@ -224,6 +224,51 @@ async def main(page: ft.Page):
         show_notification(page, message, error)
 
 
+    def request_editor_navigation(has_unsaved_changes, navigate):
+        if not has_unsaved_changes():
+            navigate()
+            return
+
+        def cancel_navigation(e):
+            page.pop_dialog()
+
+        def discard_and_navigate(e):
+            page.pop_dialog()
+            navigate()
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            bgcolor=theme.PANEL,
+            title=ft.Text(
+                translate("common.unsaved_changes_title")
+            ),
+            content=ft.Text(
+                translate("common.unsaved_changes_message")
+            ),
+            actions=[
+                ft.TextButton(
+                    translate("common.cancel"),
+                    on_click=cancel_navigation,
+                    style=ft.ButtonStyle(
+                        color=theme.TEXT,
+                        bgcolor=theme.BUTTON,
+                    ),
+                ),
+                ft.TextButton(
+                    translate("common.discard_and_continue"),
+                    on_click=discard_and_navigate,
+                    style=ft.ButtonStyle(
+                        color=theme.TEXT,
+                        bgcolor=theme.DANGER,
+                    ),
+                ),
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+        )
+
+        page.show_dialog(dialog)
+
+
     def clear_page():
         page.clean()
 
@@ -336,9 +381,24 @@ async def main(page: ft.Page):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
-            show_documentation=lambda: show_documentation(
-                "editors/images",
-                on_back=lambda: show_images(project_path),
+
+            show_documentation=lambda has_unsaved_changes: (
+                request_editor_navigation(
+                    has_unsaved_changes,
+                    lambda: show_documentation(
+                        "editors/images",
+                        on_back=lambda: show_images(project_path),
+                    ),
+                )
+            ),
+
+            show_playlist=lambda has_unsaved_changes: (
+                request_editor_navigation(
+                    has_unsaved_changes,
+                    lambda: show_playlist(
+                        on_back=lambda: show_images(project_path),
+                    ),
+                )
             ),
         )
 
@@ -349,9 +409,24 @@ async def main(page: ft.Page):
             project_path=project_path,
             show_guard=lambda: open_project(project_path),
             notify=notify,
-            show_documentation=lambda: show_documentation(
-                "editors/dialogues",
-                on_back=lambda: show_dialogues(project_path),
+
+            show_documentation=lambda has_unsaved_changes: (
+                request_editor_navigation(
+                    has_unsaved_changes,
+                    lambda: show_documentation(
+                        "editors/dialogues",
+                        on_back=lambda: show_dialogues(project_path),
+                    ),
+                )
+            ),
+
+            show_playlist=lambda has_unsaved_changes: (
+                request_editor_navigation(
+                    has_unsaved_changes,
+                    lambda: show_playlist(
+                        on_back=lambda: show_dialogues(project_path),
+                    ),
+                )
             ),
         )
 
@@ -362,9 +437,24 @@ async def main(page: ft.Page):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
-            show_documentation=lambda: show_documentation(
-                "editors/properties",
-                on_back=lambda: show_properties(project_path),
+
+            show_documentation=lambda has_unsaved_changes: (
+                request_editor_navigation(
+                    has_unsaved_changes,
+                    lambda: show_documentation(
+                        "editors/properties",
+                        on_back=lambda: show_properties(project_path),
+                    ),
+                )
+            ),
+
+            show_playlist=lambda has_unsaved_changes: (
+                request_editor_navigation(
+                    has_unsaved_changes,
+                    lambda: show_playlist(
+                        on_back=lambda: show_properties(project_path),
+                    ),
+                )
             ),
         )
 
@@ -375,9 +465,20 @@ async def main(page: ft.Page):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
-            show_documentation=lambda: show_documentation(
-                "editors/audio",
-                on_back=lambda: show_audio(project_path),
+
+            show_documentation=lambda has_unsaved_changes: request_editor_navigation(
+                has_unsaved_changes,
+                lambda: show_documentation(
+                    "editors/audio",
+                    on_back=lambda: show_audio(project_path),
+                ),
+            ),
+
+            show_playlist=lambda has_unsaved_changes: request_editor_navigation(
+                has_unsaved_changes,
+                lambda: show_playlist(
+                    on_back=lambda: show_audio(project_path),
+                ),
             ),
         )
 
@@ -387,9 +488,20 @@ async def main(page: ft.Page):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
-            show_documentation=lambda: show_documentation(
-                "editors/project_info",
-                on_back=lambda: show_project_info(project_path),
+
+            show_documentation=lambda has_unsaved_changes: request_editor_navigation(
+                has_unsaved_changes,
+                lambda: show_documentation(
+                    "editors/project_info",
+                    on_back=lambda: show_project_info(project_path),
+                ),
+            ),
+
+            show_playlist=lambda has_unsaved_changes: request_editor_navigation(
+                has_unsaved_changes,
+                lambda: show_playlist(
+                    on_back=lambda: show_project_info(project_path),
+                ),
             ),
         )
 
@@ -409,7 +521,7 @@ async def main(page: ft.Page):
             capture_shortcut=start_shortcut_capture,
         )
 
-    def show_playlist():
+    def show_playlist(on_back=None):
         render_playlist(
             page=page,
             audio_manager=audio_manager,
@@ -418,7 +530,7 @@ async def main(page: ft.Page):
             disc_picker=playlist_disc_picker,
             tracks_picker=playlist_tracks_picker,
             notify=notify,
-            on_back=show_home,
+            on_back=on_back or show_home,
         )
     
     def open_project(path):
@@ -460,9 +572,20 @@ async def main(page: ft.Page):
             project_path=project_path,
             open_project=open_project,
             notify=notify,
-            show_documentation=lambda: show_documentation(
-                "editors/settings",
-                on_back=lambda: show_settings(project_path),
+
+            show_documentation=lambda has_unsaved_changes: request_editor_navigation(
+                has_unsaved_changes,
+                lambda: show_documentation(
+                    "editors/settings",
+                    on_back=lambda: show_settings(project_path),
+                ),
+            ),
+
+            show_playlist=lambda has_unsaved_changes: request_editor_navigation(
+                has_unsaved_changes,
+                lambda: show_playlist(
+                    on_back=lambda: show_settings(project_path),
+                ),
             ),
         )
 

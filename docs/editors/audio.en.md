@@ -2,6 +2,7 @@
 
 This is a fairly simple editor focused exclusively on audio, such as music and voice lines. You can either add new audio files *(for custom voice lines)* or replace the ones already present in the files.
 
+**NOTE:** Unlike the slider in the [properties editor](../editors/properties.md), this volume adjustment is **completely local**. This means setting it too low or too high **won't affect the volume in the actual game!**
 ___
 # Voice Lines
 

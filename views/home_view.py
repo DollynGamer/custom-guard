@@ -26,6 +26,7 @@ def show_home(
 ):
     # render the application home screen
 
+    page.scroll = None
     page.clean()
 
     header = ft.Row(

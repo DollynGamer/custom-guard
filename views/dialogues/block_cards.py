@@ -5,7 +5,7 @@ from pathlib import Path
 import flet as ft
 import json
 
-from core.dialogue_commands import COMMAND_DEFINITIONS, get_function_definition
+from core.dialogue_commands import get_command_definition, get_function_definition
 from core.localization_manager import translate
 from components.dialogue_preview import PREVIEW_WIDTH
 from views.dialogues.restrictions import (
@@ -114,7 +114,7 @@ def make_parameter_field(ctx, block, index, parameter):
 
 
 def make_command_editor(ctx, block):
-    definition = COMMAND_DEFINITIONS.get(block.command)
+    definition = get_command_definition(block.command)
 
     if definition is None or not definition.get("editable", False):
         return []
@@ -1454,7 +1454,7 @@ def make_block_card(ctx, block, index, depth=0):
         )
 
     if block.kind in ("command", "unknown"):
-        definition = COMMAND_DEFINITIONS.get(block.command)
+        definition = get_command_definition(block.command)
 
         command_is_known = (
             block.kind == "command"

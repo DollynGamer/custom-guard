@@ -446,6 +446,57 @@
         "character_conversation_removed": "Conversa de {name} removida do rascunho.",
         "finish_editing_before_removing_conversation": "Finalize a edição atual antes de remover uma conversa."
     },
+    "dialogue_commands": {
+        "commands": {
+            "categories": {
+                "control": "Controle",
+                "effects": "Efeitos",
+                "special": "Especiais",
+                "containers": "Contêineres"
+            },
+            "descriptions": {
+                "skip": "Ignora a entrada do jogador para a próxima linha de diálogo.",
+                "delay": "Atrasa a próxima linha de diálogo por uma quantidade específica de frames.",
+                "lock": "Bloqueia a próxima linha de diálogo. Deve ser usado apenas com _skip.",
+                "buffer": "Separa comandos _func consecutivos.",
+                "effect": "Aplica um efeito visual à linha de diálogo anterior.",
+                "prescripted_sequence": "Inicia uma sequência predefinida do jogo.",
+                "money": "Gerencia a condição de diálogo da rota Money.",
+                "option": "Cria uma escolha para o jogador com um rótulo e um identificador de escolha.",
+                "split": "Cria uma ramificação condicional com caminhos para Igual e Diferente.",
+                "func": "Cria um contêiner destinado exclusivamente a chamadas de funções.",
+                "set_object": "AVISO: Este comando não possui documentação e é raramente utilizado. Não recomendamos seu uso. Utilize por sua conta e risco."
+            }
+        },
+        "functions": {
+            "categories": {
+                "audio": "Áudio",
+                "screen": "Tela",
+                "actors": "Personagens",
+                "progression": "Progressão",
+                "story": "História"
+            },
+            "descriptions": {
+                "fade_out": "Escurece a tela gradualmente até ficar preta.",
+                "fade_in": "Clareia a tela gradualmente a partir do preto.",
+                "play_sound": "Reproduz um efeito sonoro.",
+                "stop_sound": "Interrompe um efeito sonoro pelo seu nome.",
+                "play_music": "Reproduz uma faixa musical.",
+                "fade_music": "Altera o volume de um som gradualmente ao longo do tempo.",
+                "salvage": "Inicia a próxima sequência de salvage.",
+                "credits": "Inicia a sequência dos créditos.",
+                "add_actor": "Adiciona um personagem à cutscene atual.",
+                "set_actor": "Altera a pose do personagem em foco.",
+                "switch_actor": "Alterna o foco entre os personagens da cutscene.",
+                "remove_actor": "Remove o personagem em foco.",
+                "night6": "Inicia a Noite 6 com a rota selecionada.",
+                "talbert_reveal": "Revela a cena dos arquivos de Talbert.",
+                "talbert_puppet": "Mostra a Marionete observando o jogador de forma ameaçadora.",
+                "talbert": "Inicia a cena de leitura dos arquivos de Talbert.",
+                "set_object": "Função legada reconhecida pelo analisador. Seu uso não possui documentação."
+            }
+        }
+    },
     "dialogues_block_cards": {
         "are_you_sure_you_want_to": "Tem certeza de que deseja remover esta divisão?",
         "are_you_sure_you_want_to_remove": "Tem certeza de que deseja remover este _func e todas as suas funções?",
@@ -797,12 +848,237 @@
     "properties_fld_editor": {
         "enter_a_valid_integer": "Insira um inteiro válido.",
         "none_1": "Nenhum (-1)",
-        "unsupported_parameter_type_data_type": "Tipo de parâmetro não suportado: {data_type}"
+        "unsupported_parameter_type_data_type": "Tipo de parâmetro não suportado: {data_type}",
+        "labels": {
+            "animatronics": "Animatrônicos Iniciais",
+            "unkillable_animatronics": "Animatrônicos Imortais",
+            "upgrades": "Melhorias Iniciais",
+            "minigames": "Minigames Iniciais",
+            "consumables": "Consumíveis Iniciais",
+            "perma_challenge": "Desafio Permanente",
+            "extra_money": "Dinheiro Extra",
+            "boosted_animatronics": "Animatrônicos Impulsionados",
+            "boosted_shops": "Lojas Impulsionadas",
+            "disabled_shops": "Lojas Desativadas",
+            "natural_regimen": "Regime Natural",
+            "upgrades_purchasable": "Melhorias Disponíveis para Compra",
+            "cartridges_purchasable": "Cartuchos Disponíveis para Compra",
+            "consumables_purchasable": "Consumíveis Disponíveis para Compra",
+            "starting_power": "Energia Inicial",
+            "starting_tokens": "Tokens Iniciais",
+            "minigame_token_multiplier": "Multiplicador de Tokens dos Minigames",
+            "blocked_token_multiplier": "Multiplicador de Tokens por Bloqueio",
+            "minigame_power_gain": "Ganho de Energia por Minigame",
+            "power_bonus_multiplier": "Multiplicador do Bônus de Energia",
+            "token_bonus_multiplier": "Multiplicador do Bônus de Tokens",
+            "salvage_bonus_multiplier": "Multiplicador dos Valores de Recuperação",
+            "shop_discount": "Desconto nas Lojas",
+            "power_rate": "Taxa de Consumo de Energia",
+            "temperature_rate": "Taxa de Aumento da Temperatura",
+            "aggro_multiplier": "Multiplicador de Agressividade",
+            "starting_quota_increase": "Aumento da Cota Inicial",
+            "nightly_quota_increase": "Aumento da Cota por Noite",
+            "point_goal_base": "Meta Base de Pontos",
+            "point_goal_nightly": "Aumento da Meta de Pontos por Noite",
+            "randomize_minigames": "Aleatorizar Minigames"
+        },
+        "groups": {
+            "starting_selection": "Seleção Inicial",
+            "selection_modifiers": "Modificadores de Seleção",
+            "challenges_regimens": "Desafios e Regimes",
+            "economy": "Economia",
+            "power_difficulty": "Energia e Dificuldade",
+            "progression": "Progressão",
+            "purchasing_rules": "Regras de Compra"
+        },
+        "descriptions": {
+            "animatronics": "Sua seleção inicial de animatrônicos.",
+            "unkillable_animatronics": "Animatrônicos que não podem ser removidos de nenhuma maneira.",
+            "upgrades": "As melhorias com as quais você começa.",
+            "minigames": "Os minigames com os quais você começa. Uma lista vazia significa que não haverá minigames iniciais.",
+            "consumables": "Os consumíveis com os quais você começa.",
+            "perma_challenge": "Aplica um desafio permanente da Eleanor. Pode ser acumulado com desafios obtidos durante o jogo.",
+            "extra_money": "Dinheiro extra além dos $30 iniciais ($50 no modo festa). Pode ser negativo.",
+            "boosted_animatronics": "Animatrônicos com uma chance maior de aparecer durante a seleção.",
+            "boosted_shops": "Lojas com aparição garantida entre as rodadas, sempre que possível.",
+            "disabled_shops": "Lojas que se tornam inacessíveis pela seleção e pelo menu Ultra Doorway.",
+            "natural_regimen": "Concede o efeito de um regime Bobbiedot. Pode ser acumulado com outras habilidades e regimes.",
+            "upgrades_purchasable": "Se desativado, as melhorias não poderão ser adquiridas e a loja do Rockstar Freddy será desativada.",
+            "cartridges_purchasable": "Se desativado, os cartuchos de minigames não poderão ser adquiridos e as lojas do Rockstar Bonnie e do Carnie serão desativadas.",
+            "consumables_purchasable": "Se desativado, os consumíveis não poderão ser adquiridos e a loja da Rockstar Chica será desativada.",
+            "starting_power": "Quantidade de energia disponível no início de cada noite.",
+            "starting_tokens": "Quantidade de tokens disponíveis no início de cada noite. Pode ser negativa.",
+            "minigame_token_multiplier": "Multiplicador aplicado às tokens recebidas nos minigames.",
+            "blocked_token_multiplier": "Multiplicador aplicado às tokens recebidas ao bloquear animatrônicos.",
+            "minigame_power_gain": "Quantidade de energia recebida para cada token obtida nos minigames.",
+            "power_bonus_multiplier": "Multiplicador aplicado ao bônus de fim de noite pela energia restante.",
+            "token_bonus_multiplier": "Multiplicador aplicado ao bônus de fim de noite pelas tokens restantes.",
+            "salvage_bonus_multiplier": "Multiplicador aplicado aos valores de salvamento dos animatrônicos.",
+            "shop_discount": "Multiplicador aplicado aos preços das lojas.",
+            "power_rate": "Taxa de consumo de energia durante as noites.",
+            "temperature_rate": "Taxa de aumento da temperatura durante as noites.",
+            "aggro_multiplier": "Multiplicador aplicado aos níveis de IA dos animatrônicos.",
+            "starting_quota_increase": "Quantidade adicionada à cota inicial. Pode ser negativa.",
+            "nightly_quota_increase": "Quantidade adicionada à cota noturna após a Rodada 1. Pode ser negativa.",
+            "point_goal_base": "Meta base de pontos. Utilizada apenas pelo The Boss e pela Sally.",
+            "point_goal_nightly": "Quantidade adicionada à meta de pontos a cada rodada. Utilizada apenas pelo The Boss e pela Sally.",
+            "randomize_minigames": "Determina se os minigames serão aleatorizados a cada rodada."
+        }
     },
     "properties_list_editors": {
         "no_items_added": "Nenhum item adicionado.",
         "select_an_item_to_add": "Selecione um item para adicionar...",
         "unknown_id_item_id": "ID desconhecido ({item_id})"
+    },
+    "properties_definitions": {
+        "player_height": {
+            "label": "Altura do Jogador",
+            "description": "Determina a altura do guarda durante as sequências de recuperação."
+        },
+        "player_sneak_height": {
+            "label": "Altura do Jogador Agachado",
+            "description": "O mesmo que do anterior, mas para quando o guarda está agachado."
+        },
+        "withered_bonnie": {
+            "label": "Insulto do Withered Bonnie",
+            "description": "Insulto usado quando Withered Bonnie fala com o guarda em espanhol."
+        },
+        "bb_quiz_answer": {
+            "label": "Resposta do Quiz do Balloon Boy",
+            "description": "Resposta para o quiz do BB quando ele pergunta: \"Qual é o seu motivo para trabalhar aqui?\"."
+        },
+        "ability": {
+            "label": "Habilidade do Guarda",
+            "description": "Habilidade especial do seu guarda em Four Layers Down e na Noite Personalizada."
+        },
+        "theme_intro": {
+            "label": "Música de Introdução",
+            "description": "Música que toca durante a introdução do guarda na tela de título.\nO número representa o volume da música (0 = 0% de volume, 0.5 = 50% de volume, 1 = 100% de volume).\nNesse caso, use os controles deslizantes para escolher o volume."
+        },
+        "theme_game_over": {
+            "label": "Música de Game Over",
+            "description": "Música que toca quando o guarda morre para um animatrônico."
+        },
+        "theme_victory": {
+            "label": "Música de Vitória",
+            "description": "O mesmo do anterior, mas ao concluir uma noite. Lembre-se de que essa opção substitui a faixa \"6:00 AM\", e NÃO o som do sino do alarme."
+        },
+        "theme_victory_night5": {
+            "label": "Música de Vitória da Noite 5",
+            "description": "O mesmo do anterior, mas ao concluir a Noite 5. Essa opção substitui a faixa \"6:00 AM (Night 5)\", não os sinos."
+        },
+        "music_player": {
+            "label": "Faixas do Reprodutor de Música",
+            "description": "Permite adicionar quaisquer faixas da pasta \"songs\" ao Reprodutor de Música."
+        },
+        "upgrade_cadet_story": {
+            "label": "História do Upgrade Cadet",
+            "description": "Diálogo que ocorre quando o Upgrade Cadet é interrompido enquanto conta a história de João e o Pé de Feijão."
+        },
+        "helpy": {
+            "label": "Diálogo do Helpy",
+            "description": "Diálogo que ocorre depois que Helpy se oferece para ser um \"ajudante\" e o guarda tenta corrigi-lo, explicando que já tem um."
+        },
+        "psy_friend_fredbear_house": {
+            "label": "Diálogo do Psy Friend Fredbear",
+            "description": "Diálogo que ocorre ao chegar ao local de recuperação de Willaim's Woods, quando o guarda questiona a necessidade de realizar uma recuperação ali."
+        },
+        "dreadbear": {
+            "label": "Diálogo do Dreadbear",
+            "description": "Diálogo que ocorre quando Dreadbear chama o guarda \"VOCÊ! GUARDA NOTURNO!\" antes de pedir um lanche saboroso."
+        },
+        "maze_rules_poster": {
+            "label": "Cartaz com Regras",
+            "description": "Diálogo do guarda após ler o cartaz com as regras na Freddy Fazbear's Pizza."
+        },
+        "maze_newspaper_1": {
+            "label": "Jornal 1",
+            "description": "O mesmo do anterior, mas após ler o recorte de jornal na Freddy Fazbear's Pizza."
+        },
+        "maze_newspaper_2": {
+            "label": "Jornal 2",
+            "description": "O mesmo do anterior, mas após ler o recorte de jornal na The New & Improved Freddy Fazbear's Pizza."
+        },
+        "maze_newspaper_3": {
+            "label": "Jornal 3",
+            "description": "O mesmo do anterior, mas após ler o recorte de jornal na Fazbear's Frights."
+        },
+        "fld_parameters": {
+            "label": "Parâmetros de Four Layers Down",
+            "description": "Parâmetros especiais para habilidades personalizadas."
+        },
+        "theme_victory_night6": {
+            "label": "Música de Vitória da Noite 6",
+            "description": "Funciona como as outras músicas de vitória, mas ao concluir a Noite 6. Assim como nas anteriores, essa opção substitui a faixa \"6:00 AM (Night 6)\", não os sinos."
+        },
+        "new_cassidy_dialogue": {
+            "label": "Novo Diálogo da Cassidy",
+            "description": "Se ativado, o jogo usa cutscene_Cassidy.txt em vez de ending_dialogue.txt para o final Ultimate."
+        },
+        "molten_freddy": {
+            "label": "Diálogo do Molten Freddy",
+            "description": "Diálogo que ocorre depois que Molten Freddy se revela de dentro da caixa trancada."
+        },
+        "circus_baby": {
+            "label": "Diálogo da Circus Baby",
+            "description": "Diálogo com a reação do guarda quando Circus Baby afirma, casualmente e de forma falsa, que ele iria recuperá-la."
+        },
+        "animdude": {
+            "label": "Diálogo do Animdude",
+            "description": "Diálogo da conversa constrangedora entre o guarda e Animdude."
+        },
+        "popgoes": {
+            "label": "Diálogo do POPGOES",
+            "description": "Diálogo que contém a interação \"If I did, would that make you myPOPGOES?\"."
+        },
+        "rodney": {
+            "label": "Diálogo do Rodney",
+            "description": "Diálogo sobre a descrença do guarda em relação à suposta fama de Rodney."
+        }
+    },
+    "properties_enums": {
+        "challenges": {
+            "0": "A loja do Mendo é desativado",
+            "1": "Comece cada rodada devendo 15 tokens",
+            "2": "Energia reduzida",
+            "3": "Metade dos seus minigames são desativados",
+            "4": "Escuridão permanente",
+            "5": "Desativa os bloqueadores de jumpscares (qualquer jumpscare resulta em game over)",
+            "6": "As seleções de animatrônicos são anonimizadas",
+            "7": "O Phony Boss está ativo",
+            "8": "Retro",
+            "9": "As noites são mais longas",
+            "10": "O Prize King é ativado de tempos em tempos.",
+            "11": "Um animatrônico aleatório é adicionado",
+            "12": "Upgrades estão desativados",
+            "13": "Subaquático",
+            "14": "Supere a pontuação máxima da Eleanor",
+            "15": "De cabeça para baixo",
+            "16": "Trazer de volta os animatrônicos removidos"
+        },
+        "regimens": {
+            "0": "Porta",
+            "1": "Ventilação",
+            "2": "Máscara",
+            "3": "Escritório",
+            "4": "Câmera",
+            "5": "Virar",
+            "6": "Apontar e clicar",
+            "7": "Token",
+            "8": "Lanterna",
+            "9": "Adesivo",
+            "10": "Letal",
+            "11": "Não letal",
+            "12": "Barato",
+            "13": "Caro",
+            "14": "Clássico",
+            "15": "Moderno",
+            "16": "Melhoria",
+            "17": "Consumível",
+            "18": "Minigame",
+            "19": "Desafio",
+            "20": "Verde"
+        }
     },
     "properties_parser": {
         "duplicate_property_found_key": "Propriedade duplicada encontrada: '{key}'.",

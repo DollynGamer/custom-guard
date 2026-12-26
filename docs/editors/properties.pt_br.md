@@ -20,9 +20,13 @@ ___
 ___
 # Áudio
 
+**OBSERVAÇÃO:** Diferente do controle deslizante do [editor de áudio](../editors/audio.md), o ajuste de som **afeta o volume no jogo normal!**
+
 - `theme_intro`: Permite personalizar o tema musical reproduzido durante a introdução do seu guarda na tela de título.
 
   A string deve ser uma referência a um arquivo de áudio `.ogg` localizado na pasta "**songs**", e o número deve representar o volume da música *(0 = 0% de volume, 0.5 = 50% de volume, 1 = 100% de volume)*.
+
+  Como você provavelmente não vai modificar esses valores manualmente, basta usar o controle deslizante para ajustar o volume *(recomendação: deixe sempre em 100%)*.
 - `theme_game_over`: O mesmo que o anterior, mas referente ao tema que toca quando você morre para um animatrônico.
 - `theme_victory`: O mesmo que o anterior, mas referente ao tema que toca ao completar uma noite. Lembre-se de que isso substitui a faixa "6:00 AM", e **NÃO** o som do despertador.
 - `theme_victory_night5`: O mesmo que o anterior, mas referente ao tema que toca ao completar a quinta noite. Assim como no caso anterior, isso substitui a faixa "6:00 AM (Night 5)", mas não os sinos.

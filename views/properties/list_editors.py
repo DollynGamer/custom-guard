@@ -1,6 +1,6 @@
 import flet as ft
 
-from core.properties_enums import get_enum_catalog
+from core.properties_enums import get_enum_catalog, get_enum_display_name
 from core.localization_manager import translate
 import theme
 
@@ -24,7 +24,7 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
         dropdown.options = [
             ft.DropdownOption(
                 key=str(item_id),
-                text=f"{item_id}. {item_name}",
+                text=f"{item_id}. {get_enum_display_name(catalog_name, item_id)}",
             )
             for item_id, item_name in catalog.items()
             if item_id not in items
@@ -96,10 +96,13 @@ def make_id_list_editor(catalog_name, value, disabled=False, on_change=None, men
             )
 
         for index, item_id in enumerate(items):
-            item_name = catalog.get(
-                item_id,
-                translate("properties_list_editors.unknown_id_item_id", item_id=item_id),
-            )
+            item_name = get_enum_display_name(catalog_name, item_id)
+
+            if item_name is None:
+                item_name = translate(
+                    "properties_list_editors.unknown_id_item_id",
+                    item_id=item_id,
+                )
 
             row = ft.Row(
                 spacing=5,

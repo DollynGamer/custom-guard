@@ -2,6 +2,7 @@
 
 Esse é um editor bem simples, com foco exclusivamente em áudios, como músicas e falas. Você pode tanto adicionar novos áudios *(para falas personalizadas)* quanto trocar os que já existem nos arquivos.
 
+**OBSERVAÇÃO:** Diferente do controle deslizante do [editor de propriedades](../editors/properties.md), o ajuste de som é **totalmente local**. Isso significa que deixar o volume muito baixo ou muito alto **não vai alterar o volume no jogo normal!**
 ___
 # Falas
 

@@ -446,6 +446,57 @@
         "character_conversation_removed": "Conversation for {name} removed from draft.",
         "finish_editing_before_removing_conversation": "Finish the current editing operation before removing a conversation."
     },
+    "dialogue_commands": {
+        "commands": {
+            "categories": {
+                "control": "Control",
+                "effects": "Effects",
+                "special": "Special",
+                "containers": "Containers"
+            },
+            "descriptions": {
+                "skip": "Skips user input for the next dialogue line.",
+                "delay": "Delays the next dialogue line by a number of frames.",
+                "lock": "Locks the next dialogue line. Should only be used with _skip.",
+                "buffer": "Separates consecutive _func commands.",
+                "effect": "Applies a visual effect to the previous dialogue line.",
+                "prescripted_sequence": "Starts a predefined game sequence.",
+                "money": "Handles the Money route dialogue condition.",
+                "option": "Creates a player choice with a label and choice identifier.",
+                "split": "Creates a conditional branch with Equal and Different paths.",
+                "func": "Creates a container for function calls only.",
+                "set_object": "WARNING: This command is undocumented and rarely used. We do not recommend using it. Use at your own risk."
+            }
+        },
+        "functions": {
+            "categories": {
+                "audio": "Audio",
+                "screen": "Screen",
+                "actors": "Actors",
+                "progression": "Progression",
+                "story": "Story"
+            },
+            "descriptions": {
+                "fade_out": "Fades the screen to black.",
+                "fade_in": "Fades the screen from black.",
+                "play_sound": "Plays a sound effect.",
+                "stop_sound": "Stops a sound effect by its name.",
+                "play_music": "Plays a music track.",
+                "fade_music": "Changes a sound's volume over time.",
+                "salvage": "Starts the next salvage sequence.",
+                "credits": "Starts the credits sequence.",
+                "add_actor": "Adds an actor to the current cutscene.",
+                "set_actor": "Changes the focused actor's pose.",
+                "switch_actor": "Switches focus between cutscene actors.",
+                "remove_actor": "Removes the focused actor.",
+                "night6": "Starts Night 6 with the selected route.",
+                "talbert_reveal": "Reveals the Talbert files scene.",
+                "talbert_puppet": "Shows the Marionette looming over the player.",
+                "talbert": "Starts the Talbert files reading scene.",
+                "set_object": "Legacy function recognized by the parser. Its usage is undocumented."
+            }
+        }
+    },
     "dialogues_block_cards": {
         "are_you_sure_you_want_to": "Are you sure you want to remove this split?",
         "are_you_sure_you_want_to_remove": "Are you sure you want to remove this _func and all its functions?",
@@ -797,12 +848,193 @@
     "properties_fld_editor": {
         "enter_a_valid_integer": "Enter a valid integer.",
         "none_1": "None (-1)",
-        "unsupported_parameter_type_data_type": "Unsupported parameter type: {data_type}"
+        "unsupported_parameter_type_data_type": "Unsupported parameter type: {data_type}",
+        "labels": {
+            "animatronics": "Starting Animatronics",
+            "unkillable_animatronics": "Unkillable Animatronics",
+            "upgrades": "Starting Upgrades",
+            "minigames": "Starting Minigames",
+            "consumables": "Starting Consumables",
+            "perma_challenge": "Permanent Challenge",
+            "extra_money": "Extra Money",
+            "boosted_animatronics": "Boosted Animatronics",
+            "boosted_shops": "Boosted Shops",
+            "disabled_shops": "Disabled Shops",
+            "natural_regimen": "Natural Regimen",
+            "upgrades_purchasable": "Upgrades Purchasable",
+            "cartridges_purchasable": "Cartridges Purchasable",
+            "consumables_purchasable": "Consumables Purchasable",
+            "starting_power": "Starting Power",
+            "starting_tokens": "Starting Tokens",
+            "minigame_token_multiplier": "Minigame Token Multiplier",
+            "blocked_token_multiplier": "Blocked Token Multiplier",
+            "minigame_power_gain": "Minigame Power Gain",
+            "power_bonus_multiplier": "Power Bonus Multiplier",
+            "token_bonus_multiplier": "Token Bonus Multiplier",
+            "salvage_bonus_multiplier": "Salvage Bonus Multiplier",
+            "shop_discount": "Shop Discount",
+            "power_rate": "Power Rate",
+            "temperature_rate": "Temperature Rate",
+            "aggro_multiplier": "Aggro Multiplier",
+            "starting_quota_increase": "Starting Quota Increase",
+            "nightly_quota_increase": "Nightly Quota Increase",
+            "point_goal_base": "Base Point Goal",
+            "point_goal_nightly": "Nightly Point Goal Increase",
+            "randomize_minigames": "Randomize Minigames"
+        },
+        "groups": {
+            "starting_selection": "Starting Selection",
+            "selection_modifiers": "Selection Modifiers",
+            "challenges_regimens": "Challenges & Regimens",
+            "economy": "Economy",
+            "power_difficulty": "Power & Difficulty",
+            "progression": "Progression",
+            "purchasing_rules": "Purchasing Rules"
+        },
+        "descriptions": {
+            "animatronics": "Your starting roster of animatronics.",
+            "unkillable_animatronics": "Animatronics that cannot be removed through any means.",
+            "upgrades": "The upgrades you start out with.",
+            "minigames": "The minigames you start out with. An empty list means no starting minigames.",
+            "consumables": "The consumables you start out with.",
+            "perma_challenge": "Applies a permanent Eleanor challenge. Can stack with challenges obtained in-game.",
+            "extra_money": "Extra money on top of the starting $30 ($50 in party mode). Can be negative.",
+            "boosted_animatronics": "Animatronics that have a boosted appearance rate during selection.",
+            "boosted_shops": "Shops guaranteed to appear between rounds whenever possible.",
+            "disabled_shops": "Shops made inaccessible through selection and the Ultra Doorway menu.",
+            "natural_regimen": "Provides the effect of a Bobbiedot regimen. Can stack with other abilities and regimens.",
+            "upgrades_purchasable": "If disabled, upgrades cannot be acquired and Rockstar Freddy's shop is disabled.",
+            "cartridges_purchasable": "If disabled, minigame cartridges cannot be acquired and Rockstar Bonnie and Carnie's shops are disabled.",
+            "consumables_purchasable": "If disabled, consumables cannot be acquired and Rockstar Chica's shop is disabled.",
+            "starting_power": "Amount of power available at the start of each night.",
+            "starting_tokens": "Amount of tokens available at the start of each night. Can be negative.",
+            "minigame_token_multiplier": "Multiplier applied to token earnings from minigames.",
+            "blocked_token_multiplier": "Multiplier applied to token earnings from blocking animatronics.",
+            "minigame_power_gain": "Amount of power gained for each token earned from minigames.",
+            "power_bonus_multiplier": "Multiplier applied to the end-of-night bonus for leftover power.",
+            "token_bonus_multiplier": "Multiplier applied to the end-of-night bonus for leftover tokens.",
+            "salvage_bonus_multiplier": "Multiplier applied to animatronic salvage values.",
+            "shop_discount": "Multiplier applied to shop prices.",
+            "power_rate": "Rate at which power decreases during nights.",
+            "temperature_rate": "Rate at which temperature increases during nights.",
+            "aggro_multiplier": "Multiplier applied to animatronic AI levels.",
+            "starting_quota_increase": "Amount added to the starting quota. Can be negative.",
+            "nightly_quota_increase": "Amount added to the nightly quota after Round 1. Can be negative.",
+            "point_goal_base": "Base point quota. Only used by The Boss and Sally.",
+            "point_goal_nightly": "Amount added to the point quota each round. Only used by The Boss and Sally.",
+            "randomize_minigames": "Determines whether minigames are randomized each round."
+        }
     },
     "properties_list_editors": {
         "no_items_added": "No items added.",
         "select_an_item_to_add": "Select an item to add...",
         "unknown_id_item_id": "Unknown ID ({item_id})"
+    },
+    "properties_definitions": {
+        "player_height": {
+            "label": "Player Height",
+            "description": "Determines the guard's height during salvage sequences."
+        },
+        "player_sneak_height": {
+            "label": "Player Sneak Height",
+            "description": "Ditto, but for when the guard is sneaking."
+        },
+        "withered_bonnie": {
+            "label": "Withered Bonnie Insult",
+            "description": "Insult for when Withered Bonnie is speaking to the guard in Spanish."
+        },
+        "bb_quiz_answer": {
+            "label": "Balloon Boy Quiz Answer",
+            "description": "Answer for BB's quiz when he gives the question \"What's your reason for working here?\"."
+        },
+        "ability": {
+            "label": "Guard ability",
+            "description": "Your guard's special ability in Four Layers Down and custom night."
+        },
+        "theme_intro": {
+            "label": "Introduction Theme",
+            "description": "Theme that plays during your guard's title screen introduction.\nThe number should be the volume for the song (0 = 0% volume, 0.5 = 50% volume, 1 = 100% volume).\nIn this case, move the sliders to choose a volume."
+        },
+        "theme_game_over": {
+            "label": "Game Over Theme",
+            "description": "Theme that plays upon dying to an animatronic."
+        },
+        "theme_victory": {
+            "label": "Victory Theme",
+            "description": "Ditto, but for clearing the night. Keep in mind this replaces the track \"6:00 AM\", and NOT the alarm bell sound."
+        },
+        "theme_victory_night5": {
+            "label": "Night 5 Victory Theme",
+            "description": "Ditto, but for clearing night five. This replaces the track \"6:00 AM (Night 5)\", not the bells."
+        },
+        "music_player": {
+            "label": "Music Player Tracks",
+            "description": "Allows for adding any tracks in the \"songs\" folder to the Music Player."
+        },
+        "upgrade_cadet_story": {
+            "label": "Upgrade Cadet Story",
+            "description": "Dialogue for when inturrupting the Upgrade Cadet as it is telling Jack and the Beanstalk."
+        },
+        "helpy": {
+            "label": "Helpy Dialogue",
+            "description": "Dialogue for after Helpy offers himself as a \"bear buddy\" and the guard tries to correct him on already having one."
+        },
+        "psy_friend_fredbear_house": {
+            "label": "Psy Friend Fredbear Dialogue",
+            "description": "Dialogue for when arriving at the Willaim's Woods salvage location, and the guard questions the need to salvage there."
+        },
+        "dreadbear": {
+            "label": "Dreadbear Dialogue",
+            "description": "Dialogue for when Dreadbear addresses the guard as \"YOU! NIGHT GUARD!\" before asking for a tasty snack."
+        },
+        "maze_rules_poster": {
+            "label": "Maze Rules Poster",
+            "description": "Dialogue for the guard after reading the rules poster at Freddy Fazbear's Pizza."
+        },
+        "maze_newspaper_1": {
+            "label": "Maze Newspaper 1",
+            "description": "Ditto, after reading the newspaper clipping at Freddy Fazbear's Pizza."
+        },
+        "maze_newspaper_2": {
+            "label": "Maze Newspaper 2",
+            "description": "Ditto, after reading the newspaper clipping at The New & Improved Freddy Fazbear's Pizza."
+        },
+        "maze_newspaper_3": {
+            "label": "Maze Newspaper 3",
+            "description": "Ditto, after reading the newspaper clipping at Fazbear's Frights."
+        },
+        "fld_parameters": {
+            "label": "Parameters for Four Layers Down",
+            "description": "Special parameters for custom abilities."
+        },
+        "theme_victory_night6": {
+            "label": "Night 6 Victory Theme",
+            "description": "Same as the other victory themes, but for clearing night six. As before, this replaces the track \"6:00 AM (Night 6)\", not the bells."
+        },
+        "new_cassidy_dialogue": {
+            "label": "New Cassidy Dialogue",
+            "description": "If enabled, the game uses cutscene_Cassidy.txt instead of ending_dialogue.txt for the Ultimate ending."
+        },
+        "molten_freddy": {
+            "label": "Molten Freddy Dialogue",
+            "description": "Dialogue for after Molten Freddy reveals themself from the locked box."
+        },
+        "circus_baby": {
+            "label": "Circus Baby Dialogue",
+            "description": "Dialogue for the guard's reaction to Circus Baby nonchalantly and falsely stating that they would salvage her."
+        },
+        "animdude": {
+            "label": "Animdude Dialogue",
+            "description": "Dialogue for the awkward discussion between the guard and Animdude."
+        },
+        "popgoes": {
+            "label": "POPGOES Dialogue",
+            "description": "Dialogue containing the 'If I did, would that make you myPOPGOES?' interaction."
+        },
+        "rodney": {
+            "label": "Rodney Dialogue",
+            "description": "Dialogue for the guard's disbelief of Rodney's alleged fame."
+        }
     },
     "properties_parser": {
         "duplicate_property_found_key": "Duplicate property found: '{key}'.",

@@ -1,21 +1,23 @@
+from core.localization_manager import translate
+
 # Command categories
 
 COMMAND_CATEGORIES = {
-    "Control": [
+    "control": [
         "_skip",
         "_delay",
         "_lock",
         "_buffer",
     ],
-    "Effects": [
+    "effects": [
         "_effect",
     ],
-    "Special": [
+    "special": [
         "_prescripted_sequence",
         "_money",
         "_option",
     ],
-    "Containers": [
+    "containers": [
         "_split",
         "_func",
     ],
@@ -24,20 +26,17 @@ COMMAND_CATEGORIES = {
 # Command descriptions
 
 COMMAND_DESCRIPTIONS = {
-    "_skip": "Skips user input for the next dialogue line.",
-    "_delay": "Delays the next dialogue line by a number of frames.",
-    "_lock": "Locks the next dialogue line. Should only be used with _skip.",
-    "_buffer": "Separates consecutive _func commands.",
-    "_effect": "Applies a visual effect to the previous dialogue line.",
-    "_prescripted_sequence": "Starts a predefined game sequence.",
-    "_money": "Handles the Money route dialogue condition.",
-    "_option": "Creates a player choice with a label and choice identifier.",
-    "_split": "Creates a conditional branch with Equal and Different paths.",
-    "_func": "Creates a container for function calls only.",
-    "setObject": (
-        "WARNING: This command is undocumented and rarely used. "
-        "We do not recommend using it. Use at your own risk."
-    ),
+    "_skip": "dialogue_commands.commands.descriptions.skip",
+    "_delay": "dialogue_commands.commands.descriptions.delay",
+    "_lock": "dialogue_commands.commands.descriptions.lock",
+    "_buffer": "dialogue_commands.commands.descriptions.buffer",
+    "_effect": "dialogue_commands.commands.descriptions.effect",
+    "_prescripted_sequence": "dialogue_commands.commands.descriptions.prescripted_sequence",
+    "_money": "dialogue_commands.commands.descriptions.money",
+    "_option": "dialogue_commands.commands.descriptions.option",
+    "_split": "dialogue_commands.commands.descriptions.split",
+    "_func": "dialogue_commands.commands.descriptions.func",
+    "setObject": "dialogue_commands.commands.descriptions.set_object",
 }
 
 # Command definitions
@@ -185,21 +184,21 @@ COMMAND_DEFINITIONS = {
 
 FUNCTION_DEFINITIONS = {
     "fadeOut": {
-        "description": "Fades the screen to black.",
+        "description": "dialogue_commands.functions.descriptions.fade_out",
         "parameters": [
             {"name": "seconds", "type": "integer", "default": 1},
         ],
     },
 
     "fadeIn": {
-        "description": "Fades the screen from black.",
+        "description": "dialogue_commands.functions.descriptions.fade_in",
         "parameters": [
             {"name": "seconds", "type": "integer", "default": 1},
         ],
     },
 
     "playSound": {
-        "description": "Plays a sound effect.",
+        "description": "dialogue_commands.functions.descriptions.play_sound",
         "parameters": [
             {"name": "sound", "type": "string", "default": ""},
             {"name": "priority", "type": "number", "default": 10},
@@ -216,14 +215,14 @@ FUNCTION_DEFINITIONS = {
     },
 
     "stopSound": {
-        "description": "Stops a sound effect by its name.",
+        "description": "dialogue_commands.functions.descriptions.stop_sound",
         "parameters": [
             {"name": "sound", "type": "string", "default": ""},
         ],
     },
 
     "playMusic": {
-        "description": "Plays a music track.",
+        "description": "dialogue_commands.functions.descriptions.play_music",
         "parameters": [
             {"name": "track", "type": "string", "default": ""},
             {
@@ -237,7 +236,7 @@ FUNCTION_DEFINITIONS = {
     },
 
     "fadeMusic": {
-        "description": "Changes a sound's volume over time.",
+        "description": "dialogue_commands.functions.descriptions.fade_music",
         "parameters": [
             {"name": "sound", "type": "string", "default": ""},
             {
@@ -252,17 +251,17 @@ FUNCTION_DEFINITIONS = {
     },
 
     "salvage": {
-        "description": "Starts the next salvage sequence.",
+        "description": "dialogue_commands.functions.descriptions.salvage",
         "parameters": [],
     },
 
     "credits": {
-        "description": "Starts the credits sequence.",
+        "description": "dialogue_commands.functions.descriptions.credits",
         "parameters": [],
     },
 
     "addActor": {
-        "description": "Adds an actor to the current cutscene.",
+        "description": "dialogue_commands.functions.descriptions.add_actor",
         "parameters": [
             {"name": "pose", "type": "integer", "default": 0},
             {
@@ -278,14 +277,14 @@ FUNCTION_DEFINITIONS = {
     },
 
     "setActor": {
-        "description": "Changes the focused actor's pose.",
+        "description": "dialogue_commands.functions.descriptions.set_actor",
         "parameters": [
             {"name": "pose", "type": "integer", "default": 0},
         ],
     },
 
     "switchActor": {
-        "description": "Switches focus between cutscene actors.",
+        "description": "dialogue_commands.functions.descriptions.switch_actor",
         "parameters": [
             {
                 "name": "pose_focus",
@@ -315,12 +314,12 @@ FUNCTION_DEFINITIONS = {
     },
 
     "removeActor": {
-        "description": "Removes the focused actor.",
+        "description": "dialogue_commands.functions.descriptions.remove_actor",
         "parameters": [],
     },
 
     "night6": {
-        "description": "Starts Night 6 with the selected route.",
+        "description": "dialogue_commands.functions.descriptions.night6",
         "parameters": [
             {
                 "name": "route",
@@ -332,24 +331,22 @@ FUNCTION_DEFINITIONS = {
     },
 
     "talbertReveal": {
-        "description": "Reveals the Talbert files scene.",
+        "description": "dialogue_commands.functions.descriptions.talbert_reveal",
         "parameters": [],
     },
 
     "talbertPuppet": {
-        "description": "Shows the Marionette looming over the player.",
+        "description": "dialogue_commands.functions.descriptions.talbert_puppet",
         "parameters": [],
     },
 
     "talbert": {
-        "description": "Starts the Talbert files reading scene.",
+        "description": "dialogue_commands.functions.descriptions.talbert",
         "parameters": [],
     },
-        "setObject": {
-        "description": (
-            "Legacy function recognized by the parser. "
-            "Its usage is undocumented."
-        ),
+
+    "setObject": {
+        "description": "dialogue_commands.functions.descriptions.set_object",
         "parameters": [],
         "editable": False,
         "available_in_selector": False,
@@ -403,28 +400,28 @@ SPECIAL_COMMANDS = {
 # Function categories
 
 FUNCTION_CATEGORIES = {
-    "Audio": [
+    "audio": [
         "playSound",
         "stopSound",
         "playMusic",
         "fadeMusic",
     ],
-    "Screen": [
+    "screen": [
         "fadeOut",
         "fadeIn",
     ],
-    "Actors": [
+    "actors": [
         "addActor",
         "setActor",
         "switchActor",
         "removeActor",
     ],
-    "Progression": [
+    "progression": [
         "salvage",
         "credits",
         "night6",
     ],
-    "Story": [
+    "story": [
         "talbertReveal",
         "talbertPuppet",
         "talbert",
@@ -433,13 +430,51 @@ FUNCTION_CATEGORIES = {
 
 # Function selector helpers
 
+def get_command_definition(command_name):
+    definition = COMMAND_DEFINITIONS.get(command_name)
+
+    if definition is None:
+        return None
+
+    result = definition.copy()
+
+    if result.get("description"):
+        result["description"] = translate(result["description"])
+
+    return result
+
+
 def get_function_definition(function_name):
-    return FUNCTION_DEFINITIONS.get(function_name)
+    definition = FUNCTION_DEFINITIONS.get(function_name)
+
+    if definition is None:
+        return None
+
+    result = definition.copy()
+
+    if result.get("description"):
+        result["description"] = translate(result["description"])
+
+    return result
 
 
 def get_available_functions():
     return {
-        name: definition
+        name: get_function_definition(name)
         for name, definition in FUNCTION_DEFINITIONS.items()
         if definition.get("available_in_selector", True)
+    }
+
+
+def get_command_categories():
+    return {
+        translate(f"dialogue_commands.commands.categories.{category}"): commands
+        for category, commands in COMMAND_CATEGORIES.items()
+    }
+
+
+def get_function_categories():
+    return {
+        translate(f"dialogue_commands.functions.categories.{category}"): functions
+        for category, functions in FUNCTION_CATEGORIES.items()
     }

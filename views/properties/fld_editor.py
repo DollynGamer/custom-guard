@@ -2,7 +2,7 @@ import copy
 import flet as ft
 
 from core.properties_definitions import FLD_PARAMETER_DEFINITIONS
-from core.properties_enums import get_enum_catalog
+from core.properties_enums import get_enum_catalog, get_enum_display_name
 from core.localization_manager import translate
 from views.properties.list_editors import make_id_list_editor
 import theme
@@ -50,79 +50,79 @@ FLD_DEFAULTS = {
 
 # user-friendly labels
 FLD_LABELS = {
-    "animatronics": "Starting Animatronics",
-    "unkillable_animatronics": "Unkillable Animatronics",
-    "upgrades": "Starting Upgrades",
-    "minigames": "Starting Minigames",
-    "consumables": "Starting Consumables",
-    "perma_challenge": "Permanent Challenge",
-    "extra_money": "Extra Money",
-    "boosted_animatronics": "Boosted Animatronics",
-    "boosted_shops": "Boosted Shops",
-    "disabled_shops": "Disabled Shops",
-    "natural_regimen": "Natural Regimen",
-    "upgrades_purchasable": "Upgrades Purchasable",
-    "cartridges_purchasable": "Cartridges Purchasable",
-    "consumables_purchasable": "Consumables Purchasable",
-    "starting_power": "Starting Power",
-    "starting_tokens": "Starting Tokens",
-    "minigame_token_multiplier": "Minigame Token Multiplier",
-    "blocked_token_multiplier": "Blocked Token Multiplier",
-    "minigame_power_gain": "Minigame Power Gain",
-    "power_bonus_multiplier": "Power Bonus Multiplier",
-    "token_bonus_multiplier": "Token Bonus Multiplier",
-    "salvage_bonus_multiplier": "Salvage Bonus Multiplier",
-    "shop_discount": "Shop Discount",
-    "power_rate": "Power Rate",
-    "temperature_rate": "Temperature Rate",
-    "aggro_multiplier": "Aggro Multiplier",
-    "starting_quota_increase": "Starting Quota Increase",
-    "nightly_quota_increase": "Nightly Quota Increase",
-    "point_goal_base": "Base Point Goal",
-    "point_goal_nightly": "Nightly Point Goal Increase",
-    "randomize_minigames": "Randomize Minigames",
+    "animatronics": "properties_fld_editor.labels.animatronics",
+    "unkillable_animatronics": "properties_fld_editor.labels.unkillable_animatronics",
+    "upgrades": "properties_fld_editor.labels.upgrades",
+    "minigames": "properties_fld_editor.labels.minigames",
+    "consumables": "properties_fld_editor.labels.consumables",
+    "perma_challenge": "properties_fld_editor.labels.perma_challenge",
+    "extra_money": "properties_fld_editor.labels.extra_money",
+    "boosted_animatronics": "properties_fld_editor.labels.boosted_animatronics",
+    "boosted_shops": "properties_fld_editor.labels.boosted_shops",
+    "disabled_shops": "properties_fld_editor.labels.disabled_shops",
+    "natural_regimen": "properties_fld_editor.labels.natural_regimen",
+    "upgrades_purchasable": "properties_fld_editor.labels.upgrades_purchasable",
+    "cartridges_purchasable": "properties_fld_editor.labels.cartridges_purchasable",
+    "consumables_purchasable": "properties_fld_editor.labels.consumables_purchasable",
+    "starting_power": "properties_fld_editor.labels.starting_power",
+    "starting_tokens": "properties_fld_editor.labels.starting_tokens",
+    "minigame_token_multiplier": "properties_fld_editor.labels.minigame_token_multiplier",
+    "blocked_token_multiplier": "properties_fld_editor.labels.blocked_token_multiplier",
+    "minigame_power_gain": "properties_fld_editor.labels.minigame_power_gain",
+    "power_bonus_multiplier": "properties_fld_editor.labels.power_bonus_multiplier",
+    "token_bonus_multiplier": "properties_fld_editor.labels.token_bonus_multiplier",
+    "salvage_bonus_multiplier": "properties_fld_editor.labels.salvage_bonus_multiplier",
+    "shop_discount": "properties_fld_editor.labels.shop_discount",
+    "power_rate": "properties_fld_editor.labels.power_rate",
+    "temperature_rate": "properties_fld_editor.labels.temperature_rate",
+    "aggro_multiplier": "properties_fld_editor.labels.aggro_multiplier",
+    "starting_quota_increase": "properties_fld_editor.labels.starting_quota_increase",
+    "nightly_quota_increase": "properties_fld_editor.labels.nightly_quota_increase",
+    "point_goal_base": "properties_fld_editor.labels.point_goal_base",
+    "point_goal_nightly": "properties_fld_editor.labels.point_goal_nightly",
+    "randomize_minigames": "properties_fld_editor.labels.randomize_minigames",
 }
 
 
 # descriptions from the game documentation
 FLD_DESCRIPTIONS = {
-    "animatronics": "Your starting roster of animatronics.",
-    "unkillable_animatronics": "Animatronics that cannot be removed through any means.",
-    "upgrades": "The upgrades you start out with.",
-    "minigames": "The minigames you start out with. An empty list means no starting minigames.",
-    "consumables": "The consumables you start out with.",
-    "perma_challenge": "Applies a permanent Eleanor challenge. Can stack with challenges obtained in-game.",
-    "extra_money": "Extra money on top of the starting $30 ($50 in party mode). Can be negative.",
-    "boosted_animatronics": "Animatronics that have a boosted appearance rate during selection.",
-    "boosted_shops": "Shops guaranteed to appear between rounds whenever possible.",
-    "disabled_shops": "Shops made inaccessible through selection and the Ultra Doorway menu.",
-    "natural_regimen": "Provides the effect of a Bobbiedot regimen. Can stack with other abilities and regimens.",
-    "upgrades_purchasable": "If disabled, upgrades cannot be acquired and Rockstar Freddy's shop is disabled.",
-    "cartridges_purchasable": "If disabled, minigame cartridges cannot be acquired and Rockstar Bonnie and Carnie's shops are disabled.",
-    "consumables_purchasable": "If disabled, consumables cannot be acquired and Rockstar Chica's shop is disabled.",
-    "starting_power": "Amount of power available at the start of each night.",
-    "starting_tokens": "Amount of tokens available at the start of each night. Can be negative.",
-    "minigame_token_multiplier": "Multiplier applied to token earnings from minigames.",
-    "blocked_token_multiplier": "Multiplier applied to token earnings from blocking animatronics.",
-    "minigame_power_gain": "Amount of power gained for each token earned from minigames.",
-    "power_bonus_multiplier": "Multiplier applied to the end-of-night bonus for leftover power.",
-    "token_bonus_multiplier": "Multiplier applied to the end-of-night bonus for leftover tokens.",
-    "salvage_bonus_multiplier": "Multiplier applied to animatronic salvage values.",
-    "shop_discount": "Multiplier applied to shop prices.",
-    "power_rate": "Rate at which power decreases during nights.",
-    "temperature_rate": "Rate at which temperature increases during nights.",
-    "aggro_multiplier": "Multiplier applied to animatronic AI levels.",
-    "starting_quota_increase": "Amount added to the starting quota. Can be negative.",
-    "nightly_quota_increase": "Amount added to the nightly quota after Round 1. Can be negative.",
-    "point_goal_base": "Base point quota. Only used by The Boss and Sally.",
-    "point_goal_nightly": "Amount added to the point quota each round. Only used by The Boss and Sally.",
-    "randomize_minigames": "Determines whether minigames are randomized each round.",
+    "animatronics": "properties_fld_editor.descriptions.animatronics",
+    "unkillable_animatronics": "properties_fld_editor.descriptions.unkillable_animatronics",
+    "upgrades": "properties_fld_editor.descriptions.upgrades",
+    "minigames": "properties_fld_editor.descriptions.minigames",
+    "consumables": "properties_fld_editor.descriptions.consumables",
+    "perma_challenge": "properties_fld_editor.descriptions.perma_challenge",
+    "extra_money": "properties_fld_editor.descriptions.extra_money",
+    "boosted_animatronics": "properties_fld_editor.descriptions.boosted_animatronics",
+    "boosted_shops": "properties_fld_editor.descriptions.boosted_shops",
+    "disabled_shops": "properties_fld_editor.descriptions.disabled_shops",
+    "natural_regimen": "properties_fld_editor.descriptions.natural_regimen",
+    "upgrades_purchasable": "properties_fld_editor.descriptions.upgrades_purchasable",
+    "cartridges_purchasable": "properties_fld_editor.descriptions.cartridges_purchasable",
+    "consumables_purchasable": "properties_fld_editor.descriptions.consumables_purchasable",
+    "starting_power": "properties_fld_editor.descriptions.starting_power",
+    "starting_tokens": "properties_fld_editor.descriptions.starting_tokens",
+    "minigame_token_multiplier": "properties_fld_editor.descriptions.minigame_token_multiplier",
+    "blocked_token_multiplier": "properties_fld_editor.descriptions.blocked_token_multiplier",
+    "minigame_power_gain": "properties_fld_editor.descriptions.minigame_power_gain",
+    "power_bonus_multiplier": "properties_fld_editor.descriptions.power_bonus_multiplier",
+    "token_bonus_multiplier": "properties_fld_editor.descriptions.token_bonus_multiplier",
+    "salvage_bonus_multiplier": "properties_fld_editor.descriptions.salvage_bonus_multiplier",
+    "shop_discount": "properties_fld_editor.descriptions.shop_discount",
+    "power_rate": "properties_fld_editor.descriptions.power_rate",
+    "temperature_rate": "properties_fld_editor.descriptions.temperature_rate",
+    "aggro_multiplier": "properties_fld_editor.descriptions.aggro_multiplier",
+    "starting_quota_increase": "properties_fld_editor.descriptions.starting_quota_increase",
+    "nightly_quota_increase": "properties_fld_editor.descriptions.nightly_quota_increase",
+    "point_goal_base": "properties_fld_editor.descriptions.point_goal_base",
+    "point_goal_nightly": "properties_fld_editor.descriptions.point_goal_nightly",
+    "randomize_minigames": "properties_fld_editor.descriptions.randomize_minigames",
 }
 
 
 # parameter grouping
 FLD_GROUPS = {
-    "Starting Selection": [
+    "starting_selection": [
         "animatronics",
         "unkillable_animatronics",
         "upgrades",
@@ -130,18 +130,18 @@ FLD_GROUPS = {
         "consumables",
     ],
 
-    "Selection Modifiers": [
+    "selection_modifiers": [
         "boosted_animatronics",
         "boosted_shops",
         "disabled_shops",
     ],
 
-    "Challenges & Regimens": [
+    "challenges_regimens": [
         "perma_challenge",
         "natural_regimen",
     ],
 
-    "Economy": [
+    "economy": [
         "extra_money",
         "starting_tokens",
         "minigame_token_multiplier",
@@ -153,14 +153,14 @@ FLD_GROUPS = {
         "shop_discount",
     ],
 
-    "Power & Difficulty": [
+    "power_difficulty": [
         "starting_power",
         "power_rate",
         "temperature_rate",
         "aggro_multiplier",
     ],
 
-    "Progression": [
+    "progression": [
         "starting_quota_increase",
         "nightly_quota_increase",
         "point_goal_base",
@@ -168,7 +168,7 @@ FLD_GROUPS = {
         "randomize_minigames",
     ],
 
-    "Purchasing Rules": [
+    "purchasing_rules": [
         "upgrades_purchasable",
         "cartridges_purchasable",
         "consumables_purchasable",
@@ -181,6 +181,28 @@ FLD_SELECTORS = {
     "perma_challenge": "challenges",
     "natural_regimen": "regimens",
 }
+
+
+def get_fld_label(parameter):
+    key = FLD_LABELS.get(parameter)
+
+    if key is None:
+        return parameter.replace("_", " ").title()
+
+    return translate(key)
+
+
+def get_fld_description(parameter):
+    key = FLD_DESCRIPTIONS.get(parameter)
+
+    if key is None:
+        return ""
+
+    return translate(key)
+
+
+def get_fld_group_label(group):
+    return translate(f"properties_fld_editor.groups.{group}")
 
 
 def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=None, disabled_parameters=None, on_toggle=None):
@@ -237,9 +259,9 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
         options.extend(
             ft.DropdownOption(
                 key=str(item_id),
-                text=f"{item_id}. {item_name}",
+                text=f"{item_id}. {get_enum_display_name(catalog_name, item_id)}",
             )
-            for item_id, item_name in catalog.items()
+            for item_id in catalog
         )
 
         dropdown = ft.Dropdown(
@@ -419,15 +441,8 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
             parameter_disabled=disabled or not enabled,
         )
 
-        label = FLD_LABELS.get(
-            parameter,
-            parameter.replace("_", " ").title(),
-        )
-
-        description = FLD_DESCRIPTIONS.get(
-            parameter,
-            "",
-        )
+        label = get_fld_label(parameter)
+        description = get_fld_description(parameter)
 
         return ft.Container(
             padding=14,
@@ -490,7 +505,7 @@ def make_fld_editor(value, disabled=False, on_change=None, on_validity_change=No
                     spacing=10,
                     controls=[
                         ft.Text(
-                            group_name,
+                            get_fld_group_label(group_name),
                             color=theme.ACCENT,
                             size=15,
                             weight=ft.FontWeight.BOLD,

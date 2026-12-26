@@ -20,9 +20,13 @@ ___
 ___
 # Audio
 
+**NOTE:** Unlike the slider in the [audio editor](../editors/audio.md), this volume adjustment **affects the volume in the actual game!**
+
 - `theme_intro`: Allows you to customize the musical theme played during your guard's introduction on the title screen.
 
   The string must reference an `.ogg` audio file located in the "**songs**" folder, and the number must represent the music volume *(0 = 0% volume, 0.5 = 50% volume, 1 = 100% volume)*.
+
+  Since you probably won't be changing these values manually, just use the slider to adjust the volume *(recommendation: always keep it at 100%)*.
 - `theme_game_over`: Same as above, but for the theme played when dying to an animatronic.
 - `theme_victory`: Same as above, but for the theme played when completing a night. Keep in mind that this replaces the "6:00 AM" track, **NOT** the alarm clock sound.
 - `theme_victory_night5`: Same as above, but for the theme played when completing the fifth night. As with the previous one, this replaces the "6:00 AM (Night 5)" track, but not the bells.

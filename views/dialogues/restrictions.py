@@ -1,4 +1,4 @@
-from core.dialogue_commands import COMMAND_DEFINITIONS, get_function_definition
+from core.dialogue_commands import get_command_definition, get_function_definition
 from core.localization_manager import translate
 
 
@@ -6,7 +6,7 @@ def command_restriction_message(block):
     # explain why a command block has no parameter editor
 
     name = block.command or translate("dialogues_restrictions.unknown_command")
-    definition = COMMAND_DEFINITIONS.get(block.command)
+    definition = get_command_definition(block.command)
 
     if definition is None:
         return (

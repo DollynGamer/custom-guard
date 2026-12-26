@@ -1,3 +1,5 @@
+from core.localization_manager import translate
+
 # Known property definitions and their editor metadata
 
 PROPERTY_CATEGORIES = {
@@ -38,9 +40,9 @@ PROPERTY_DEFINITIONS = {
             "integer", 
             "general", 
             default=48,
-            description="Determines the guard's height during salvage sequences.",
+            description=translate("properties_definitions.player_height.description"),
         ),
-        "label": "Player Height",
+        "label": translate("properties_definitions.player_height.label"),
         "min": 24,
         "max": 80,
     },
@@ -50,9 +52,9 @@ PROPERTY_DEFINITIONS = {
             "integer", 
             "general", 
             default=16,
-            description="Ditto, but for when the guard is sneaking.",
+            description=translate("properties_definitions.player_sneak_height.description"),
         ),
-        "label": "Player Sneak Height",
+        "label": translate("properties_definitions.player_sneak_height.label"),
         "min": 8,
         "max": 24,
     },
@@ -62,9 +64,9 @@ PROPERTY_DEFINITIONS = {
             "string",
             "dialogues",
             editor="dialogue_single",
-            description="Insult for when Withered Bonnie is speaking to the guard in Spanish.",
+            description=translate("properties_definitions.withered_bonnie.description"),
         ),
-        "label": "Withered Bonnie Insult",
+        "label": translate("properties_definitions.withered_bonnie.label"),
         "character_icon": "withered_bonnie.png",
         "character_name": "Withered Bonnie",
     },
@@ -74,9 +76,9 @@ PROPERTY_DEFINITIONS = {
             "string",
             "general",
             editor="dialogue_single",
-            description="Answer for BB's quiz when he gives the question \"What's your reason for working here?\".",
+            description=translate("properties_definitions.bb_quiz_answer.description"),
         ),
-        "label": "Balloon Boy Quiz Answer",
+        "label": translate("properties_definitions.bb_quiz_answer.label"),
         "character_icon": "balloon_boy.png",
         "character_name": "Balloon Boy",
     },
@@ -86,9 +88,9 @@ PROPERTY_DEFINITIONS = {
             "integer",
             "ability",
             editor="ability_selector",
-            description="Your guard's special ability in Four Layers Down and custom night. "
+            description=translate("properties_definitions.ability.description")
         ),
-        "label": "Guard ability",
+        "label": translate("properties_definitions.ability.label"),
     },
 
     # Audio Themes
@@ -97,11 +99,10 @@ PROPERTY_DEFINITIONS = {
             "array",
             "audio",
             editor="audio",
-            description="Theme that plays during your guard's title screen introduction. " \
-            "The number should be the volume for the song (0 = 0% volume, 0.5 = 50% volume, 1 = 100% volume).",
+            description=translate("properties_definitions.theme_intro.description"),
             default=["musGuardOpening", 1],
         ),
-        "label": "Introduction Theme",
+        "label": translate("properties_definitions.theme_intro.label"),
     },
 
     "theme_game_over": {
@@ -109,10 +110,10 @@ PROPERTY_DEFINITIONS = {
             "array",
             "audio",
             editor="audio",
-            description="Theme that plays upon dying to an animatronic.",
+            description=translate("properties_definitions.theme_game_over.description"),
             default=["sfxWarioLose", 1],
         ),
-        "label": "Game Over Theme",
+        "label": translate("properties_definitions.theme_game_over.label"),
     },
 
     "theme_victory": {
@@ -120,10 +121,10 @@ PROPERTY_DEFINITIONS = {
             "array",
             "audio",
             editor="audio",
-            description="Ditto, but for clearing the night. Keep in mind this replaces the track \"6:00 AM\", and NOT the alarm bell sound.",
+            description=translate("properties_definitions.theme_victory.description"),
             default=["sfxWarioWin", 0.75],
         ),
-        "label": "Victory Theme",
+        "label": translate("properties_definitions.theme_victory.label"),
     },
 
     "theme_victory_night5": {
@@ -131,10 +132,10 @@ PROPERTY_DEFINITIONS = {
             "array",
             "audio",
             editor="audio",
-            description="Ditto, but for clearing night five. This replaces the track \"6:00 AM (Night 5)\", not the bells.",
+            description=translate("properties_definitions.theme_victory_night5.description"),
             default=["sfxWarioWinDeluxe", 0.5],
         ),
-        "label": "Night 5 Victory Theme",
+        "label": translate("properties_definitions.theme_victory_night5.label"),
     },
 
     # Music Player
@@ -144,9 +145,9 @@ PROPERTY_DEFINITIONS = {
             "music_player",
             editor="music_list",
             default=[],
-            description="Allows for adding any tracks in the \"songs\" folder to the Music Player.",
+            description=translate("properties_definitions.music_player.description"),
         ),
-        "label": "Music Player Tracks",
+        "label": translate("properties_definitions.music_player.label"),
     },
 
     # Dialogues
@@ -167,9 +168,9 @@ PROPERTY_DEFINITIONS = {
             "array",
             "dialogues",
             editor="dialogue_list",
-            description="Dialogue for when inturrupting the Upgrade Cadet as it is telling Jack and the Beanstalk.",
+            description=translate("properties_definitions.upgrade_cadet_story.description"),
         ),
-        "label": "Upgrade Cadet Story",
+        "label": translate("properties_definitions.upgrade_cadet_story.label"),
         "character_icon": "cadet.png",
         "character_name": "Upgrade Cadet",
     },
@@ -179,9 +180,9 @@ PROPERTY_DEFINITIONS = {
             "array",
             "dialogues",
             editor="dialogue_list",
-            description="Dialogue for after Helpy offers himself as a \"bear buddy\" and the guard tries to correct him on already having one.",
+            description=translate("properties_definitions.helpy.description"),
         ),
-        "label": "Helpy Dialogue",
+        "label": translate("properties_definitions.helpy.label"),
         "character_icon": "helpy.png",
         "character_name": "Helpy",
     },
@@ -191,9 +192,9 @@ PROPERTY_DEFINITIONS = {
             "array",
             "dialogues",
             editor="dialogue_list",
-            description="Dialogue for when arriving at the Willaim's Woods salvage location, and the guard questions the need to salvage there.",
+            description=translate("properties_definitions.psy_friend_fredbear_house.description"),
         ),
-        "label": "Psy Friend Fredbear Dialogue",
+        "label": translate("properties_definitions.psy_friend_fredbear_house.label"),
         "character_icon": "psy.png",
         "character_name": "Psy Friend Fredbear",
     },
@@ -203,9 +204,9 @@ PROPERTY_DEFINITIONS = {
             "array",
             "dialogues",
             editor="dialogue_list",
-            description="Dialogue for when Dreadbear addresses the guard as \"YOU! NIGHT GUARD!\" before asking for a tasty snack.",
+            description=translate("properties_definitions.dreadbear.description"),
         ),
-        "label": "Dreadbear Dialogue",
+        "label": translate("properties_definitions.dreadbear.label"),
         "character_icon": "dreadbear.png",
         "character_name": "Dreadbear",
     },
@@ -215,32 +216,36 @@ PROPERTY_DEFINITIONS = {
             "array",
             "dialogues",
             editor="dialogue_list",
-            description="Dialogue for the guard after reading the rules poster at Freddy Fazbear's Pizza.",
+            description=translate("properties_definitions.maze_rules_poster.description"),
         ),
+        "label": translate("properties_definitions.maze_rules_poster.label"),
     },
     "maze_newspaper_1": {
         **define(
             "array",
             "dialogues",
             editor="dialogue_list",
-            description="Ditto, after reading the newspaper clipping at Freddy Fazbear's Pizza.",
+            description=translate("properties_definitions.maze_newspaper_1.description"),
         ),
+        "label": translate("properties_definitions.maze_newspaper_1.label"),
     },
     "maze_newspaper_2": {
         **define(
             "array",
             "dialogues",
             editor="dialogue_list",
-            description="Ditto, after reading the newspaper clipping at The New & Improved Freddy Fazbear's Pizza.",
+            description=translate("properties_definitions.maze_newspaper_2.description"),
         ),
+        "label": translate("properties_definitions.maze_newspaper_2.label"),
     },
     "maze_newspaper_3": {
         **define(
             "array",
             "dialogues",
             editor="dialogue_list",
-            description="Ditto, after reading the newspaper clipping at Fazbear's Frights.",
+            description=translate("properties_definitions.maze_newspaper_3.description"),
         ),
+        "label": translate("properties_definitions.maze_newspaper_3.label"),
     },
 
     # Four Layers Down
@@ -249,9 +254,9 @@ PROPERTY_DEFINITIONS = {
             "object",
             "four_layers_down",
             editor="fld_parameters",
-            description="Special parameters for custom abilities.",
+            description=translate("properties_definitions.fld_parameters.description"),
         ),
-        "label": "Parameters for Four Layers Down",
+        "label": translate("properties_definitions.fld_parameters.label"),
     },
 
     # Spoilers
@@ -260,20 +265,20 @@ PROPERTY_DEFINITIONS = {
             "array",
             "audio",
             editor="audio",
-            description="Same as the other victory themes, but for clearing night six. As before, this replaces the track \"6:00 AM (Night 6)\", not the bells.",
+            description=translate("properties_definitions.theme_victory_night6.description"),
             default=["sfxWarioWinUltimate", 0.5],
         ),
-        "label": "Night 6 Victory Theme",
+        "label": translate("properties_definitions.theme_victory_night6.label"),
     },
 
     "new_cassidy_dialogue": {
         **define(
             "boolean",
             "spoilers",
-            description="If enabled, the game uses cutscene_Cassidy.txt instead of ending_dialogue.txt for the Ultimate ending.",
+            description=translate("properties_definitions.new_cassidy_dialogue.description"),
             default=False,
         ),
-        "label": "New Cassidy Dialogue",
+        "label": translate("properties_definitions.new_cassidy_dialogue.label"),
         "character_icon": "cassidy.png",
         "character_name": "Cassidy",
     },
@@ -283,9 +288,9 @@ PROPERTY_DEFINITIONS = {
             "array",
             "spoilers",
             editor="dialogue_list",
-            description="Dialogue for after Molten Freddy reveals themself from the locked box.",
+            description=translate("properties_definitions.molten_freddy.description"),
         ),
-        "label": "Molten Freddy Dialogue",
+        "label": translate("properties_definitions.molten_freddy.label"),
         "character_icon": "molten_freddy.png",
         "character_name": "Molten Freddy",
     },
@@ -295,9 +300,9 @@ PROPERTY_DEFINITIONS = {
             "array",
             "spoilers",
             editor="dialogue_list",
-            description="Dialogue for the guard's reaction to Circus Baby nonchalantly and falsely stating that they would salvage her.",
+            description=translate("properties_definitions.circus_baby.description"),
         ),
-        "label": "Circus Baby Dialogue",
+        "label": translate("properties_definitions.circus_baby.label"),
         "character_icon": "circus_baby.png",
         "character_name": "Circus Baby",
     },
@@ -307,9 +312,9 @@ PROPERTY_DEFINITIONS = {
             "array",
             "spoilers",
             editor="dialogue_list",
-            description="Dialogue for the awkward discussion between the guard and Animdude.",
+            description=translate("properties_definitions.animdude.description"),
         ),
-        "label": "Animdude Dialogue",
+        "label": translate("properties_definitions.animdude.label"),
         "character_icon": "animdude.png",
         "character_name": "Animdude",
     },
@@ -319,9 +324,9 @@ PROPERTY_DEFINITIONS = {
             "array",
             "spoilers",
             editor="dialogue_list",
-            description="Dialogue containing the 'If I did, would that make you myPOPGOES?' interaction.",
+            description=translate("properties_definitions.popgoes.description"),
         ),
-        "label": "POPGOES Dialogue",
+        "label": translate("properties_definitions.popgoes.label"),
         "character_icon": "popgoes.png",
         "character_name": "POPGOES",
     },
@@ -331,9 +336,9 @@ PROPERTY_DEFINITIONS = {
             "array",
             "spoilers",
             editor="dialogue_list",
-            description="Dialogue for the guard's disbelief of Rodney's alleged fame.",
+            description=translate("properties_definitions.rodney.description"),
         ),
-        "label": "Rodney Dialogue",
+        "label": translate("properties_definitions.rodney.label"),
         "character_icon": "rodney.png",
         "character_name": "Rodney",
     }
@@ -386,7 +391,20 @@ FLD_PARAMETER_DEFINITIONS = {
 
 
 def get_property_definition(name):
-    return PROPERTY_DEFINITIONS.get(name)
+    definition = PROPERTY_DEFINITIONS.get(name)
+
+    if definition is None:
+        return None
+
+    result = definition.copy()
+
+    if result.get("description"):
+        result["description"] = translate(result["description"])
+
+    if result.get("label"):
+        result["label"] = translate(result["label"])
+
+    return result
 
 
 def get_fld_parameter_definition(name):

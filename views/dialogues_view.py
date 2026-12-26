@@ -10,9 +10,9 @@ from core.dialogue_navigation import get_preview_dialogues
 from core.dialogue_draft_manager import DialogueDraftManager
 from core.localization_manager import translate
 from core.dialogue_commands import (
-    COMMAND_CATEGORIES,
-    COMMAND_DEFINITIONS,
-    FUNCTION_CATEGORIES,
+    get_command_categories,
+    get_command_definition,
+    get_function_categories,
     get_function_definition,
     get_available_functions,
 )
@@ -606,7 +606,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
             select_button.bgcolor = theme.BUTTON
             select_button.color = theme.TEXT
 
-            command_definition = COMMAND_DEFINITIONS.get(command, {})
+            command_definition = get_command_definition(command) or {}
 
             command_description.value = command_definition.get(
                 "description",
@@ -623,7 +623,7 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
             page.update()
 
-        for category, commands in COMMAND_CATEGORIES.items():
+        for category, commands in get_command_categories().items():
             command_list.controls.append(
                 ft.Text(
                     category,
@@ -857,11 +857,13 @@ def show_dialogues(page: ft.Page, project_path, show_guard, notify, show_documen
 
             page.update()
 
-        for category, functions in FUNCTION_CATEGORIES.items():
+        available_functions_dict = get_available_functions()
+
+        for category, functions in get_function_categories().items():
             available_functions = [
                 name
                 for name in functions
-                if name in get_available_functions()
+                if name in available_functions_dict
             ]
 
             if not available_functions:

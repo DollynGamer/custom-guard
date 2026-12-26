@@ -480,45 +480,52 @@ def show_app_settings(page: ft.Page, show_home, open_theme_editor=None, capture_
 
                 ft.Divider(color=theme.BUTTON),
 
-                language_dropdown,
+                # scrollable settings
+                ft.Column(
+                    expand=True,
+                    scroll=ft.ScrollMode.AUTO,
+                    spacing=20,
+                    controls=[
+                        language_dropdown,
 
-                theme_dropdown,
+                        theme_dropdown,
 
-                music_shortcuts_section,
+                        music_shortcuts_section,
 
-                action_button(
-                    translate("app_settings.customize_themes"),
-                    lambda e: (
-                        open_theme_editor()
-                        if open_theme_editor else None
-                    ),
-                ),
-
-                ft.Divider(color=theme.BUTTON),
-
-                title(
-                    translate("app_settings.my_custom_themes"),
-                    20,
-                ),
-
-                (
-                    ft.Column(
-                        spacing=8,
-                        controls=custom_theme_controls,
-                    )
-                    if custom_theme_controls
-                    else ft.Text(
-                        translate(
-                            "app_settings.no_custom_themes_created_yet"
+                        action_button(
+                            translate("app_settings.customize_themes"),
+                            lambda e: (
+                                open_theme_editor()
+                                if open_theme_editor else None
+                            ),
                         ),
-                        color=theme.MUTED,
-                    )
+
+                        ft.Divider(color=theme.BUTTON),
+
+                        title(
+                            translate("app_settings.my_custom_themes"),
+                            20,
+                        ),
+
+                        (
+                            ft.Column(
+                                spacing=8,
+                                controls=custom_theme_controls,
+                            )
+                            if custom_theme_controls
+                            else ft.Text(
+                                translate(
+                                    "app_settings.no_custom_themes_created_yet"
+                                ),
+                                color=theme.MUTED,
+                            )
+                        ),
+
+                        fullscreen_checkbox,
+                    ],
                 ),
 
-                fullscreen_checkbox,
-
-                ft.Container(expand=True),
-
+                # fixed bottom button
                 action_button(
                     translate("app_settings.back"),
                     lambda e: show_home(),

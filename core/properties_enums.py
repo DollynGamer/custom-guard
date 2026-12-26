@@ -1,3 +1,5 @@
+from core.localization_manager import translate
+
 # Four Layers Down ID catalogs
 
 ANIMATRONICS = {
@@ -329,3 +331,19 @@ def get_enum_id(catalog, name):
 def get_fld_catalog(parameter):
     catalog_name = FLD_ID_LIST_CATALOGS.get(parameter)
     return get_enum_catalog(catalog_name) if catalog_name else {}
+
+
+def get_enum_display_name(catalog, value):
+    original_name = get_enum_name(catalog, value)
+
+    if original_name is None:
+        return None
+
+    translation_key = f"properties_enums.{catalog}.{value}"
+    translated_name = translate(translation_key)
+
+    return (
+        original_name
+        if translated_name == translation_key
+        else translated_name
+    )

@@ -915,9 +915,12 @@ def render_playlist(
                             "file": str(music_path),
                         })
 
-                # only replace the audio queue if the edited playlist
-                # is the one currently loaded in the player
-                if original and is_current_playlist:
+                # new playlists must always become the active audio queue
+                if not original:
+                    await audio_manager.set_playlist(updated_audio_tracks)
+
+                # preserve playback when editing the currently loaded playlist
+                elif is_current_playlist:
                     await audio_manager.set_playlist(updated_audio_tracks)
 
                     new_index = next(
@@ -1453,7 +1456,7 @@ def render_playlist(
                 return
 
     async def toggle_play(e):
-        await audio_manager.toggle_play()
+        await audio_manager.toggle_play(fade=False)
 
     async def previous_track(e):
         await audio_manager.previous_track()

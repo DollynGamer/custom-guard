@@ -20,6 +20,8 @@ class AudioManager:
         self.duration = 0.0
         self.volume = 60.0
         self._fade_generation = 0
+        self._playback_generation = 0
+        self._playback_target = False
 
         self.on_change = None
         self.on_position_change = None
@@ -89,6 +91,9 @@ class AudioManager:
         self.current_index = -1
         self.position = 0.0
         self.duration = 0.0
+        self._playback_generation += 1
+        self._playback_target = False
+        self.cancel_fade()
 
         self.video.autoplay = False
         self.video.playlist = [
@@ -101,30 +106,67 @@ class AudioManager:
 
         self._notify_change()
 
-    async def play(self):
+    async def play(self, fade=True):
         if not self.tracks:
             return
 
-        if self.current_index < 0:
-            await self.play_track(0)
+        self._playback_generation += 1
+        generation = self._playback_generation
+        self._playback_target = True
+
+        if not self.is_playing:
+            self.cancel_fade()
+
+            self.video.volume = 0.0 if fade else self.volume
+            self.video.update()
+
+            if self.current_index < 0:
+                await self.play_track(0)
+            else:
+                await self.video.play()
+
+                self.is_playing = True
+                self._notify_change()
+
+        if fade and generation == self._playback_generation:
+            await self.fade_volume(self.volume)
+
+    async def pause(self, fade=True):
+        self._playback_generation += 1
+        generation = self._playback_generation
+        self._playback_target = False
+
+        if not self.is_playing:
+            self.cancel_fade()
             return
 
-        await self.video.play()
+        if not fade:
+            self.cancel_fade()
 
-        self.is_playing = True
-        self._notify_change()
+            await self.video.pause()
 
-    async def pause(self):
+            self.video.volume = self.volume
+            self.video.update()
+
+            self.is_playing = False
+            self._notify_change()
+            return
+
+        completed = await self.fade_volume(0.0)
+
+        if not completed or generation != self._playback_generation:
+            return
+
         await self.video.pause()
 
         self.is_playing = False
         self._notify_change()
 
-    async def toggle_play(self):
-        if self.is_playing:
-            await self.pause()
+    async def toggle_play(self, fade=True):
+        if self._playback_target:
+            await self.pause(fade=fade)
         else:
-            await self.play()
+            await self.play(fade=fade)
 
     async def play_track(self, index):
         if not self.tracks:
@@ -145,6 +187,12 @@ class AudioManager:
         self.current_index = index
         self.position = 0.0
         self.duration = 0.0
+        self._playback_generation += 1
+        self._playback_target = True
+        self.cancel_fade()
+
+        self.video.volume = self.volume
+        self.video.update()
 
         await self.video.jump_to(index)
         await self.video.play()

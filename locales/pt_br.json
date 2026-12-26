@@ -29,7 +29,20 @@
         "no_custom_themes_created_yet": "Nenhum tema personalizado foi criado ainda.",
         "portugu_s_brasil": "Português (Brasil)",
         "theme_dark": "Escuro",
-        "theme_white": "Claro"
+        "theme_white": "Claro",
+        "music_shortcuts": "Atalhos de Música",
+        "music_shortcuts_description": "Personalize os atalhos de teclado usados para controlar a música em qualquer tela.",
+        "previous_track": "Música Anterior",
+        "play_pause": "Reproduzir / Pausar",
+        "next_track": "Próxima Música",
+        "shortcut_disabled": "Desativado",
+        "press_a_key": "Pressione uma tecla...",
+        "shortcut_cancelled": "Captura de atalho cancelada.",
+        "shortcut_invalid": "Tecla inválida. Use F1-F12.",
+        "shortcut_duplicate": "Essa tecla já está atribuída.",
+        "shortcut_saved": "Atalho alterado para: {shortcut}",
+        "shortcut_restored": "Atalho restaurado para: {shortcut}",
+        "restore_shortcut": "Restaurar atalho padrão"
     },
     "app_settings_manager": {
         "invalid_settings_file": "Arquivo de configurações inválido.",

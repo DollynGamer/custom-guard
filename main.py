@@ -69,16 +69,149 @@ async def main(page: ft.Page):
     playlist_disc_picker = ft.FilePicker()
     playlist_tracks_picker = ft.FilePicker()
 
+
+    # global music keyboard shortcuts
+    shortcut_capture = {
+        "action": None,
+        "callback": None,
+    }
+
+    def start_shortcut_capture(action, callback):
+        shortcut_capture["action"] = action
+        shortcut_capture["callback"] = callback
+
+    def get_keyboard_shortcut(e):
+        key = str(e.key).strip()
+
+        if not key:
+            return None
+
+        key_upper = key.upper()
+
+        # normalize special key names
+        key_aliases = {
+            " ": "SPACE",
+            "ESC": "ESCAPE",
+            "RETURN": "ENTER",
+            "ARROW LEFT": "LEFT",
+            "ARROW RIGHT": "RIGHT",
+            "ARROW UP": "UP",
+            "ARROW DOWN": "DOWN",
+            "PAGEUP": "PAGE UP",
+            "PAGEDOWN": "PAGE DOWN",
+        }
+
+        key_upper = key_aliases.get(key_upper, key_upper)
+
+        # modifier keys cannot be used alone
+        modifier_keys = {
+            "CTRL",
+            "CONTROL",
+            "SHIFT",
+            "ALT",
+            "META",
+            "CMD",
+            "COMMAND",
+        }
+
+        if key_upper in modifier_keys:
+            return None
+
+        modifiers = []
+
+        if e.ctrl:
+            modifiers.append("CTRL")
+
+        if e.alt:
+            modifiers.append("ALT")
+
+        if e.shift:
+            modifiers.append("SHIFT")
+
+        if e.meta:
+            modifiers.append("META")
+
+        modifiers.append(key_upper)
+
+        return "+".join(modifiers)
+
+    async def handle_keyboard_event(e: ft.KeyboardEvent):
+        pressed_key = get_keyboard_shortcut(e)
+
+        # handle shortcut configuration first
+        if shortcut_capture["action"] is not None:
+
+            # Escape cancels shortcut capture
+            if str(e.key).upper() in ("ESC", "ESCAPE"):
+                callback = shortcut_capture["callback"]
+
+                shortcut_capture["action"] = None
+                shortcut_capture["callback"] = None
+
+                if callback:
+                    callback(None, "cancelled")
+
+                return
+
+            # ignore isolated modifier keys
+            if pressed_key is None:
+                return
+
+            action = shortcut_capture["action"]
+            callback = shortcut_capture["callback"]
+
+            settings = load_app_settings()
+            shortcuts = settings["music_shortcuts"]
+
+            # prevent assigning a shortcut already used by another action
+            duplicate = any(
+                existing_action != action
+                and existing_shortcut == pressed_key
+                for existing_action, existing_shortcut in shortcuts.items()
+            )
+
+            if duplicate:
+                if callback:
+                    callback(None, "duplicate")
+
+                return
+
+            shortcuts[action] = pressed_key
+            update_app_setting("music_shortcuts", shortcuts)
+
+            shortcut_capture["action"] = None
+            shortcut_capture["callback"] = None
+
+            if callback:
+                callback(pressed_key, None)
+
+            return
+
+        # normal playback shortcut handling
+        if pressed_key is None:
+            return
+
+        settings = load_app_settings()
+        shortcuts = settings["music_shortcuts"]
+
+        if pressed_key == shortcuts["previous_track"]:
+            page.run_task(audio_manager.previous_track)
+
+        elif pressed_key == shortcuts["toggle_play"]:
+            page.run_task(audio_manager.toggle_play)
+
+        elif pressed_key == shortcuts["next_track"]:
+            page.run_task(audio_manager.next_track)
+
+    page.on_keyboard_event = handle_keyboard_event
+
+
     page.services.extend([
         playlist_cover_picker,
         playlist_disc_picker,
         playlist_tracks_picker,
     ])
 
-    audio_screen_state = {
-    "restricted": False,
-    "should_resume": False,
-}
     
     # application version state
     url_launcher = ft.UrlLauncher()
@@ -86,45 +219,6 @@ async def main(page: ft.Page):
 
     version_state = {"latest_version": None}
     version_label_control = None
-
-    async def change_audio_screen_state(restricted):
-        if restricted:
-            if audio_screen_state["restricted"]:
-                return
-
-            audio_screen_state["restricted"] = True
-            audio_screen_state["should_resume"] = audio_manager.is_playing
-
-            if audio_screen_state["should_resume"]:
-                completed = await audio_manager.fade_volume(0.0)
-
-                if (
-                    completed
-                    and audio_screen_state["restricted"]
-                    and audio_screen_state["should_resume"]
-                ):
-                    await audio_manager.pause()
-
-        else:
-            if not audio_screen_state["restricted"]:
-                return
-
-            audio_screen_state["restricted"] = False
-
-            should_resume = audio_screen_state["should_resume"]
-            audio_screen_state["should_resume"] = False
-
-            if should_resume:
-                if not audio_manager.is_playing:
-                    audio_manager.video.volume = 0.0
-                    audio_manager.video.update()
-                    await audio_manager.play()
-
-                await audio_manager.fade_volume(audio_manager.volume)
-
-
-    def set_audio_screen_state(restricted):
-        page.run_task(change_audio_screen_state, restricted)
     
     def notify(message, error=False):
         show_notification(page, message, error)
@@ -183,8 +277,6 @@ async def main(page: ft.Page):
 
 
     def show_home():
-        set_audio_screen_state(False)
-
         latest = version_state["latest_version"]
 
         render_home(
@@ -213,8 +305,6 @@ async def main(page: ft.Page):
         show_documentation("general/getting_started")
 
     def show_create():
-        set_audio_screen_state(False)
-
         render_create(
             page=page,
             show_home=show_home,
@@ -228,8 +318,6 @@ async def main(page: ft.Page):
 
 
     def show_import():
-        set_audio_screen_state(False)
-
         render_import(
             page=page,
             show_home=show_home,
@@ -243,8 +331,6 @@ async def main(page: ft.Page):
 
 
     def show_images(project_path):
-        set_audio_screen_state(False)
-
         render_images(
             page=page,
             project_path=project_path,
@@ -258,8 +344,6 @@ async def main(page: ft.Page):
 
 
     def show_dialogues(project_path):
-        set_audio_screen_state(False)
-
         render_dialogues(
             page=page,
             project_path=project_path,
@@ -273,8 +357,6 @@ async def main(page: ft.Page):
 
 
     def show_properties(project_path):
-        set_audio_screen_state(True)
-
         render_properties(
             page=page,
             project_path=project_path,
@@ -288,8 +370,6 @@ async def main(page: ft.Page):
 
 
     def show_audio(project_path):
-        set_audio_screen_state(True)
-
         render_audio(
             page=page,
             project_path=project_path,
@@ -302,8 +382,6 @@ async def main(page: ft.Page):
         )
 
     def show_project_info(project_path):
-        set_audio_screen_state(False)
-
         render_project_info(
             page=page,
             project_path=project_path,
@@ -316,8 +394,6 @@ async def main(page: ft.Page):
         )
 
     def open_theme_editor(theme_name=None):
-        set_audio_screen_state(False)
-
         render_theme_editor(
             page=page,
             show_app_settings=show_app_settings,
@@ -326,17 +402,14 @@ async def main(page: ft.Page):
 
 
     def show_app_settings():
-        set_audio_screen_state(False)
-
         render_app_settings(
             page=page,
             show_home=show_home,
             open_theme_editor=open_theme_editor,
+            capture_shortcut=start_shortcut_capture,
         )
 
     def show_playlist():
-        set_audio_screen_state(False)
-
         render_playlist(
             page=page,
             audio_manager=audio_manager,
@@ -349,8 +422,6 @@ async def main(page: ft.Page):
         )
     
     def open_project(path):
-        set_audio_screen_state(False)
-        
         path = Path(path)
         nonlocal current_project
         current_project = path
@@ -384,8 +455,6 @@ async def main(page: ft.Page):
         )
 
     def show_settings(project_path):
-        set_audio_screen_state(False)
-
         render_settings(
             page=page,
             project_path=project_path,
@@ -399,7 +468,6 @@ async def main(page: ft.Page):
 
 
     def show_documentation(initial_doc=None, on_back=None):
-        set_audio_screen_state(False)
         page.scroll = None
 
         render_documentation(

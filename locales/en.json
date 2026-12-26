@@ -29,7 +29,20 @@
         "no_custom_themes_created_yet": "No custom themes created yet.",
         "portugu_s_brasil": "Português (Brasil)",
         "theme_dark": "Dark",
-        "theme_white": "White"
+        "theme_white": "White",
+        "music_shortcuts": "Music Shortcuts",
+        "music_shortcuts_description": "Customize the keyboard shortcuts used to control music from any screen.",
+        "previous_track": "Previous Track",
+        "play_pause": "Play / Pause",
+        "next_track": "Next Track",
+        "shortcut_disabled": "Disabled",
+        "press_a_key": "Press a key...",
+        "shortcut_cancelled": "Shortcut capture cancelled.",
+        "shortcut_invalid": "Invalid key. Use F1-F12.",
+        "shortcut_duplicate": "This key is already assigned.",
+        "shortcut_saved": "Shortcut changed to: {shortcut}",
+        "shortcut_restored": "Shortcut restored to: {shortcut}",
+        "restore_shortcut": "Restore default shortcut"
     },
     "app_settings_manager": {
         "invalid_settings_file": "Invalid settings file.",

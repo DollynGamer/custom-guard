@@ -6,11 +6,18 @@ from core.paths import DATA_DIR, APP_SETTINGS_FILE
 
 SETTINGS_FILE = APP_SETTINGS_FILE
 
+DEFAULT_MUSIC_SHORTCUTS = {
+    "previous_track": "F1",
+    "toggle_play": "F2",
+    "next_track": "F3",
+}
+
 DEFAULT_SETTINGS = {
     "language": "en",
     "theme": "Dark",
     "fullscreen": False,
     "spoiler_warning_accepted": False,
+    "music_shortcuts": DEFAULT_MUSIC_SHORTCUTS.copy(),
 }
 
 
@@ -35,6 +42,7 @@ def load_app_settings():
         data = {}
 
     settings = DEFAULT_SETTINGS.copy()
+    settings["music_shortcuts"] = DEFAULT_MUSIC_SHORTCUTS.copy()
 
     if data.get("language") in ("en", "pt_br"):
         settings["language"] = data["language"]
@@ -47,6 +55,19 @@ def load_app_settings():
 
     if isinstance(data.get("spoiler_warning_accepted"), bool):
         settings["spoiler_warning_accepted"] = data["spoiler_warning_accepted"]
+
+    # music shortcuts
+    saved_shortcuts = data.get("music_shortcuts")
+
+    if isinstance(saved_shortcuts, dict):
+        for action in DEFAULT_MUSIC_SHORTCUTS:
+            shortcut = saved_shortcuts.get(action)
+
+            if shortcut is None and action in saved_shortcuts:
+                settings["music_shortcuts"][action] = None
+
+            elif isinstance(shortcut, str) and shortcut.strip():
+                settings["music_shortcuts"][action] = shortcut.strip().upper()
 
     return settings
 

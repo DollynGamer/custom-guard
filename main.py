@@ -332,7 +332,11 @@ async def main(page: ft.Page):
             show_documentation=show_documentation,
             show_app_settings=show_app_settings,
             show_playlist=show_playlist,
-            version=latest or APP_VERSION,
+            version=(
+                latest
+                if latest is not None and is_newer_version(APP_VERSION, latest)
+                else APP_VERSION
+            ),
             update_available=(
                 latest is not None
                 and is_newer_version(APP_VERSION, latest)

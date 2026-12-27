@@ -2,7 +2,7 @@ import re
 import httpx
 
 # application version
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 
 # GameBanana
 GAMEBANANA_ID = 25362

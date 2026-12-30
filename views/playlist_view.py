@@ -5,7 +5,8 @@ from pathlib import Path
 from core.audio_manager import AudioManager
 from core.playlist_manager import PlaylistManager
 from core.localization_manager import translate
-from core.youtube_importer import get_video_info, download_audio
+from core.youtube_importer import get_video_info, download_audio, YouTubeImportError
+from core.browser_manager import get_installed_browsers
 import theme
 
 
@@ -407,6 +408,74 @@ def render_playlist(
             )
 
     def open_youtube_import(e):
+        browsers = get_installed_browsers()
+
+        cookie_file_state = {
+            "path": None,
+        }
+
+        cookie_file_label = ft.Text(
+            translate("playlist.youtube_no_cookie_file"),
+            size=12,
+            color=theme.MUTED,
+        )
+
+        cookie_file_button = ft.Button(
+            content=translate("playlist.youtube_choose_cookie_file"),
+            icon=ft.Icons.FILE_OPEN,
+            visible=False,
+            style=ft.ButtonStyle(
+                bgcolor=theme.BUTTON,
+                color=theme.TEXT,
+            ),
+        )
+
+        browser_options = [
+            ft.DropdownOption(
+                key="none",
+                text=translate("playlist.youtube_no_cookies"),
+            )
+        ]
+
+        browser_options.append(
+            ft.DropdownOption(
+                key="cookies_file",
+                text=translate("playlist.youtube_cookie_file"),
+            )
+        )
+
+        for browser in browsers:
+            browser_options.append(
+                ft.DropdownOption(
+                    key=browser["id"],
+                    text=browser["name"],
+                )
+            )
+
+        browser_dropdown = ft.Dropdown(
+            label=translate("playlist.youtube_browser"),
+            hint_text=translate("playlist.youtube_select_browser"),
+            options=browser_options,
+            value="none",
+            bgcolor=theme.TEXTFIELD_BACKGROUND,
+            color=theme.TEXT,
+            border_color=theme.BORDER,
+            focused_border_color=theme.ACCENT,
+            label_style=ft.TextStyle(color=theme.MUTED),
+        )
+
+        browser_information = ft.Text(
+            translate("playlist.youtube_browser_information"),
+            size=11,
+            color=theme.MUTED,
+        )
+
+        cookie_file_information = ft.Text(
+            translate("playlist.youtube_cookie_file_information"),
+            size=11,
+            color=theme.MUTED,
+        )
+
         url_field = ft.TextField(
             label=translate("playlist.youtube_url"),
             hint_text="https://www.youtube.com/watch?v=...",
@@ -467,6 +536,93 @@ def render_playlist(
             ),
         )
 
+        def get_youtube_error_message(error):
+            if not isinstance(error, YouTubeImportError):
+                return str(error)
+
+            error_messages = {
+                "browser_dpapi": "youtube_error_browser_dpapi",
+                "browser_cookie_access": "youtube_error_browser_cookie_access",
+                "authentication_required": "youtube_error_authentication",
+                "cookie_file_not_found": "youtube_error_cookie_file_not_found",
+                "cookie_file_access": "youtube_error_cookie_file_access",
+                "cookie_file_invalid": "youtube_error_cookie_file_invalid",
+            }
+
+            translation_key = error_messages.get(error.code)
+
+            if translation_key:
+                return translate(f"playlist.{translation_key}")
+
+            return str(error)
+
+        async def pick_cookie_file(e):
+            try:
+                files = await tracks_picker.pick_files(
+                    dialog_title=translate(
+                        "playlist.youtube_select_cookie_file"
+                    ),
+                    allow_multiple=False,
+                    file_type=ft.FilePickerFileType.CUSTOM,
+                    allowed_extensions=["txt"],
+                )
+
+                if not files:
+                    return
+
+                if not files[0].path:
+                    notify(
+                        translate(
+                            "playlist.youtube_cookie_file_access_error"
+                        ),
+                        error=True,
+                    )
+                    return
+
+                cookie_file_state["path"] = files[0].path
+                cookie_file_label.value = files[0].name
+
+                invalidate_metadata(None)
+                page.update()
+
+            except Exception as error:
+                notify(
+                    translate(
+                        "playlist.youtube_cookie_file_error",
+                        error=error,
+                    ),
+                    error=True,
+                )
+
+        cookie_file_button.on_click = pick_cookie_file
+
+        def get_selected_authentication():
+            selected_id = browser_dropdown.value
+
+            if selected_id == "cookies_file":
+                return None, None, cookie_file_state["path"]
+
+            if selected_id == "none":
+                return None, None, None
+
+            selected = next(
+                (
+                    browser
+                    for browser in browsers
+                    if browser["id"] == selected_id
+                ),
+                None,
+            )
+
+            if selected is None:
+                return None, None, None
+
+            return (
+                selected["id"],
+                selected.get("profile"),
+                None,
+            )
+
         def invalidate_metadata(e):
             verification_id["value"] += 1
             metadata["value"] = None
@@ -478,26 +634,67 @@ def render_playlist(
 
         url_field.on_change = invalidate_metadata
 
+        def on_browser_selection_changed(e):
+            is_cookie_file = (
+                browser_dropdown.value == "cookies_file"
+            )
+
+            cookie_file_button.visible = is_cookie_file
+            cookie_file_label.visible = is_cookie_file
+            cookie_file_information.visible = is_cookie_file
+            browser_information.visible = not is_cookie_file
+
+            invalidate_metadata(e)
+
+        browser_dropdown.on_select = on_browser_selection_changed
+
         async def verify_video(e):
             url = (url_field.value or "").strip()
             current_verification = verification_id["value"]
 
             if not url:
-                notify(translate("playlist.youtube_invalid_url"), error=True)
+                notify(
+                    translate("playlist.youtube_invalid_url"),
+                    error=True,
+                )
+                return
+
+            browser, browser_profile, cookiefile = (
+                get_selected_authentication()
+            )
+
+            if (
+                browser_dropdown.value == "cookies_file"
+                and not cookiefile
+            ):
+                notify(
+                    translate(
+                        "playlist.youtube_cookie_file_not_selected"
+                    ),
+                    error=True,
+                )
                 return
 
             verify_button.disabled = True
             import_button.disabled = True
-            metadata["value"] = None
             url_field.disabled = True
+            browser_dropdown.disabled = True
+            cookie_file_button.disabled = True
 
-            status_text.value = translate("playlist.retrieving_information")
+            metadata["value"] = None
+
+            status_text.value = translate(
+                "playlist.retrieving_information"
+            )
             page.update()
 
             try:
                 result = await asyncio.to_thread(
                     get_video_info,
                     url,
+                    browser=browser,
+                    browser_profile=browser_profile,
+                    cookiefile=cookiefile,
                 )
 
                 if current_verification != verification_id["value"]:
@@ -511,6 +708,9 @@ def render_playlist(
 
                 metadata["value"] = {
                     "url": url,
+                    "browser": browser,
+                    "browser_profile": browser_profile,
+                    "cookiefile": cookiefile,
                     **result,
                 }
 
@@ -524,13 +724,11 @@ def render_playlist(
                 import_button.disabled = False
 
             except Exception as error:
-                if (
-                    current_verification == verification_id["value"]
-                    and not import_state["cancelled"]
-                ):
+                if current_verification == verification_id["value"] and not import_state["cancelled"]:
                     status_text.value = ""
                     notify(
-                        f"{translate('playlist.youtube_metadata_error')}: {error}",
+                        f"{translate('playlist.youtube_metadata_error')} "
+                        f"{get_youtube_error_message(error)}",
                         error=True,
                     )
 
@@ -540,7 +738,9 @@ def render_playlist(
                     and not import_state["cancelled"]
                 ):
                     url_field.disabled = False
+                    browser_dropdown.disabled = False
                     verify_button.disabled = False
+                    cookie_file_button.disabled = False
                     import_button.disabled = metadata["value"] is None
 
                     page.update()
@@ -552,8 +752,12 @@ def render_playlist(
             import_button.disabled = True
             verify_button.disabled = True
             url_field.disabled = True
+            browser_dropdown.disabled = True
+            cookie_file_button.disabled = True
 
-            status_text.value = translate("playlist.downloading_audio")
+            status_text.value = translate(
+                "playlist.downloading_audio"
+            )
             page.update()
 
             progress_state = {
@@ -573,12 +777,18 @@ def render_playlist(
                         download_audio,
                         result["url"],
                         progress_callback=on_download_progress,
+                        browser=result["browser"],
+                        browser_profile=result["browser_profile"],
+                        cookiefile=result["cookiefile"],
                     )
                 )
 
                 dots = 0
 
                 while not download_task.done():
+                    if import_state["cancelled"]:
+                        break
+
                     if progress_state["status"] == "converting":
                         status_text.value = (
                             translate("playlist.converting_audio")
@@ -586,6 +796,7 @@ def render_playlist(
                         )
                     else:
                         percentage = progress_state["percentage"]
+
                         progress_label = (
                             f" {percentage}%"
                             if percentage is not None
@@ -597,15 +808,15 @@ def render_playlist(
                             + "." * dots
                             + progress_label
                         )
+
                     page.update()
 
                     dots = (dots + 1) % 4
-
                     await asyncio.sleep(0.5)
 
                 audio_path = await download_task
 
-                # the dialog may have been cancelled while downloading
+                # The dialog may have been cancelled while downloading.
                 if import_state["cancelled"]:
                     audio_path.unlink(missing_ok=True)
                     return
@@ -616,22 +827,26 @@ def render_playlist(
                     filename=audio_path.name,
                 )
 
-                dialog.open = False
-                page.update()
+                close_youtube_import_dialog()
 
-                notify(translate("playlist.youtube_import_success"))
+                notify(
+                    translate("playlist.youtube_import_success")
+                )
 
             except Exception as error:
                 if import_state["cancelled"]:
                     return
 
                 notify(
-                    f"{translate('playlist.youtube_import_error')}: {error}",
+                    f"{translate('playlist.youtube_import_error')} "
+                    f"{get_youtube_error_message(error)}",
                     error=True,
-                )   
+                )
 
                 url_field.disabled = False
+                browser_dropdown.disabled = False
                 verify_button.disabled = False
+                cookie_file_button.disabled = False
                 import_button.disabled = metadata["value"] is not None
                 status_text.value = ""
 
@@ -640,11 +855,14 @@ def render_playlist(
         def cancel_youtube_import(e):
             import_state["cancelled"] = True
 
-            dialog.open = False
-            page.update()
+            close_youtube_import_dialog()
 
         verify_button.on_click = verify_video
         import_button.on_click = import_video
+
+        cookie_file_button.visible = False
+        cookie_file_label.visible = False
+        cookie_file_information.visible = False
 
         dialog = ft.AlertDialog(
             modal=True,
@@ -658,6 +876,11 @@ def render_playlist(
                 content=ft.Column(
                     [
                         url_field,
+                        browser_dropdown,
+                        browser_information,
+                        cookie_file_button,
+                        cookie_file_label,
+                        cookie_file_information,
                         verify_button,
                         ft.Divider(color=theme.BORDER),
                         status_text,
@@ -676,6 +899,10 @@ def render_playlist(
             ],
             actions_alignment=ft.MainAxisAlignment.END,
         )
+
+        def close_youtube_import_dialog():
+            dialog.open = False
+            page.update()
 
         page.show_dialog(dialog)
 

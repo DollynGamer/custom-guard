@@ -564,10 +564,6 @@ async def main(page: ft.Page):
             show_audio=show_audio,
             show_project_info=show_project_info,
             notify=notify,
-            show_documentation=lambda: show_documentation(
-                "general/guard",
-                on_back=lambda: open_project(path),
-            ),
         )
 
     def show_settings(project_path):

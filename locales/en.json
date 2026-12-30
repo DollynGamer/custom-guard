@@ -742,7 +742,25 @@
         "youtube_import_error": "Could not import YouTube audio:",
         "could_not_select_music_files_error": "Could not select music files: {error}",
         "selected_music_file_no_longer_exists": "The selected music file no longer exists.",
-        "converting_audio": "Converting audio"
+        "converting_audio": "Converting audio",
+        "youtube_browser": "Browser",
+        "youtube_select_browser": "Select a browser",
+        "youtube_no_cookies": "Do not use browser cookies",
+        "youtube_browser_information": "The selected browser's local cookies will be accessed to authenticate with YouTube.",
+        "youtube_cookie_file": "Import cookies file",
+        "youtube_choose_cookie_file": "Choose cookies.txt",
+        "youtube_no_cookie_file": "No file selected",
+        "youtube_cookie_file_information": "Select a cookies.txt file exported from your browser. The file must use the Netscape cookie format.",
+        "youtube_select_cookie_file": "Select cookies.txt",
+        "youtube_cookie_file_access_error": "Could not access the selected cookie file.",
+        "youtube_cookie_file_error": "Could not select the cookie file: {error}",
+        "youtube_cookie_file_not_selected": "Please select a cookie file first.",
+        "youtube_error_browser_dpapi": "Could not access this browser's cookies. This may happen due to Windows security protection. Try another browser or import a cookies.txt file.",
+        "youtube_error_browser_cookie_access": "Could not access the browser's cookie database. Close the browser and try again, or import a cookies.txt file.",
+        "youtube_error_authentication": "YouTube requires authentication. Make sure you are signed in and try importing a new cookies.txt file.",
+        "youtube_error_cookie_file_not_found": "The selected cookies.txt file could not be found. Please select it again.",
+        "youtube_error_cookie_file_access": "Could not read or copy the selected cookies.txt file. Check its permissions and try again.",
+        "youtube_error_cookie_file_invalid": "The selected file is empty or does not use the expected Netscape cookie format. Export the cookies again."
     },
     "playlist_manager": {
         "invalid_asset_category": "Invalid asset category.",
@@ -981,7 +999,7 @@
         },
         "psy_friend_fredbear_house": {
             "label": "Psy Friend Fredbear Dialogue",
-            "description": "Dialogue for when arriving at the Willaim's Woods salvage location, and the guard questions the need to salvage there."
+            "description": "Dialogue for when arriving at the William's Woods salvage location, and the guard questions the need to salvage there."
         },
         "dreadbear": {
             "label": "Dreadbear Dialogue",

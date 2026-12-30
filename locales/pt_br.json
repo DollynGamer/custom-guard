@@ -742,7 +742,25 @@
         "youtube_import_error": "Não foi possível importar o áudio do YouTube:",
         "could_not_select_music_files_error": "Não foi possível selecionar os arquivos de música: {error}",
         "selected_music_file_no_longer_exists": "O arquivo de música selecionado não existe mais.",
-        "converting_audio": "Convertendo áudio"
+        "converting_audio": "Convertendo áudio",
+        "youtube_browser": "Navegador",
+        "youtube_select_browser": "Selecione um navegador",
+        "youtube_no_cookies": "Não utilizar cookies do navegador",
+        "youtube_browser_information": "Os cookies locais do navegador selecionado serão acessados para autenticação no YouTube.",
+        "youtube_cookie_file": "Importar arquivo de cookies",
+        "youtube_choose_cookie_file": "Selecionar cookies.txt",
+        "youtube_no_cookie_file": "Nenhum arquivo selecionado",
+        "youtube_cookie_file_information": "Selecione um arquivo cookies.txt exportado do navegador. O arquivo deve utilizar o formato de cookies Netscape.",
+        "youtube_select_cookie_file": "Selecionar cookies.txt",
+        "youtube_cookie_file_access_error": "Não foi possível acessar o arquivo de cookies selecionado.",
+        "youtube_cookie_file_error": "Não foi possível selecionar o arquivo de cookies: {error}",
+        "youtube_cookie_file_not_selected": "Selecione um arquivo de cookies primeiro.",
+        "youtube_error_browser_dpapi": "Não foi possível acessar os cookies deste navegador. Isso pode acontecer devido à proteção de segurança do Windows. Tente outro navegador ou importe um arquivo cookies.txt.",
+        "youtube_error_browser_cookie_access": "Não foi possível acessar o banco de cookies do navegador. Feche o navegador e tente novamente ou importe um arquivo cookies.txt.",
+        "youtube_error_authentication": "O YouTube exige autenticação. Verifique se você está conectado e tente importar um novo arquivo cookies.txt.",
+        "youtube_error_cookie_file_not_found": "O arquivo cookies.txt selecionado não foi encontrado. Selecione-o novamente.",
+        "youtube_error_cookie_file_access": "Não foi possível ler ou copiar o arquivo cookies.txt selecionado. Verifique as permissões e tente novamente.",
+        "youtube_error_cookie_file_invalid": "O arquivo selecionado está vazio ou não utiliza o formato de cookies Netscape esperado. Exporte os cookies novamente."
     },
     "playlist_manager": {
         "invalid_asset_category": "Categoria de recurso inválida.",
@@ -981,7 +999,7 @@
         },
         "psy_friend_fredbear_house": {
             "label": "Diálogo do Psy Friend Fredbear",
-            "description": "Diálogo que ocorre ao chegar ao local de recuperação de Willaim's Woods, quando o guarda questiona a necessidade de realizar uma recuperação ali."
+            "description": "Diálogo que ocorre ao chegar ao local de recuperação de William's Woods, quando o guarda questiona a necessidade de realizar uma recuperação ali."
         },
         "dreadbear": {
             "label": "Diálogo do Dreadbear",

@@ -17,7 +17,6 @@ def show_guard(
     show_properties,
     show_project_info,
     notify,
-    show_documentation=None,
 ):
     # render the selected night guard profile
 
@@ -186,16 +185,6 @@ def show_guard(
                         ft.Row(
                             spacing=10,
                             controls=[
-                                ft.IconButton(
-                                    icon=ft.Icons.MENU_BOOK,
-                                    tooltip=translate("common.documentation"),
-                                    icon_color=theme.ACCENT,
-                                    on_click=lambda e: (
-                                        show_documentation()
-                                        if show_documentation else None
-                                    ),
-                                ),
-
                                 action_button(
                                     translate("guard.back_to_projects"),
                                     lambda e: show_home(),

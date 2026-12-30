@@ -22,7 +22,12 @@ APP_ROOT = _get_app_root()
 
 # EXTERNAL APPLICATION RESOURCES
 
-ASSETS_DIR = APP_ROOT / "assets"
+ASSETS_DIR = Path(
+    os.environ.get(
+        "FLET_ASSETS_DIR",
+        str(APP_ROOT / "assets"),
+    )
+).resolve()
 DOCS_DIR = APP_ROOT / "docs"
 LOCALES_DIR = APP_ROOT / "locales"
 THEMES_DIR = APP_ROOT / "themes"
@@ -37,6 +42,12 @@ FFMPEG_BIN_DIR = FFMPEG_DIR / "bin"
 
 FFMPEG_EXECUTABLE = FFMPEG_BIN_DIR / "ffmpeg.exe"
 FFPROBE_EXECUTABLE = FFMPEG_BIN_DIR / "ffprobe.exe"
+
+
+# DENO JAVASCRIPT RUNTIME
+
+DENO_DIR = ASSETS_DIR / "tools" / "deno"
+DENO_EXECUTABLE = DENO_DIR / "deno.exe"
 
 
 # APPLICATION DATA
